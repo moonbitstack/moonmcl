@@ -109,6 +109,19 @@ fn dispatch(request : String) -> String {
       )
     "delta" =>
       delta_trace(field(parts, 1), field(parts, 2), field_index(parts, 3))
+    "rover" =>
+      rover_trace(
+        field_index(parts, 1),
+        field_index(parts, 2),
+        index_list(parts[3]),
+        field_index(parts, 4),
+        field_index(parts, 5),
+        field(parts, 6),
+        field(parts, 7),
+        field(parts, 8),
+        field(parts, 9),
+        field_index(parts, 10),
+      )
     _ => "ERR unknown verb"
   }
 }

@@ -933,6 +933,15 @@ function start() {
     tip.position.set(L2, -quillLen - 0.02, 0);
     elbow.add(tip);
 
+    let prevT1 = null;
+    let prevE = null;
+    function wrapDiff(a, b) {
+      let d = a - b;
+      while (d > Math.PI) d -= 2 * Math.PI;
+      while (d < -Math.PI) d += 2 * Math.PI;
+      return Math.abs(d);
+    }
+
     function update(x, z) {
       const dx = x;
       const dz = z - baseZ;
@@ -943,20 +952,29 @@ function start() {
       const cosE = (dist * dist - L1 * L1 - L2 * L2) / (2 * L1 * L2);
       const e = Math.acos(Math.min(1, Math.max(-1, cosE)));
 
-      // Two solutions mirror about the base-to-target line; take the one whose
-      // elbow sits further behind the bed, which is how a SCARA is built.
+      // Pick the rear-elbow solution on the first pose, then stay on the
+      // nearest joint-space branch so the arm never snaps across mid-path.
       const pick = (s) => {
         const t1 =
           Math.atan2(dz, dx) - Math.atan2(L2 * Math.sin(s * e), L1 + L2 * Math.cos(s * e));
         const ez = baseZ + Math.sin(t1) * L1;
-        return { t1, s, ez };
+        return { t1, s, e: s * e, ez };
       };
       const a = pick(1);
       const b = pick(-1);
-      const chosen = a.ez < b.ez ? a : b;
+      let chosen;
+      if (prevT1 === null) {
+        chosen = a.ez < b.ez ? a : b;
+      } else {
+        const ca = wrapDiff(a.t1, prevT1) + wrapDiff(a.e, prevE);
+        const cb = wrapDiff(b.t1, prevT1) + wrapDiff(b.e, prevE);
+        chosen = ca <= cb ? a : b;
+      }
+      prevT1 = chosen.t1;
+      prevE = chosen.e;
 
       group.rotation.y = -chosen.t1;
-      elbow.rotation.y = -chosen.s * e;
+      elbow.rotation.y = -chosen.e;
     }
 
     return { update, tip };
@@ -964,9 +982,9 @@ function start() {
 
   function arm(THREE, M, d, root, shade) {
     const baseZ = -d.halfD - 0.72;
-    const shoulderY = 2.05;
-    const toolY = AIR_TOOL_Y;
-    const wristDown = 0.62;
+    const shoulderY = 2.6;
+    const toolY = 0.6;
+    const wristDown = 1.05;
     const need = Math.hypot(d.halfW, d.halfD - baseZ) + 0.25;
     const L1 = need * 0.54;
     const L2 = need * 0.47;
@@ -974,11 +992,11 @@ function start() {
     const plate = box(THREE, 1.9, 0.18, 1.9, M.rim);
     plate.position.set(0, 0.09, baseZ);
     root.add(plate);
-    const plinth = cyl(THREE, 0.64, 0.84, 1.25, M.frame, 24);
-    plinth.position.set(0, 0.7, baseZ);
+    const plinth = cyl(THREE, 0.64, 0.84, 1.75, M.frame, 24);
+    plinth.position.set(0, 0.95, baseZ);
     root.add(plinth);
     const waist = cyl(THREE, 0.6, 0.6, 0.52, M.steel, 24);
-    waist.position.set(0, 1.5, baseZ);
+    waist.position.set(0, 2.05, baseZ);
     root.add(waist);
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), M.beacon);
     lamp.position.set(0, 1.1, baseZ + 0.64);
@@ -1037,26 +1055,26 @@ function start() {
     wristHouse.rotation.x = Math.PI / 2;
     wrist.add(wristHouse);
 
-    const tool = box(THREE, 0.17, 0.44, 0.17, M.steel);
-    tool.position.set(0, -0.24, 0);
+    const tool = box(THREE, 0.17, 0.87, 0.17, M.steel);
+    tool.position.set(0, -0.455, 0);
     wrist.add(tool);
     const head = box(THREE, 0.3, 0.12, 0.3, M.steel);
-    head.position.set(0, -0.49, 0);
+    head.position.set(0, -0.92, 0);
     wrist.add(head);
     for (const sx of [-1, 1]) {
       const finger = box(THREE, 0.045, 0.16, 0.11, M.steel);
-      finger.position.set(sx * 0.1, -0.61, 0);
+      finger.position.set(sx * 0.1, -1.04, 0);
       wrist.add(finger);
     }
 
     const tip = new THREE.Object3D();
-    tip.position.set(0, -0.62, 0);
+    tip.position.set(0, -1.05, 0);
     wrist.add(tip);
 
     function update(x, z) {
       const dx = x;
       const dz = z - baseZ;
-      const r0 = Math.hypot(dx, dz);
+      const r0 = Math.max(0.4, Math.hypot(dx, dz));
       const dy = toolY + wristDown - shoulderY;
       const limit = L1 + L2 - 0.05;
       const r = Math.min(r0, Math.sqrt(Math.max(1e-4, limit * limit - dy * dy)));
@@ -2169,7 +2187,7 @@ function start() {
         if (hud.feed) hud.feed.textContent = `${state.v.toFixed(2)} m/s`;
         if (hud.segment) {
           hud.segment.textContent =
-            state.seg ?? `${state.k + 1}/${cell.nodes.length - 1}`;
+            state.seg ?? `${Math.min(cell.nodes.length - 1, state.k + 1)}/${cell.nodes.length - 1}`;
         }
         if (hud.route) {
           hud.route.textContent = state.route ?? `${cell.nodes.length} cells`;
