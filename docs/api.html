@@ -52,7 +52,7 @@
   <p class="tag">API reference</p>
   <h1>Every public item</h1>
   <p class="lede">
-    390 types, methods and values across 7 packages. The surface is
+    398 types, methods and values across 8 packages. The surface is
     read from <code>pkg.generated.mbti</code> and the notes from the source comments;
     the page is generated, so it cannot drift from the code.
   </p>
@@ -178,6 +178,11 @@
 <a href="#kinematics.Omnidirectional">Omnidirectional</a>
 <a href="#kinematics.PlanarArm">PlanarArm</a>
 <a href="#kinematics.Scara">Scara</a>
+<a class="top" href="#laws">laws</a>
+<a href="#laws.kalman_state_dim_matches_cov">kalman_state_dim_matches_cov</a>
+<a href="#laws.pid_output_clamped">pid_output_clamped</a>
+<a href="#laws.scurve_segment_sum_conserved">scurve_segment_sum_conserved</a>
+<a href="#laws.timestep_positive">timestep_positive</a>
 </nav>
 <div class="api-main">
 
@@ -363,6 +368,13 @@
 <p>A matrix that takes over <code>data</code> without copying it. <code>data</code> holds the entries row by row.</p>
   </div>
 </article>
+<article class="api-entry" id="linear.Mat.from_ndarray">
+  <h3><span class="kind">fn</span><span>Mat::from_ndarray</span><a href="#linear.Mat.from_ndarray" aria-label="Link to Mat::from_ndarray">#</a></h3>
+  <div class="sig">pub fn Mat::from_ndarray(arr : @moonvec.NDArray) -&gt; Mat raise Refused</div>
+  <div class="doc">
+<p>Construct a <a href="#linear.Mat"><code>Mat</code></a> from a 2-D <code>@moonvec.NDArray</code>.</p>
+  </div>
+</article>
 <article class="api-entry" id="linear.Mat.get">
   <h3><span class="kind">fn</span><span>Mat::get</span><a href="#linear.Mat.get" aria-label="Link to Mat::get">#</a></h3>
   <div class="sig">pub fn Mat::get(self : Mat, i : Int32, j : Int32) -&gt; Double</div>
@@ -459,6 +471,13 @@
   <div class="sig">pub fn Mat::to_array_rows(self : Mat) -&gt; Array[Array[Double]]</div>
   <div class="doc">
 <p>The rows copied into growable arrays, for output and test expectations.</p>
+  </div>
+</article>
+<article class="api-entry" id="linear.Mat.to_ndarray">
+  <h3><span class="kind">fn</span><span>Mat::to_ndarray</span><a href="#linear.Mat.to_ndarray" aria-label="Link to Mat::to_ndarray">#</a></h3>
+  <div class="sig">pub fn Mat::to_ndarray(self : Mat) -&gt; @moonvec.NDArray raise Refused</div>
+  <div class="doc">
+<p>Convert this <a href="#linear.Mat"><code>Mat</code></a> to a 2-D <code>@moonvec.NDArray</code> of shape <code>[rows, cols]</code>.</p>
   </div>
 </article>
 <article class="api-entry" id="linear.Mat.to_repr">
@@ -587,6 +606,13 @@
 <p>A vector that takes over <code>data</code> without copying it.</p>
   </div>
 </article>
+<article class="api-entry" id="linear.Vec.from_ndarray">
+  <h3><span class="kind">fn</span><span>Vec::from_ndarray</span><a href="#linear.Vec.from_ndarray" aria-label="Link to Vec::from_ndarray">#</a></h3>
+  <div class="sig">pub fn Vec::from_ndarray(arr : @moonvec.NDArray) -&gt; Vec raise Refused</div>
+  <div class="doc">
+<p>Construct a <a href="#linear.Vec"><code>Vec</code></a> from a 1-D <code>@moonvec.NDArray</code>.</p>
+  </div>
+</article>
 <article class="api-entry" id="linear.Vec.get">
   <h3><span class="kind">fn</span><span>Vec::get</span><a href="#linear.Vec.get" aria-label="Link to Vec::get">#</a></h3>
   <div class="sig">pub fn Vec::get(self : Vec, i : Int32) -&gt; Double</div>
@@ -704,6 +730,13 @@
   <div class="sig">pub fn Vec::to_array(self : Vec) -&gt; Array[Double]</div>
   <div class="doc">
 <p>The entries copied into a growable array.</p>
+  </div>
+</article>
+<article class="api-entry" id="linear.Vec.to_ndarray">
+  <h3><span class="kind">fn</span><span>Vec::to_ndarray</span><a href="#linear.Vec.to_ndarray" aria-label="Link to Vec::to_ndarray">#</a></h3>
+  <div class="sig">pub fn Vec::to_ndarray(self : Vec) -&gt; @moonvec.NDArray raise Refused</div>
+  <div class="doc">
+<p>Convert this <a href="#linear.Vec"><code>Vec</code></a> to a 1-D <code>@moonvec.NDArray</code> of dtype <code>Float64</code>.</p>
   </div>
 </article>
 <article class="api-entry" id="linear.Vec.to_repr">
@@ -3915,6 +3948,47 @@
   <div class="sig">pub fn Scara::to_repr(self) -&gt; @debug.Repr</div>
   <div class="doc">
 <p>The <code>@debug.Debug</code> representation of this value.</p>
+  </div>
+</article>
+</section>
+
+<section class="api-pkg" id="laws">
+  <header>
+    <h2>laws</h2>
+    <div class="path">moonbitstack/moonmcl/laws</div>
+  </header>
+  <p>Formally proved control, sampling-period, covariance and trajectory invariants.</p>
+  <p class="api-group">Values</p>
+<article class="api-entry" id="laws.kalman_state_dim_matches_cov">
+  <h3><span class="kind">fn</span><span>kalman_state_dim_matches_cov</span><a href="#laws.kalman_state_dim_matches_cov" aria-label="Link to kalman_state_dim_matches_cov">#</a></h3>
+  <div class="sig">pub fn kalman_state_dim_matches_cov(n : Int32) -&gt; Int32 where</div>
+  <div class="doc">
+<p>Returns the element count <code>n * n</code> of an <code>n x n</code> state covariance matrix.</p>
+  </div>
+</article>
+<article class="api-entry" id="laws.pid_output_clamped">
+  <h3><span class="kind">fn</span><span>pid_output_clamped</span><a href="#laws.pid_output_clamped" aria-label="Link to pid_output_clamped">#</a></h3>
+  <div class="sig">pub fn pid_output_clamped(u : Int32, low : Int32, high : Int32) -&gt; Int32 where</div>
+  <div class="doc">
+<p>Clamps a scalar control signal <code>u</code> to <code>[low, high]</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="laws.scurve_segment_sum_conserved">
+  <h3><span class="kind">fn</span><span>scurve_segment_sum_conserved</span><a href="#laws.scurve_segment_sum_conserved" aria-label="Link to scurve_segment_sum_conserved">#</a></h3>
+  <div class="sig">pub fn scurve_segment_sum_conserved(
+  t_accel : Int32,
+  t_cruise : Int32,
+  t_decel : Int32,
+) -&gt; Int32 where</div>
+  <div class="doc">
+<p>Sums non-negative acceleration, cruise and deceleration segment durations.</p>
+  </div>
+</article>
+<article class="api-entry" id="laws.timestep_positive">
+  <h3><span class="kind">fn</span><span>timestep_positive</span><a href="#laws.timestep_positive" aria-label="Link to timestep_positive">#</a></h3>
+  <div class="sig">pub fn timestep_positive(step : Int32, dt_us : Int32) -&gt; Int32 where</div>
+  <div class="doc">
+<p>Advances a discrete step counter by a positive microsecond period <code>dt_us</code>.</p>
   </div>
 </article>
 </section>

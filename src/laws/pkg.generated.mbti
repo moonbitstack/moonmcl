@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonmcl/laws"
+
+// Values
+pub fn kalman_state_dim_matches_cov(Int32) -> Int32
+
+pub fn pid_output_clamped(Int32, Int32, Int32) -> Int32
+
+pub fn scurve_segment_sum_conserved(Int32, Int32, Int32) -> Int32
+
+pub fn timestep_positive(Int32, Int32) -> Int32
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

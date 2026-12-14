@@ -3,6 +3,7 @@ package "moonbitstack/moonmcl/linear"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonvec",
 }
 
 // Values
@@ -78,6 +79,7 @@ pub fn Mat::col(Self, Int32) -> Vec
 pub fn Mat::diagonal(Vec) -> Self
 pub fn Mat::filled(Int32, Int32, Double) -> Self
 pub fn Mat::from_fixed(Int32, Int32, FixedArray[Double]) -> Self
+pub fn Mat::from_ndarray(@moonvec.NDArray) -> Self raise Refused
 pub fn Mat::get(Self, Int32, Int32) -> Double
 pub fn Mat::identity(Int32) -> Self
 pub fn Mat::is_finite(Self) -> Bool
@@ -92,6 +94,7 @@ pub fn Mat::set_row(Self, Int32, Vec) -> Unit
 pub fn Mat::stack(Self, Self) -> Self
 pub fn Mat::sub(Self, Self) -> Self
 pub fn Mat::to_array_rows(Self) -> Array[Array[Double]]
+pub fn Mat::to_ndarray(Self) -> @moonvec.NDArray raise Refused
 pub fn Mat::to_repr(Self) -> @debug.Repr
 pub fn Mat::to_string(Self) -> String
 pub fn Mat::trace(Self) -> Double
@@ -117,6 +120,7 @@ pub fn Vec::clone(Self) -> Self
 pub fn Vec::dot(Self, Self) -> Double
 pub fn Vec::filled(Int32, Double) -> Self
 pub fn Vec::from_fixed(FixedArray[Double]) -> Self
+pub fn Vec::from_ndarray(@moonvec.NDArray) -> Self raise Refused
 pub fn Vec::get(Self, Int32) -> Double
 pub fn Vec::hadamard(Self, Self) -> Self
 pub fn Vec::is_empty(Self) -> Bool
@@ -134,6 +138,7 @@ pub fn Vec::set(Self, Int32, Double) -> Unit
 pub fn Vec::sub(Self, Self) -> Self
 pub fn Vec::sum(Self) -> Double
 pub fn Vec::to_array(Self) -> Array[Double]
+pub fn Vec::to_ndarray(Self) -> @moonvec.NDArray raise Refused
 pub fn Vec::to_repr(Self) -> @debug.Repr
 pub fn Vec::to_string(Self) -> String
 pub fn Vec::zeros(Int32) -> Self

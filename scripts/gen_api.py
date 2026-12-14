@@ -71,6 +71,11 @@ PACKAGES = [
         "blurb": "Mechanisms: the wheeled bases and their steering, the n-link "
         "planar arm with a damped inverse, the delta cell, the SCARA and the gantry.",
     },
+    {
+        "key": "laws",
+        "title": "laws",
+        "blurb": "Formally proved control, sampling-period, covariance and trajectory invariants.",
+    },
 ]
 
 
