@@ -52,7 +52,7 @@
   <p class="tag">API reference</p>
   <h1>Every public item</h1>
   <p class="lede">
-    398 types, methods and values across 8 packages. The surface is
+    415 types, methods and values across 8 packages. The surface is
     read from <code>pkg.generated.mbti</code> and the notes from the source comments;
     the page is generated, so it cannot drift from the code.
   </p>
@@ -177,6 +177,7 @@
 <a href="#kinematics.Mecanum">Mecanum</a>
 <a href="#kinematics.Omnidirectional">Omnidirectional</a>
 <a href="#kinematics.PlanarArm">PlanarArm</a>
+<a href="#kinematics.Pose3">Pose3</a>
 <a href="#kinematics.Scara">Scara</a>
 <a class="top" href="#laws">laws</a>
 <a href="#laws.kalman_state_dim_matches_cov">kalman_state_dim_matches_cov</a>
@@ -3902,6 +3903,144 @@
   <div class="sig">pub fn PlanarArm::to_repr(self) -&gt; @debug.Repr</div>
   <div class="doc">
 <p>The <code>@debug.Debug</code> representation of this value.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.Pose3">
+  <h3><span class="kind">struct</span><span>Pose3</span><a href="#kinematics.Pose3" aria-label="Link to Pose3">#</a></h3>
+  <div class="sig">pub struct Pose3 {
+  position : @f64.Vec3
+  orientation : @f64.Quat
+}</div>
+  <dl class="fields">
+    <div><dt>position</dt><dd>@math64.Vec3</dd></div>
+    <div><dt>orientation</dt><dd>@math64.Quat</dd></div>
+  </dl>
+  <div class="doc">
+<p>Double-precision 3D rigid-body pose (<code>SE(3)</code>): translation + unit quaternion.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.Pose3.approx">
+  <h3><span class="kind">fn</span><span>Pose3::approx</span><a href="#kinematics.Pose3.approx" aria-label="Link to Pose3::approx">#</a></h3>
+  <div class="sig">pub fn Pose3::approx(self : Pose3, other : Pose3, eps? : Double) -&gt; Bool</div>
+  <div class="doc">
+<p>Sign-invariant pose comparison within tolerance <code>eps</code> (<code>q</code> and <code>-q</code> represent the same rotation).</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.Pose3.compose">
+  <h3><span class="kind">fn</span><span>Pose3::compose</span><a href="#kinematics.Pose3.compose" aria-label="Link to Pose3::compose">#</a></h3>
+  <div class="sig">pub fn Pose3::compose(self : Pose3, other : Pose3) -&gt; Pose3</div>
+  <div class="doc">
+<p>Rigid-body composition (<code>self * other</code>): applies <code>other</code> in <code>self</code>'s local frame.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.Pose3.from_axis_angle">
+  <h3><span class="kind">fn</span><span>Pose3::from_axis_angle</span><a href="#kinematics.Pose3.from_axis_angle" aria-label="Link to Pose3::from_axis_angle">#</a></h3>
+  <div class="sig">pub fn Pose3::from_axis_angle(
+  position : @math64.Vec3,
+  axis : @math64.Vec3,
+  angle : Double,
+) -&gt; Pose3</div>
+  <div class="doc">
+<p>Construct a <a href="#kinematics.Pose3"><code>Pose3</code></a> from <code>position</code> and an axis-angle rotation.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.Pose3.from_rpy">
+  <h3><span class="kind">fn</span><span>Pose3::from_rpy</span><a href="#kinematics.Pose3.from_rpy" aria-label="Link to Pose3::from_rpy">#</a></h3>
+  <div class="sig">pub fn Pose3::from_rpy(
+  position : @math64.Vec3,
+  roll : Double,
+  pitch : Double,
+  yaw : Double,
+) -&gt; Pose3</div>
+  <div class="doc">
+<p>Construct a <a href="#kinematics.Pose3"><code>Pose3</code></a> from <code>position</code> and intrinsic Z-Y-X (<code>yaw</code>, <code>pitch</code>, <code>roll</code>) radians.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.Pose3.from_translation">
+  <h3><span class="kind">fn</span><span>Pose3::from_translation</span><a href="#kinematics.Pose3.from_translation" aria-label="Link to Pose3::from_translation">#</a></h3>
+  <div class="sig">pub fn Pose3::from_translation(position : @math64.Vec3) -&gt; Pose3</div>
+  <div class="doc">
+<p>Pure translation pose with identity rotation.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.Pose3.from_vec">
+  <h3><span class="kind">fn</span><span>Pose3::from_vec</span><a href="#kinematics.Pose3.from_vec" aria-label="Link to Pose3::from_vec">#</a></h3>
+  <div class="sig">pub fn Pose3::from_vec(v : @linear.Vec) -&gt; Pose3 raise @linear.Refused</div>
+  <div class="doc">
+<p>Unpack a 7-element <code>@linear.Vec</code> <code>[x, y, z, qx, qy, qz, qw]</code> into a normalized <a href="#kinematics.Pose3"><code>Pose3</code></a>.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.Pose3.identity">
+  <h3><span class="kind">fn</span><span>Pose3::identity</span><a href="#kinematics.Pose3.identity" aria-label="Link to Pose3::identity">#</a></h3>
+  <div class="sig">pub fn Pose3::identity() -&gt; Pose3</div>
+  <div class="doc">
+<p>Identity pose at the origin with unit orientation.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.Pose3.interpolate">
+  <h3><span class="kind">fn</span><span>Pose3::interpolate</span><a href="#kinematics.Pose3.interpolate" aria-label="Link to Pose3::interpolate">#</a></h3>
+  <div class="sig">pub fn Pose3::interpolate(self : Pose3, other : Pose3, t : Double) -&gt; Pose3</div>
+  <div class="doc">
+<p>Linearly interpolate translation and SLERP orientation by <code>t</code> in <code>[0, 1]</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.Pose3.inverse">
+  <h3><span class="kind">fn</span><span>Pose3::inverse</span><a href="#kinematics.Pose3.inverse" aria-label="Link to Pose3::inverse">#</a></h3>
+  <div class="sig">pub fn Pose3::inverse(self : Pose3) -&gt; Pose3</div>
+  <div class="doc">
+<p>Inverse rigid-body transform (<code>self^-1</code>).</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.Pose3.new">
+  <h3><span class="kind">fn</span><span>Pose3::new</span><a href="#kinematics.Pose3.new" aria-label="Link to Pose3::new">#</a></h3>
+  <div class="sig">pub fn Pose3::new(
+  position : @math64.Vec3,
+  orientation : @math64.Quat,
+) -&gt; Pose3</div>
+  <div class="doc">
+<p>Construct a <a href="#kinematics.Pose3"><code>Pose3</code></a>, normalizing <code>orientation</code> to unit length.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.Pose3.rotate_vector">
+  <h3><span class="kind">fn</span><span>Pose3::rotate_vector</span><a href="#kinematics.Pose3.rotate_vector" aria-label="Link to Pose3::rotate_vector">#</a></h3>
+  <div class="sig">pub fn Pose3::rotate_vector(self : Pose3, v : @math64.Vec3) -&gt; @math64.Vec3</div>
+  <div class="doc">
+<p>Rotate a free 3D vector <code>v</code> without applying translation.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.Pose3.to_dual_quat">
+  <h3><span class="kind">fn</span><span>Pose3::to_dual_quat</span><a href="#kinematics.Pose3.to_dual_quat" aria-label="Link to Pose3::to_dual_quat">#</a></h3>
+  <div class="sig">pub fn Pose3::to_dual_quat(self : Pose3) -&gt; @math64.DualQuat</div>
+  <div class="doc">
+<p>Convert this pose into a <code>@math64.DualQuat</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.Pose3.to_mat4">
+  <h3><span class="kind">fn</span><span>Pose3::to_mat4</span><a href="#kinematics.Pose3.to_mat4" aria-label="Link to Pose3::to_mat4">#</a></h3>
+  <div class="sig">pub fn Pose3::to_mat4(self : Pose3) -&gt; @math64.Mat4</div>
+  <div class="doc">
+<p>Convert this pose into a 4x4 <code>@math64.Mat4</code> rigid transform.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.Pose3.to_se3_mat">
+  <h3><span class="kind">fn</span><span>Pose3::to_se3_mat</span><a href="#kinematics.Pose3.to_se3_mat" aria-label="Link to Pose3::to_se3_mat">#</a></h3>
+  <div class="sig">pub fn Pose3::to_se3_mat(self : Pose3) -&gt; @linear.Mat</div>
+  <div class="doc">
+<p>Convert this pose into a 4x4 row-major <code>@linear.Mat</code> homogeneous matrix.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.Pose3.to_vec">
+  <h3><span class="kind">fn</span><span>Pose3::to_vec</span><a href="#kinematics.Pose3.to_vec" aria-label="Link to Pose3::to_vec">#</a></h3>
+  <div class="sig">pub fn Pose3::to_vec(self : Pose3) -&gt; @linear.Vec</div>
+  <div class="doc">
+<p>Pack as a 7-element <code>@linear.Vec</code> <code>[x, y, z, qx, qy, qz, qw]</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.Pose3.transform_point">
+  <h3><span class="kind">fn</span><span>Pose3::transform_point</span><a href="#kinematics.Pose3.transform_point" aria-label="Link to Pose3::transform_point">#</a></h3>
+  <div class="sig">pub fn Pose3::transform_point(self : Pose3, p : @math64.Vec3) -&gt; @math64.Vec3</div>
+  <div class="doc">
+<p>Transform a 3D point <code>p</code> from local coordinates to world coordinates.</p>
   </div>
 </article>
 <article class="api-entry" id="kinematics.Scara">

@@ -252,6 +252,7 @@ pub using @kinematics {
   type Scara,
   type Delta,
   type Gantry,
+  type Pose3,
 }
 
 // --- contracts as traits --------------------------------------------------

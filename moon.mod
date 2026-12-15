@@ -98,6 +98,7 @@ import {
   "moonbitstack/moonstl@0.3.1",
   "moonbitstack/moonrand@0.2.2",
   "moonbitstack/moonvec@0.2.0",
+  "moonbitstack/moonmath@0.4.0",
 }
 
 source = "src"

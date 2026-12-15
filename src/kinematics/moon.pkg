@@ -9,6 +9,7 @@
 import {
   "moonbitstack/moonmcl/linear",
   "moonbitstack/moonmcl/contract",
+  "moonbitstack/moonmath/f64" @math64,
   "moonbitlang/core/debug",
   "moonbitlang/core/math",
 }
@@ -16,4 +17,5 @@ import {
 import {
   "moonbitstack/moonmcl/linear",
   "moonbitstack/moonmcl/contract",
+  "moonbitstack/moonmath/f64" @math64,
 } for "test"

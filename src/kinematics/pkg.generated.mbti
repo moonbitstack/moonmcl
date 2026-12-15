@@ -3,6 +3,7 @@ package "moonbitstack/moonmcl/kinematics"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonmath/f64",
   "moonbitstack/moonmcl/contract",
   "moonbitstack/moonmcl/linear",
 }
@@ -115,6 +116,28 @@ pub fn PlanarArm::new(lengths~ : ArrayView[Double]) -> Self raise @linear.Refuse
 pub fn PlanarArm::solve(Self, target~ : @linear.Vec, seed~ : @linear.Vec, iterations? : Int32, damping? : Double, tolerance? : Double) -> @linear.Vec raise @linear.Refused
 pub fn PlanarArm::to_repr(Self) -> @debug.Repr
 pub impl @contract.Kinematics for PlanarArm
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Pose3 {
+  position : @f64.Vec3
+  orientation : @f64.Quat
+}
+pub fn Pose3::approx(Self, Self, eps? : Double) -> Bool
+pub fn Pose3::compose(Self, Self) -> Self
+pub fn Pose3::from_axis_angle(@f64.Vec3, @f64.Vec3, Double) -> Self
+pub fn Pose3::from_rpy(@f64.Vec3, Double, Double, Double) -> Self
+pub fn Pose3::from_translation(@f64.Vec3) -> Self
+pub fn Pose3::from_vec(@linear.Vec) -> Self raise @linear.Refused
+pub fn Pose3::identity() -> Self
+pub fn Pose3::interpolate(Self, Self, Double) -> Self
+pub fn Pose3::inverse(Self) -> Self
+pub fn Pose3::new(@f64.Vec3, @f64.Quat) -> Self
+pub fn Pose3::rotate_vector(Self, @f64.Vec3) -> @f64.Vec3
+pub fn Pose3::to_dual_quat(Self) -> @f64.DualQuat
+pub fn Pose3::to_mat4(Self) -> @f64.Mat4
+pub fn Pose3::to_se3_mat(Self) -> @linear.Mat
+pub fn Pose3::to_vec(Self) -> @linear.Vec
+pub fn Pose3::transform_point(Self, @f64.Vec3) -> @f64.Vec3
 
 #derive(@debug.Debug)
 pub(all) struct Scara {

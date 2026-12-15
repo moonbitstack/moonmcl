@@ -192,6 +192,8 @@ pub using @kinematics {type PlanarArm}
 
 pub using @trajectory {type Polynomial}
 
+pub using @kinematics {type Pose3}
+
 pub using @planning {type PotentialField}
 
 pub using @planning {type Prm}
