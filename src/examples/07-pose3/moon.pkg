@@ -1,0 +1,8 @@
+pkgtype(kind: "executable")
+
+import {
+  "moonbitlang/core/math",
+  "moonbitstack/moonmcl" @mctl,
+  "moonbitstack/moonmcl/kinematics",
+  "moonbitstack/moonmath/f64",
+}

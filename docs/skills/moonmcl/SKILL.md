@@ -162,7 +162,9 @@ assert_eq(path.length() >= 2, true)
 ## Rules that bite
 
 - Units are SI and angles are radians; a plane pose is `(x, y, theta)` with
-  `theta` counter-clockwise.
+  `theta` counter-clockwise. Use `Pose3` (over `moonmath/f64`) for 3D SE(3)
+  transforms (`from_rpy`, `from_axis_angle`, `compose`, `inverse`, `interpolate`,
+  `to_dual_quat`, `to_mat4`, `to_se3_mat`).
 - Controllers and trackers keep state. Call `reset` between runs, or the
   integrator and the previous measurement carry over.
 - `Vec` and `Mat` arithmetic aborts on a shape mismatch: that is a programming

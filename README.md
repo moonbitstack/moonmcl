@@ -225,6 +225,19 @@ assert_eq(path.length < @mctl.Dubins::new(turning_radius=1.0).path(start~, goal~
 | `Mecanum`, `Omnidirectional` | wheels that push sideways; the inverse is the least-squares one |
 | `PlanarArm` | an `n`-link chain with an analytic Jacobian and a damped-least-squares inverse |
 | `Scara`, `Delta`, `Gantry` | the three structures |
+| `Pose3` | SE(3) rigid-body transforms over `moonmath/f64` (`from_rpy`, `from_axis_angle`, `compose`, `inverse`, `interpolate`, `to_dual_quat`, `to_mat4`, `to_se3_mat`) |
+
+```moonbit
+import {
+  "moonbitstack/moonmcl" @mctl,
+  "moonbitstack/moonmath/f64" @f64,
+}
+
+let p = @mctl.Pose3::from_rpy(@f64.Vec3::new(1.0, 0.0, 0.0), 0.0, 0.0, @math.PI * 0.5)
+let q = p.transform_point(@f64.Vec3::new(1.0, 0.0, 0.0))
+assert_eq(q.approx(@f64.Vec3::new(1.0, 1.0, 0.0), eps=1.0e-12), true)
+assert_eq(p.compose(p.inverse()).approx(@mctl.Pose3::identity()), true)
+```
 
 ## Units and conventions
 
