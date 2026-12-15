@@ -5,6 +5,7 @@ import {
   "moonbitlang/core/debug",
   "moonbitstack/moonmcl/contract",
   "moonbitstack/moonmcl/linear",
+  "moonbitstack/moonopt/spec",
 }
 
 // Values
@@ -39,6 +40,10 @@ pub fn pid_gains(kp~ : Double, ki? : Double, kd? : Double) -> PidConfig raise @l
 pub let pursuit : Pursuit
 
 pub let qp_config : QpConfig
+
+pub fn solve_linear_mpc_lp(a~ : @linear.Mat, b~ : @linear.Mat, state~ : @linear.Vec, target~ : @linear.Vec, lower~ : @linear.Vec, upper~ : @linear.Vec, horizon? : Int32) -> (@linear.Vec, @spec.SolveResult) raise @linear.Refused
+
+pub fn solve_mpc_qp_bfgs(h~ : @linear.Mat, f~ : @linear.Vec, lower~ : @linear.Vec, upper~ : @linear.Vec, max_iter? : Int32, tol? : Double, penalty? : Double) -> (@linear.Vec, @spec.SolveResult) raise @linear.Refused
 
 pub let stanley : Stanley
 

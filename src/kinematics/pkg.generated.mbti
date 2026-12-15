@@ -6,9 +6,14 @@ import {
   "moonbitstack/moonmath/f64",
   "moonbitstack/moonmcl/contract",
   "moonbitstack/moonmcl/linear",
+  "moonbitstack/moonsym/codegen",
+  "moonbitstack/moonsym/expr",
 }
 
 // Values
+pub fn planar_2link_symbolic(Double, Double) -> (@expr.SymArena, Array[@expr.ExprId], @codegen.CseProgram)
+
+pub fn symbolic_jacobian_eval(@expr.SymArena, Array[@expr.ExprId], Array[String], Array[Double]) -> (@linear.Mat, Array[@codegen.SparseEntry]) raise @linear.Refused
 
 // Errors
 

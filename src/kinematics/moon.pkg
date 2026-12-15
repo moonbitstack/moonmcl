@@ -10,6 +10,8 @@ import {
   "moonbitstack/moonmcl/linear",
   "moonbitstack/moonmcl/contract",
   "moonbitstack/moonmath/f64" @math64,
+  "moonbitstack/moonsym/expr" @symexpr,
+  "moonbitstack/moonsym/codegen" @symcode,
   "moonbitlang/core/debug",
   "moonbitlang/core/math",
 }

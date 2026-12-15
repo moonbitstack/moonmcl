@@ -52,7 +52,7 @@
   <p class="tag">API reference</p>
   <h1>Every public item</h1>
   <p class="lede">
-    415 types, methods and values across 8 packages. The surface is
+    419 types, methods and values across 8 packages. The surface is
     read from <code>pkg.generated.mbti</code> and the notes from the source comments;
     the page is generated, so it cannot drift from the code.
   </p>
@@ -127,6 +127,8 @@
 <a href="#control.integral_lqr">integral_lqr</a>
 <a href="#control.lqr">lqr</a>
 <a href="#control.pid_gains">pid_gains</a>
+<a href="#control.solve_linear_mpc_lp">solve_linear_mpc_lp</a>
+<a href="#control.solve_mpc_qp_bfgs">solve_mpc_qp_bfgs</a>
 <a class="top" href="#estimation">estimation</a>
 <a href="#estimation.AlphaBetaGamma">AlphaBetaGamma</a>
 <a href="#estimation.Complementary">Complementary</a>
@@ -179,6 +181,8 @@
 <a href="#kinematics.PlanarArm">PlanarArm</a>
 <a href="#kinematics.Pose3">Pose3</a>
 <a href="#kinematics.Scara">Scara</a>
+<a href="#kinematics.planar_2link_symbolic">planar_2link_symbolic</a>
+<a href="#kinematics.symbolic_jacobian_eval">symbolic_jacobian_eval</a>
 <a class="top" href="#laws">laws</a>
 <a href="#laws.kalman_state_dim_matches_cov">kalman_state_dim_matches_cov</a>
 <a href="#laws.pid_output_clamped">pid_output_clamped</a>
@@ -2064,6 +2068,36 @@
 ) -&gt; PidConfig raise @linear.Refused</div>
   <div class="doc">
 <p>A PID configuration from the three gains. A negative gain is refused: a loop with a negative proportional gain is unstable by construction, and refusing it here names the mistake where it is made.</p>
+  </div>
+</article>
+<article class="api-entry" id="control.solve_linear_mpc_lp">
+  <h3><span class="kind">fn</span><span>solve_linear_mpc_lp</span><a href="#control.solve_linear_mpc_lp" aria-label="Link to solve_linear_mpc_lp">#</a></h3>
+  <div class="sig">pub fn solve_linear_mpc_lp(
+  a? : @linear.Mat,
+  b? : @linear.Mat,
+  state? : @linear.Vec,
+  target? : @linear.Vec,
+  lower? : @linear.Vec,
+  upper? : @linear.Vec,
+  horizon? : Int32,
+) -&gt; (@linear.Vec, @optspec.SolveResult) raise @linear.Refused</div>
+  <div class="doc">
+<p>Solves receding-horizon L1 tracking MPC <code>x_{k+1} = A x_k + B u_k</code> with <code>lower &lt;= u_k &lt;= upper</code> using <code>moonopt/simplex::solve_lp</code>, returning the first control vector <code>u_0</code> and the underlying <code>SolveResult</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="control.solve_mpc_qp_bfgs">
+  <h3><span class="kind">fn</span><span>solve_mpc_qp_bfgs</span><a href="#control.solve_mpc_qp_bfgs" aria-label="Link to solve_mpc_qp_bfgs">#</a></h3>
+  <div class="sig">pub fn solve_mpc_qp_bfgs(
+  h? : @linear.Mat,
+  f? : @linear.Vec,
+  lower? : @linear.Vec,
+  upper? : @linear.Vec,
+  max_iter? : Int32,
+  tol? : Double,
+  penalty? : Double,
+) -&gt; (@linear.Vec, @optspec.SolveResult) raise @linear.Refused</div>
+  <div class="doc">
+<p>Solves box-constrained quadratic programming <code>min_{lower &lt;= u &lt;= upper} 0.5 * u^T H u + f^T u</code> via <code>moonopt/nlp</code> L-BFGS with smooth quadratic box-bound penalties.</p>
   </div>
 </article>
 </section>
@@ -4087,6 +4121,32 @@
   <div class="sig">pub fn Scara::to_repr(self) -&gt; @debug.Repr</div>
   <div class="doc">
 <p>The <code>@debug.Debug</code> representation of this value.</p>
+  </div>
+</article>
+  <p class="api-group">Values</p>
+<article class="api-entry" id="kinematics.planar_2link_symbolic">
+  <h3><span class="kind">fn</span><span>planar_2link_symbolic</span><a href="#kinematics.planar_2link_symbolic" aria-label="Link to planar_2link_symbolic">#</a></h3>
+  <div class="sig">pub fn planar_2link_symbolic(
+  l1 : Double,
+  l2 : Double,
+  ) -&gt; (@symexpr.SymArena,
+  Array[@symexpr.ExprId],
+  @symcode.CseProgram,
+) -&gt; Unit</div>
+  <div class="doc">
+<p>Builds exact rationalized symbolic forward kinematics for a planar 2-link manipulator <code>(x, y) = (l1 cos(q1) + l2 cos(q1 + q2), l1 sin(q1) + l2 sin(q1 + q2))</code> in <code>moonsym/expr::SymArena</code> and runs <code>moonsym/codegen::cse</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.symbolic_jacobian_eval">
+  <h3><span class="kind">fn</span><span>symbolic_jacobian_eval</span><a href="#kinematics.symbolic_jacobian_eval" aria-label="Link to symbolic_jacobian_eval">#</a></h3>
+  <div class="sig">pub fn symbolic_jacobian_eval(
+  arena : @symexpr.SymArena,
+  outputs : Array[@symexpr.ExprId],
+  vars : Array[String],
+  q : Array[Double],
+) -&gt; (@linear.Mat, Array[@symcode.SparseEntry]) raise @linear.Refused</div>
+  <div class="doc">
+<p>Computes the symbolic sparse Jacobian via <code>moonsym/codegen::sparse_jacobian</code> and evaluates it numerically at <code>vars -&gt; q</code> into a dense <code>@linear.Mat</code>.</p>
   </div>
 </article>
 </section>

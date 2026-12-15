@@ -7,6 +7,9 @@
 import {
   "moonbitstack/moonmcl/linear",
   "moonbitstack/moonmcl/contract",
+  "moonbitstack/moonopt/spec" @optspec,
+  "moonbitstack/moonopt/nlp",
+  "moonbitstack/moonopt/simplex",
   "moonbitlang/core/debug",
   "moonbitlang/core/math",
 }
