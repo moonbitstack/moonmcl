@@ -9,13 +9,13 @@ fn angle_close(a : Double, b : Double, tolerance~ : Double = 1.0e-9) -> Bool {
 
 ///|
 fn pose_close(
-  pose : @linear.Vec,
+  pose : @vec.NDArray,
   expected : Array[Double],
   tolerance~ : Double = 1.0e-9,
 ) -> Bool {
-  close(pose.get(0), expected[0], tolerance~) &&
-  close(pose.get(1), expected[1], tolerance~) &&
-  angle_close(pose.get(2), expected[2], tolerance~)
+  close(@spec.vget(pose, 0), expected[0], tolerance~) &&
+  close(@spec.vget(pose, 1), expected[1], tolerance~) &&
+  angle_close(@spec.vget(pose, 2), expected[2], tolerance~)
 }
 
 ///|
@@ -24,10 +24,7 @@ test "dubins paths match the reference length and every sampled pose" {
   assert_eq(cases.length() >= 25, true)
   for case in cases {
     let car = @planning.Dubins::new(turning_radius=case.radius)
-    let path = car.path(
-      start=@linear.Vec::of(case.start),
-      goal=@linear.Vec::of(case.goal),
-    )
+    let path = car.path(start=@spec.vof(case.start), goal=@spec.vof(case.goal))
     assert_eq(close(path.length, case.length), true)
     for k in 0..<case.samples.length() {
       let distance = case.length *
@@ -45,10 +42,7 @@ test "reeds shepp paths match the reference length, cusps and sampled poses" {
   assert_eq(cases.length() >= 25, true)
   for case in cases {
     let car = @planning.ReedsShepp::new(turning_radius=case.radius)
-    let path = car.path(
-      start=@linear.Vec::of(case.start),
-      goal=@linear.Vec::of(case.goal),
-    )
+    let path = car.path(start=@spec.vof(case.start), goal=@spec.vof(case.goal))
     assert_eq(close(path.length, case.length), true)
     assert_eq(path.cusps(), case.cusps)
     for k in 0..<case.samples.length() {

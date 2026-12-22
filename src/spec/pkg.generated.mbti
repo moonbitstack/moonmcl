@@ -1,0 +1,282 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonmcl/spec"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/moonrand/contract",
+  "moonbitstack/moonvec",
+}
+
+// Values
+pub let budget : Budget
+
+pub let jacobian_step : Double
+
+pub fn madd(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn madd_to(@moonvec.NDArray, Int32, Int32, Double) -> Unit
+
+pub fn mapply(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn mapply_t(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn mapprox(@moonvec.NDArray, @moonvec.NDArray, tolerance? : Double) -> Bool
+
+pub fn maugment(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn mblock(@moonvec.NDArray, row~ : Int32, col~ : Int32, height~ : Int32, width~ : Int32) -> @moonvec.NDArray
+
+pub fn mcholesky(@moonvec.NDArray) -> @moonvec.NDArray raise Refused
+
+pub fn mcholesky_solve(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray raise Refused
+
+pub fn mcol(@moonvec.NDArray, Int32) -> @moonvec.NDArray
+
+pub fn mcols(@moonvec.NDArray) -> Int32
+
+pub fn mdet(@moonvec.NDArray) -> Double raise Refused
+
+pub fn mdiag(@moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn meigh(@moonvec.NDArray) -> (@moonvec.NDArray, @moonvec.NDArray) raise Refused
+
+pub fn mexpm(@moonvec.NDArray) -> @moonvec.NDArray raise Refused
+
+pub fn meye(Int32) -> @moonvec.NDArray
+
+pub fn mfilled(Int32, Int32, Double) -> @moonvec.NDArray
+
+pub fn mfrom_fixed(Int32, Int32, FixedArray[Double]) -> @moonvec.NDArray
+
+pub fn mget(@moonvec.NDArray, Int32, Int32) -> Double
+
+pub fn minv(@moonvec.NDArray) -> @moonvec.NDArray raise Refused
+
+pub fn mis_finite(@moonvec.NDArray) -> Bool
+
+pub fn mmul(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn mnegate(@moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn mnorm(@moonvec.NDArray) -> Double
+
+pub fn mof(Array[Array[Double]]) -> @moonvec.NDArray
+
+pub let motion_samples : Int32
+
+pub fn mqr(@moonvec.NDArray) -> (@moonvec.NDArray, @moonvec.NDArray) raise Refused
+
+pub fn mrow(@moonvec.NDArray, Int32) -> @moonvec.NDArray
+
+pub fn mrows(@moonvec.NDArray) -> Int32
+
+pub fn mscale(@moonvec.NDArray, Double) -> @moonvec.NDArray
+
+pub fn mschur(@moonvec.NDArray) -> (@moonvec.NDArray, @moonvec.NDArray) raise Refused
+
+pub fn mset(@moonvec.NDArray, Int32, Int32, Double) -> Unit
+
+pub fn mset_col(@moonvec.NDArray, Int32, @moonvec.NDArray) -> Unit
+
+pub fn mset_row(@moonvec.NDArray, Int32, @moonvec.NDArray) -> Unit
+
+pub fn msolve(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray raise Refused
+
+pub fn msolve_lyapunov(@moonvec.NDArray, @moonvec.NDArray, discrete? : Bool) -> @moonvec.NDArray raise Refused
+
+pub fn msolve_vec(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray raise Refused
+
+pub fn mstack(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn msub(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn msvd(@moonvec.NDArray) -> (@moonvec.NDArray, @moonvec.NDArray, @moonvec.NDArray) raise Refused
+
+pub fn mto_rows(@moonvec.NDArray) -> Array[Array[Double]]
+
+pub fn mtrace(@moonvec.NDArray) -> Double
+
+pub fn mtrans(@moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn mzeros(Int32, Int32) -> @moonvec.NDArray
+
+pub fn vadd(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn vapprox(@moonvec.NDArray, @moonvec.NDArray, tolerance? : Double) -> Bool
+
+pub fn vaxpy(@moonvec.NDArray, Double, @moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn vclone(@moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn vdist(@moonvec.NDArray, @moonvec.NDArray) -> Double
+
+pub fn vdot(@moonvec.NDArray, @moonvec.NDArray) -> Double
+
+pub fn vfilled(Int32, Double) -> @moonvec.NDArray
+
+pub fn vfrom_fixed(FixedArray[Double]) -> @moonvec.NDArray
+
+pub fn vget(@moonvec.NDArray, Int32) -> Double
+
+pub fn vhadamard(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn vis_finite(@moonvec.NDArray) -> Bool
+
+pub fn vlen(@moonvec.NDArray) -> Int32
+
+pub fn vlerp(@moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+
+pub fn vlinspace(Double, Double, Int32) -> @moonvec.NDArray
+
+pub fn vmax_abs(@moonvec.NDArray) -> Double
+
+pub fn vnegate(@moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn vnorm(@moonvec.NDArray) -> Double
+
+pub fn vnorm_sq(@moonvec.NDArray) -> Double
+
+pub fn vnormalized(@moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn vof(ArrayView[Double]) -> @moonvec.NDArray
+
+pub fn vscale(@moonvec.NDArray, Double) -> @moonvec.NDArray
+
+pub fn vset(@moonvec.NDArray, Int32, Double) -> Unit
+
+pub fn vsub(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn vsum(@moonvec.NDArray) -> Double
+
+pub fn vto_array(@moonvec.NDArray) -> Array[Double]
+
+pub fn vto_string(@moonvec.NDArray) -> String
+
+pub fn vzeros(Int32) -> @moonvec.NDArray
+
+// Errors
+pub(all) suberror Refused {
+  Dimension(got~ : Int32, want~ : Int32)
+  Empty
+  Singular(at~ : Int32)
+  NotPositiveDefinite(at~ : Int32)
+  Gain(got~ : Double)
+  Range(got~ : Double, low~ : Double, high~ : Double)
+  Exceeded(limit~ : Int32, got~ : Int32)
+  Unreachable
+}
+
+// Types and methods
+#derive(@debug.Debug)
+pub(all) struct Budget {
+  iterations : Int32
+  seconds : Double?
+}
+pub fn Budget::to_repr(Self) -> @debug.Repr
+
+#derive(@debug.Debug)
+pub(all) enum Discretize {
+  Zoh
+  ForwardEuler
+  Tustin
+}
+pub fn Discretize::to_repr(Self) -> @debug.Repr
+
+pub(all) struct Dynamics {
+  f : (@moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+  h : (@moonvec.NDArray) -> @moonvec.NDArray
+  integrator : Integrator
+}
+pub fn Dynamics::new(f~ : (@moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray, h~ : (@moonvec.NDArray) -> @moonvec.NDArray, integrator? : Integrator) -> Self
+pub fn Dynamics::observe(Self, @moonvec.NDArray) -> @moonvec.NDArray
+pub fn Dynamics::observe_jacobian(Self, @moonvec.NDArray) -> @moonvec.NDArray
+pub fn Dynamics::step(Self, @moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+pub fn Dynamics::step_jacobian(Self, @moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+pub fn Dynamics::to_repr(Self) -> @debug.Repr
+pub impl Model for Dynamics
+
+#derive(@debug.Debug)
+pub(all) enum Integrator {
+  Euler
+  Midpoint
+  Rk4
+}
+pub fn Integrator::to_repr(Self) -> @debug.Repr
+
+#derive(@debug.Debug)
+pub(all) struct Sample {
+  position : Double
+  velocity : Double
+  acceleration : Double
+  jerk : Double
+}
+pub fn Sample::new(position~ : Double, velocity? : Double, acceleration? : Double, jerk? : Double) -> Self
+pub fn Sample::still(Double) -> Self
+pub fn Sample::to_repr(Self) -> @debug.Repr
+
+#derive(@debug.Debug)
+pub(all) struct StateSpace {
+  a : @moonvec.NDArray
+  b : @moonvec.NDArray
+  c : @moonvec.NDArray
+  d : @moonvec.NDArray
+  dt : Double?
+}
+pub fn StateSpace::continuous(a~ : @moonvec.NDArray, b~ : @moonvec.NDArray, c~ : @moonvec.NDArray, d~ : @moonvec.NDArray) -> Self raise Refused
+pub fn StateSpace::discrete(a~ : @moonvec.NDArray, b~ : @moonvec.NDArray, c~ : @moonvec.NDArray, d~ : @moonvec.NDArray, dt~ : Double) -> Self raise Refused
+pub fn StateSpace::discretize(Self, dt~ : Double, discretize? : Discretize) -> Self raise Refused
+pub fn StateSpace::is_discrete(Self) -> Bool
+pub fn StateSpace::observe(Self, @moonvec.NDArray) -> @moonvec.NDArray
+pub fn StateSpace::observe_jacobian(Self, @moonvec.NDArray) -> @moonvec.NDArray
+pub fn StateSpace::step(Self, @moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+pub fn StateSpace::step_jacobian(Self, @moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+pub fn StateSpace::to_repr(Self) -> @debug.Repr
+pub impl Model for StateSpace
+
+// Type aliases
+
+// Traits
+pub(open) trait Controller {
+  fn update(Self, @moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+  fn reset(Self) -> Unit
+}
+
+pub(open) trait Estimator {
+  fn predict(Self, @moonvec.NDArray, Double) -> Unit
+  fn correct(Self, @moonvec.NDArray) -> Unit raise Refused
+  fn state(Self) -> @moonvec.NDArray
+  fn covariance(Self) -> @moonvec.NDArray
+}
+
+pub(open) trait Kinematics {
+  fn forward(Self, @moonvec.NDArray) -> @moonvec.NDArray
+  fn inverse(Self, @moonvec.NDArray, seed? : @moonvec.NDArray) -> @moonvec.NDArray raise Refused
+  fn jacobian(Self, @moonvec.NDArray) -> @moonvec.NDArray = _
+}
+
+pub(open) trait Model {
+  fn step(Self, @moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+  fn observe(Self, @moonvec.NDArray) -> @moonvec.NDArray
+  fn step_jacobian(Self, @moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray = _
+  fn observe_jacobian(Self, @moonvec.NDArray) -> @moonvec.NDArray = _
+}
+
+pub(open) trait Planner {
+  fn plan(Self, @moonvec.NDArray, @moonvec.NDArray, Budget) -> Array[@moonvec.NDArray] raise Refused
+}
+
+pub(open) trait Space {
+  fn sample(Self, &@contract.Rng) -> @moonvec.NDArray
+  fn distance(Self, @moonvec.NDArray, @moonvec.NDArray) -> Double
+  fn interpolate(Self, @moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+}
+
+pub(open) trait Trajectory {
+  fn duration(Self) -> Double
+  fn sample(Self, Double) -> Sample
+}
+
+pub(open) trait Validity {
+  fn valid(Self, @moonvec.NDArray) -> Bool
+  fn motion(Self, &Space, @moonvec.NDArray, @moonvec.NDArray) -> Bool = _
+}

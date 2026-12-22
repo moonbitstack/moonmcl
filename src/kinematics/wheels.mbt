@@ -12,39 +12,35 @@ pub(all) struct Bicycle {
 
 ///|
 /// A bicycle with the given wheelbase.
-pub fn Bicycle::new(wheelbase~ : Double) -> Bicycle raise @linear.Refused {
+pub fn Bicycle::new(wheelbase~ : Double) -> Bicycle raise @spec.Refused {
   if wheelbase <= 0.0 {
-    raise @linear.Refused::Gain(got=wheelbase)
+    raise @spec.Refused::Gain(got=wheelbase)
   }
   { wheelbase, }
 }
 
 ///|
-pub impl @contract.Kinematics for Bicycle with fn forward(self, q) {
-  let velocity = q.get(0)
-  let steering = q.get(1)
-  @linear.Vec::of([
-    velocity,
-    0.0,
-    velocity * @math.tan(steering) / self.wheelbase,
-  ])
+pub impl @spec.Kinematics for Bicycle with fn forward(self, q) {
+  let velocity = @spec.vget(q, 0)
+  let steering = @spec.vget(q, 1)
+  @spec.vof([velocity, 0.0, velocity * @math.tan(steering) / self.wheelbase])
 }
 
 ///|
-pub impl @contract.Kinematics for Bicycle with fn inverse(self, x, seed?) {
+pub impl @spec.Kinematics for Bicycle with fn inverse(self, x, seed?) {
   ignore(seed)
-  let velocity = x.get(0)
-  let rotation = x.get(2)
+  let velocity = @spec.vget(x, 0)
+  let rotation = @spec.vget(x, 2)
   let steering = if velocity.abs() < 1.0e-12 {
     0.0
   } else {
     @math.atan(rotation * self.wheelbase / velocity)
   }
-  @linear.Vec::of([velocity, steering])
+  @spec.vof([velocity, steering])
 }
 
 ///|
-pub extend Bicycle with @contract.Kinematics::{forward, inverse, jacobian}
+pub extend Bicycle with @spec.Kinematics::{forward, inverse, jacobian}
 
 ///|
 /// The curvature a steering angle gives.
@@ -72,42 +68,38 @@ pub(all) struct Ackermann {
 pub fn Ackermann::new(
   wheelbase~ : Double,
   track~ : Double,
-) -> Ackermann raise @linear.Refused {
+) -> Ackermann raise @spec.Refused {
   if wheelbase <= 0.0 {
-    raise @linear.Refused::Gain(got=wheelbase)
+    raise @spec.Refused::Gain(got=wheelbase)
   }
   if track <= 0.0 {
-    raise @linear.Refused::Gain(got=track)
+    raise @spec.Refused::Gain(got=track)
   }
   { wheelbase, track, }
 }
 
 ///|
-pub impl @contract.Kinematics for Ackermann with fn forward(self, q) {
-  let velocity = q.get(0)
-  let steering = q.get(1)
-  @linear.Vec::of([
-    velocity,
-    0.0,
-    velocity * @math.tan(steering) / self.wheelbase,
-  ])
+pub impl @spec.Kinematics for Ackermann with fn forward(self, q) {
+  let velocity = @spec.vget(q, 0)
+  let steering = @spec.vget(q, 1)
+  @spec.vof([velocity, 0.0, velocity * @math.tan(steering) / self.wheelbase])
 }
 
 ///|
-pub impl @contract.Kinematics for Ackermann with fn inverse(self, x, seed?) {
+pub impl @spec.Kinematics for Ackermann with fn inverse(self, x, seed?) {
   ignore(seed)
-  let velocity = x.get(0)
-  let rotation = x.get(2)
+  let velocity = @spec.vget(x, 0)
+  let rotation = @spec.vget(x, 2)
   let steering = if velocity.abs() < 1.0e-12 {
     0.0
   } else {
     @math.atan(rotation * self.wheelbase / velocity)
   }
-  @linear.Vec::of([velocity, steering])
+  @spec.vof([velocity, steering])
 }
 
 ///|
-pub extend Ackermann with @contract.Kinematics::{forward, inverse, jacobian}
+pub extend Ackermann with @spec.Kinematics::{forward, inverse, jacobian}
 
 ///|
 /// The inner and outer steering angles for a curvature: the wheel on the inside
@@ -146,36 +138,42 @@ pub fn Mecanum::new(
   wheel_radius~ : Double,
   half_length~ : Double,
   half_width~ : Double,
-) -> Mecanum raise @linear.Refused {
+) -> Mecanum raise @spec.Refused {
   if wheel_radius <= 0.0 {
-    raise @linear.Refused::Gain(got=wheel_radius)
+    raise @spec.Refused::Gain(got=wheel_radius)
   }
   if half_length <= 0.0 || half_width <= 0.0 {
-    raise @linear.Refused::Gain(got=half_length)
+    raise @spec.Refused::Gain(got=half_length)
   }
   { wheel_radius, half_length, half_width, }
 }
 
 ///|
-pub impl @contract.Kinematics for Mecanum with fn forward(self, q) {
+pub impl @spec.Kinematics for Mecanum with fn forward(self, q) {
   let radius = self.wheel_radius
   let spread = self.half_length + self.half_width
-  @linear.Vec::of([
-    radius * (q.get(0) + q.get(1) + q.get(2) + q.get(3)) / 4.0,
-    radius * (-q.get(0) + q.get(1) + q.get(2) - q.get(3)) / 4.0,
-    radius * (-q.get(0) + q.get(1) - q.get(2) + q.get(3)) / (4.0 * spread),
+  @spec.vof([
+    radius *
+    (@spec.vget(q, 0) + @spec.vget(q, 1) + @spec.vget(q, 2) + @spec.vget(q, 3)) /
+    4.0,
+    radius *
+    (-@spec.vget(q, 0) + @spec.vget(q, 1) + @spec.vget(q, 2) - @spec.vget(q, 3)) /
+    4.0,
+    radius *
+    (-@spec.vget(q, 0) + @spec.vget(q, 1) - @spec.vget(q, 2) + @spec.vget(q, 3)) /
+    (4.0 * spread),
   ])
 }
 
 ///|
-pub impl @contract.Kinematics for Mecanum with fn inverse(self, x, seed?) {
+pub impl @spec.Kinematics for Mecanum with fn inverse(self, x, seed?) {
   ignore(seed)
   let radius = self.wheel_radius
   let spread = self.half_length + self.half_width
-  let vx = x.get(0)
-  let vy = x.get(1)
-  let rotation = x.get(2)
-  @linear.Vec::of([
+  let vx = @spec.vget(x, 0)
+  let vy = @spec.vget(x, 1)
+  let rotation = @spec.vget(x, 2)
+  @spec.vof([
     (vx - vy - spread * rotation) / radius,
     (vx + vy + spread * rotation) / radius,
     (vx + vy - spread * rotation) / radius,
@@ -184,7 +182,7 @@ pub impl @contract.Kinematics for Mecanum with fn inverse(self, x, seed?) {
 }
 
 ///|
-pub extend Mecanum with @contract.Kinematics::{forward, inverse, jacobian}
+pub extend Mecanum with @spec.Kinematics::{forward, inverse, jacobian}
 
 ///|
 /// An omnidirectional base with three or more driven wheels on a circle.
@@ -207,15 +205,15 @@ pub fn Omnidirectional::new(
   wheel_radius~ : Double,
   radius~ : Double,
   angles~ : ArrayView[Double],
-) -> Omnidirectional raise @linear.Refused {
+) -> Omnidirectional raise @spec.Refused {
   if wheel_radius <= 0.0 {
-    raise @linear.Refused::Gain(got=wheel_radius)
+    raise @spec.Refused::Gain(got=wheel_radius)
   }
   if radius <= 0.0 {
-    raise @linear.Refused::Gain(got=radius)
+    raise @spec.Refused::Gain(got=radius)
   }
   if angles.length() < 3 {
-    raise @linear.Refused::Dimension(got=angles.length(), want=3)
+    raise @spec.Refused::Dimension(got=angles.length(), want=3)
   }
   let copied = Array::make(angles.length(), 0.0)
   for i in 0..<angles.length() {
@@ -225,51 +223,43 @@ pub fn Omnidirectional::new(
 }
 
 ///|
-pub impl @contract.Kinematics for Omnidirectional with fn forward(self, q) {
+pub impl @spec.Kinematics for Omnidirectional with fn forward(self, q) {
   // The least-squares twist that the wheel speeds best represent: the normal
   // equations of the wheel map, solved for three unknowns.
   let map = self.wheel_map()
-  let transpose = map.transpose()
-  let normal = transpose.mul(map)
-  let right = transpose.apply(q).scale(self.wheel_radius)
-  @linear.solve_vec(normal, right) catch {
-    _ => @linear.Vec::zeros(3)
+  let transpose = @spec.mtrans(map)
+  let normal = @spec.mmul(transpose, map)
+  let right = @spec.vscale(@spec.mapply(transpose, q), self.wheel_radius)
+  @spec.msolve_vec(normal, right) catch {
+    _ => @spec.vzeros(3)
   }
 }
 
 ///|
-pub impl @contract.Kinematics for Omnidirectional with fn inverse(
-  self,
-  x,
-  seed?,
-) {
+pub impl @spec.Kinematics for Omnidirectional with fn inverse(self, x, seed?) {
   ignore(seed)
   let map = self.wheel_map()
-  let wheel_speeds = map.apply(x).scale(1.0 / self.wheel_radius)
+  let wheel_speeds = @spec.vscale(@spec.mapply(map, x), 1.0 / self.wheel_radius)
   wheel_speeds
 }
 
 ///|
 /// The matrix that turns a twist into the wheel surface speeds, one row per
 /// wheel.
-fn Omnidirectional::wheel_map(self : Omnidirectional) -> @linear.Mat {
+fn Omnidirectional::wheel_map(self : Omnidirectional) -> @vec.NDArray {
   let count = self.angles.length()
-  let map = @linear.Mat::zeros(count, 3)
+  let map = @spec.mzeros(count, 3)
   for i in 0..<count {
     let angle = self.angles[i]
-    map.set(i, 0, @math.cos(angle))
-    map.set(i, 1, @math.sin(angle))
-    map.set(i, 2, self.radius)
+    @spec.mset(map, i, 0, @math.cos(angle))
+    @spec.mset(map, i, 1, @math.sin(angle))
+    @spec.mset(map, i, 2, self.radius)
   }
   map
 }
 
 ///|
-pub extend Omnidirectional with @contract.Kinematics::{
-  forward,
-  inverse,
-  jacobian,
-}
+pub extend Omnidirectional with @spec.Kinematics::{forward, inverse, jacobian}
 
 ///|
 pub extend Bicycle with @debug.Debug::{to_repr}

@@ -12,8 +12,8 @@
 /// them can pass them straight in, and a model that does not can pass an identity
 /// and get plain joint-space feedback.
 pub(all) struct ComputedTorque {
-  inertia : (@linear.Vec) -> @linear.Mat
-  gravity : (@linear.Vec) -> @linear.Vec
+  inertia : (@vec.NDArray) -> @vec.NDArray
+  gravity : (@vec.NDArray) -> @vec.NDArray
   kp : Double
   kd : Double
 }
@@ -21,16 +21,16 @@ pub(all) struct ComputedTorque {
 ///|
 /// A computed-torque law with the given gains.
 pub fn ComputedTorque::new(
-  inertia~ : (@linear.Vec) -> @linear.Mat,
-  gravity~ : (@linear.Vec) -> @linear.Vec,
+  inertia~ : (@vec.NDArray) -> @vec.NDArray,
+  gravity~ : (@vec.NDArray) -> @vec.NDArray,
   kp~ : Double = 1.0,
   kd~ : Double = 1.0,
-) -> ComputedTorque raise @linear.Refused {
+) -> ComputedTorque raise @spec.Refused {
   if kp < 0.0 {
-    raise @linear.Refused::Gain(got=kp)
+    raise @spec.Refused::Gain(got=kp)
   }
   if kd < 0.0 {
-    raise @linear.Refused::Gain(got=kd)
+    raise @spec.Refused::Gain(got=kd)
   }
   { inertia, gravity, kp, kd, }
 }
@@ -39,33 +39,34 @@ pub fn ComputedTorque::new(
 /// The effort that tracks the desired joint motion.
 pub fn ComputedTorque::effort(
   self : ComputedTorque,
-  q~ : @linear.Vec,
-  qd~ : @linear.Vec,
-  q_desired~ : @linear.Vec,
-  qd_desired~ : @linear.Vec,
-  qdd_desired~ : @linear.Vec,
-) -> @linear.Vec raise @linear.Refused {
-  let n = q.len()
-  if q_desired.len() != n ||
-    qd.len() != n ||
-    qd_desired.len() != n ||
-    qdd_desired.len() != n {
-    raise @linear.Refused::Dimension(got=q_desired.len(), want=n)
+  q~ : @vec.NDArray,
+  qd~ : @vec.NDArray,
+  q_desired~ : @vec.NDArray,
+  qd_desired~ : @vec.NDArray,
+  qdd_desired~ : @vec.NDArray,
+) -> @vec.NDArray raise @spec.Refused {
+  let n = @spec.vlen(q)
+  if @spec.vlen(q_desired) != n ||
+    @spec.vlen(qd) != n ||
+    @spec.vlen(qd_desired) != n ||
+    @spec.vlen(qdd_desired) != n {
+    raise @spec.Refused::Dimension(got=@spec.vlen(q_desired), want=n)
   }
-  let error = q_desired.sub(q)
-  let rate = qd_desired.sub(qd)
-  let acceleration = qdd_desired
-    .add(error.scale(self.kp))
-    .add(rate.scale(self.kd))
-  (self.inertia)(q).apply(acceleration).add((self.gravity)(q))
+  let error = @spec.vsub(q_desired, q)
+  let rate = @spec.vsub(qd_desired, qd)
+  let acceleration = @spec.vadd(
+    @spec.vadd(qdd_desired, @spec.vscale(error, self.kp)),
+    @spec.vscale(rate, self.kd),
+  )
+  @spec.vadd(@spec.mapply((self.inertia)(q), acceleration), (self.gravity)(q))
 }
 
 ///|
 /// The inertia alone, for a caller that wants the model part without the loop.
 pub fn ComputedTorque::inertia_of(
   self : ComputedTorque,
-  q~ : @linear.Vec,
-) -> @linear.Mat {
+  q~ : @vec.NDArray,
+) -> @vec.NDArray {
   (self.inertia)(q)
 }
 
@@ -95,8 +96,8 @@ pub(all) struct Impedance {
   mass : Double
   damping : Double
   stiffness : Double
-  mut position : @linear.Vec
-  mut velocity : @linear.Vec
+  mut position : @vec.NDArray
+  mut velocity : @vec.NDArray
 }
 
 ///|
@@ -105,13 +106,13 @@ pub fn Impedance::new(
   mass~ : Double,
   damping~ : Double,
   stiffness~ : Double,
-  start~ : @linear.Vec,
-) -> Impedance raise @linear.Refused {
+  start~ : @vec.NDArray,
+) -> Impedance raise @spec.Refused {
   if mass <= 0.0 {
-    raise @linear.Refused::Gain(got=mass)
+    raise @spec.Refused::Gain(got=mass)
   }
   if damping < 0.0 || stiffness < 0.0 {
-    raise @linear.Refused::Gain(
+    raise @spec.Refused::Gain(
       got=if damping < 0.0 { damping } else { stiffness },
     )
   }
@@ -119,15 +120,15 @@ pub fn Impedance::new(
     mass,
     damping,
     stiffness,
-    position: start.clone(),
-    velocity: @linear.Vec::zeros(start.len()),
+    position: @spec.vclone(start),
+    velocity: @spec.vzeros(@spec.vlen(start)),
   }
 }
 
 ///|
 /// The rendered position, which is where the tool actually is under a contact
 /// force.
-pub fn Impedance::position(self : Impedance) -> @linear.Vec {
+pub fn Impedance::position(self : Impedance) -> @vec.NDArray {
   self.position
 }
 
@@ -135,27 +136,37 @@ pub fn Impedance::position(self : Impedance) -> @linear.Vec {
 /// The wrench to command for one period.
 pub fn Impedance::effort(
   self : Impedance,
-  target~ : @linear.Vec,
-  external~ : @linear.Vec,
+  target~ : @vec.NDArray,
+  external~ : @vec.NDArray,
   dt~ : Double,
-) -> @linear.Vec {
-  let n = self.position.len()
-  let spring = target.sub(self.position).scale(self.stiffness)
-  let damper = self.velocity.scale(-self.damping)
-  let force = @linear.Vec::zeros(n)
+) -> @vec.NDArray {
+  let n = @spec.vlen(self.position)
+  let spring = @spec.vscale(@spec.vsub(target, self.position), self.stiffness)
+  let damper = @spec.vscale(self.velocity, -self.damping)
+  let force = @spec.vzeros(n)
   for i in 0..<n {
-    force.set(i, spring.get(i) + damper.get(i))
+    @spec.vset(force, i, @spec.vget(spring, i) + @spec.vget(damper, i))
   }
-  let acceleration = @linear.Vec::zeros(n)
+  let acceleration = @spec.vzeros(n)
   for i in 0..<n {
-    acceleration.set(
+    @spec.vset(
+      acceleration,
       i,
-      (external.get(i) + spring.get(i) + damper.get(i)) / self.mass,
+      (@spec.vget(external, i) + @spec.vget(spring, i) + @spec.vget(damper, i)) /
+      self.mass,
     )
   }
   for i in 0..<n {
-    self.velocity.set(i, self.velocity.get(i) + acceleration.get(i) * dt)
-    self.position.set(i, self.position.get(i) + self.velocity.get(i) * dt)
+    @spec.vset(
+      self.velocity,
+      i,
+      @spec.vget(self.velocity, i) + @spec.vget(acceleration, i) * dt,
+    )
+    @spec.vset(
+      self.position,
+      i,
+      @spec.vget(self.position, i) + @spec.vget(self.velocity, i) * dt,
+    )
   }
   force
 }

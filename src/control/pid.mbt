@@ -81,15 +81,15 @@ pub fn pid_gains(
   kp~ : Double,
   ki~ : Double = 0.0,
   kd~ : Double = 0.0,
-) -> PidConfig raise @linear.Refused {
+) -> PidConfig raise @spec.Refused {
   if kp < 0.0 {
-    raise @linear.Refused::Gain(got=kp)
+    raise @spec.Refused::Gain(got=kp)
   }
   if ki < 0.0 {
-    raise @linear.Refused::Gain(got=ki)
+    raise @spec.Refused::Gain(got=ki)
   }
   if kd < 0.0 {
-    raise @linear.Refused::Gain(got=kd)
+    raise @spec.Refused::Gain(got=kd)
   }
   {
     kp,
@@ -200,19 +200,23 @@ fn clamp(value : Double, band : Output) -> Double {
 }
 
 ///|
-pub impl @contract.Controller for Pid with fn update(
+pub impl @spec.Controller for Pid with fn update(
   self,
   reference,
   measurement,
   dt,
 ) {
-  let r = if reference.len() > 0 { reference.get(0) } else { 0.0 }
-  let y = if measurement.len() > 0 { measurement.get(0) } else { 0.0 }
-  @linear.Vec::of([self.command(reference=r, measurement=y, dt~)])
+  let r = if @spec.vlen(reference) > 0 { @spec.vget(reference, 0) } else { 0.0 }
+  let y = if @spec.vlen(measurement) > 0 {
+    @spec.vget(measurement, 0)
+  } else {
+    0.0
+  }
+  @spec.vof([self.command(reference=r, measurement=y, dt~)])
 }
 
 ///|
-pub impl @contract.Controller for Pid with fn reset(self) {
+pub impl @spec.Controller for Pid with fn reset(self) {
   self.integral = 0.0
   self.derivative = 0.0
   self.previous_input = 0.0
@@ -220,7 +224,7 @@ pub impl @contract.Controller for Pid with fn reset(self) {
 }
 
 ///|
-pub extend Pid with @contract.Controller::{update, reset}
+pub extend Pid with @spec.Controller::{update, reset}
 
 ///|
 pub extend PidConfig with @debug.Debug::{to_repr}

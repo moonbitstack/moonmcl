@@ -19,8 +19,8 @@ test "dubins lengths match a second implementation" {
     let car = @planning.Dubins::new(turning_radius=case.radius) catch {
       _ => abort("the reference planned at a radius the car refused")
     }
-    let start = @linear.Vec::of(case.start)
-    let goal = @linear.Vec::of(case.goal)
+    let start = @spec.vof(case.start)
+    let goal = @spec.vof(case.goal)
     let path = car.path(start~, goal~) catch {
       _ => abort("the reference planned a pose the car refused")
     }
@@ -28,8 +28,8 @@ test "dubins lengths match a second implementation" {
     // The path has to end where the reference's walk ends, which the generator
     // checked was the goal it was given.
     let end = path.at(path.length)
-    assert_eq((end.get(0) - case.goal[0]).abs() < 1.0e-9, true)
-    assert_eq((end.get(1) - case.goal[1]).abs() < 1.0e-9, true)
+    assert_eq((@spec.vget(end, 0) - case.goal[0]).abs() < 1.0e-9, true)
+    assert_eq((@spec.vget(end, 1) - case.goal[1]).abs() < 1.0e-9, true)
   }
 }
 
@@ -41,15 +41,15 @@ test "reeds shepp lengths match a second implementation" {
     let car = @planning.ReedsShepp::new(turning_radius=case.radius) catch {
       _ => abort("the reference planned at a radius the car refused")
     }
-    let start = @linear.Vec::of(case.start)
-    let goal = @linear.Vec::of(case.goal)
+    let start = @spec.vof(case.start)
+    let goal = @spec.vof(case.goal)
     let path = car.path(start~, goal~) catch {
       _ => abort("the reference planned a pose the car refused")
     }
     assert_eq(same_length(path.length, case.length), true)
     let end = path.at(path.length)
-    assert_eq((end.get(0) - case.goal[0]).abs() < 1.0e-9, true)
-    assert_eq((end.get(1) - case.goal[1]).abs() < 1.0e-9, true)
+    assert_eq((@spec.vget(end, 0) - case.goal[0]).abs() < 1.0e-9, true)
+    assert_eq((@spec.vget(end, 1) - case.goal[1]).abs() < 1.0e-9, true)
   }
 }
 
@@ -59,8 +59,8 @@ test "the reversing car is never longer than the forward-only one" {
   // may back up can always drive the forward-only path, so its shortest path is
   // at most as long. Both tables draw the same arena at the same radius range.
   for case in reeds_shepp_cross_cases() {
-    let start = @linear.Vec::of(case.start)
-    let goal = @linear.Vec::of(case.goal)
+    let start = @spec.vof(case.start)
+    let goal = @spec.vof(case.goal)
     let forward = @planning.Dubins::new(turning_radius=case.radius).path(
       start~,
       goal~,

@@ -28,22 +28,22 @@ pub let pursuit : Pursuit = { lookahead: 1.0, wheelbase: 1.0, }
 /// The steering angle that puts the vehicle on the lookahead point.
 pub fn Pursuit::steering(
   self : Pursuit,
-  pose~ : @linear.Vec,
-  path~ : ArrayView[@linear.Vec],
-) -> Double raise @linear.Refused {
-  if pose.len() < 3 {
-    raise @linear.Refused::Dimension(got=pose.len(), want=3)
+  pose~ : @vec.NDArray,
+  path~ : ArrayView[@vec.NDArray],
+) -> Double raise @spec.Refused {
+  if @spec.vlen(pose) < 3 {
+    raise @spec.Refused::Dimension(got=@spec.vlen(pose), want=3)
   }
   if path.length() < 2 {
-    raise @linear.Refused::Dimension(got=path.length(), want=2)
+    raise @spec.Refused::Dimension(got=path.length(), want=2)
   }
   if self.lookahead <= 0.0 || self.wheelbase <= 0.0 {
-    raise @linear.Refused::Gain(got=self.lookahead)
+    raise @spec.Refused::Gain(got=self.lookahead)
   }
   let target = lookahead_point(pose, path, self.lookahead)
-  let dx = target.get(0) - pose.get(0)
-  let dy = target.get(1) - pose.get(1)
-  let alpha = @math.atan2(dy, dx) - pose.get(2)
+  let dx = @spec.vget(target, 0) - @spec.vget(pose, 0)
+  let dy = @spec.vget(target, 1) - @spec.vget(pose, 1)
+  let alpha = @math.atan2(dy, dx) - @spec.vget(pose, 2)
   let distance = (dx * dx + dy * dy).sqrt()
   if distance == 0.0 {
     return 0.0
@@ -73,22 +73,22 @@ pub let stanley : Stanley = { gain: 1.5, wheelbase: 1.0, soft: 0.1, }
 /// The steering angle from the heading error and the cross-track error.
 pub fn Stanley::steering(
   self : Stanley,
-  pose~ : @linear.Vec,
-  path~ : ArrayView[@linear.Vec],
-) -> Double raise @linear.Refused {
-  if pose.len() < 3 {
-    raise @linear.Refused::Dimension(got=pose.len(), want=3)
+  pose~ : @vec.NDArray,
+  path~ : ArrayView[@vec.NDArray],
+) -> Double raise @spec.Refused {
+  if @spec.vlen(pose) < 3 {
+    raise @spec.Refused::Dimension(got=@spec.vlen(pose), want=3)
   }
   if path.length() < 2 {
-    raise @linear.Refused::Dimension(got=path.length(), want=2)
+    raise @spec.Refused::Dimension(got=path.length(), want=2)
   }
   if self.soft <= 0.0 {
-    raise @linear.Refused::Gain(got=self.soft)
+    raise @spec.Refused::Gain(got=self.soft)
   }
   let nearest = project_pose(pose, path)
   let cross = nearest.cross_track
   let heading = nearest.heading
-  let error = fold_angle(heading - pose.get(2))
+  let error = fold_angle(heading - @spec.vget(pose, 2))
   let correction = @math.atan2(self.gain * cross, self.soft)
   error + correction
 }
@@ -97,23 +97,23 @@ pub fn Stanley::steering(
 /// The point on the path one lookahead away from the pose, measured forward from
 /// the projection of the pose onto the path.
 fn lookahead_point(
-  pose : @linear.Vec,
-  path : ArrayView[@linear.Vec],
+  pose : @vec.NDArray,
+  path : ArrayView[@vec.NDArray],
   lookahead : Double,
-) -> @linear.Vec {
+) -> @vec.NDArray {
   let projection = project_pose(pose, path)
   let mut accumulated = 0.0
   let mut previous = projection.point
   for i in projection.segment..<path.length() {
     let current = path[i]
-    let dx = current.get(0) - previous.get(0)
-    let dy = current.get(1) - previous.get(1)
+    let dx = @spec.vget(current, 0) - @spec.vget(previous, 0)
+    let dy = @spec.vget(current, 1) - @spec.vget(previous, 1)
     let length = (dx * dx + dy * dy).sqrt()
     if accumulated + length >= lookahead && length > 0.0 {
       let t = (lookahead - accumulated) / length
-      return @linear.Vec::of([
-        previous.get(0) + t * dx,
-        previous.get(1) + t * dy,
+      return @spec.vof([
+        @spec.vget(previous, 0) + t * dx,
+        @spec.vget(previous, 1) + t * dy,
       ])
     }
     accumulated = accumulated + length
@@ -126,7 +126,7 @@ fn lookahead_point(
 /// Where the pose projects onto the path: the point, the segment it fell on and
 /// how far off the path it is.
 priv struct Projection {
-  point : @linear.Vec
+  point : @vec.NDArray
   segment : Int32
   cross_track : Double
   heading : Double
@@ -135,8 +135,8 @@ priv struct Projection {
 ///|
 /// The projection of a pose onto the closest segment of the path.
 fn project_pose(
-  pose : @linear.Vec,
-  path : ArrayView[@linear.Vec],
+  pose : @vec.NDArray,
+  path : ArrayView[@vec.NDArray],
 ) -> Projection {
   let mut best : Projection = {
     point: path[0],
@@ -148,12 +148,15 @@ fn project_pose(
   for i in 1..<path.length() {
     let a = path[i - 1]
     let b = path[i]
-    let abx = b.get(0) - a.get(0)
-    let aby = b.get(1) - a.get(1)
+    let abx = @spec.vget(b, 0) - @spec.vget(a, 0)
+    let aby = @spec.vget(b, 1) - @spec.vget(a, 1)
     let length_squared = abx * abx + aby * aby
     let t = if length_squared > 0.0 {
       clamp_scalar(
-        ((pose.get(0) - a.get(0)) * abx + (pose.get(1) - a.get(1)) * aby) /
+        (
+          (@spec.vget(pose, 0) - @spec.vget(a, 0)) * abx +
+          (@spec.vget(pose, 1) - @spec.vget(a, 1)) * aby
+        ) /
         length_squared,
         0.0,
         1.0,
@@ -161,10 +164,10 @@ fn project_pose(
     } else {
       0.0
     }
-    let px = a.get(0) + t * abx
-    let py = a.get(1) + t * aby
-    let dx = pose.get(0) - px
-    let dy = pose.get(1) - py
+    let px = @spec.vget(a, 0) + t * abx
+    let py = @spec.vget(a, 1) + t * aby
+    let dx = @spec.vget(pose, 0) - px
+    let dy = @spec.vget(pose, 1) - py
     let distance = dx * dx + dy * dy
     if distance < best_distance {
       best_distance = distance
@@ -173,7 +176,7 @@ fn project_pose(
       // sign the Stanley law needs to steer back onto it.
       let signed = @math.sin(heading) * dx - @math.cos(heading) * dy
       best = {
-        point: @linear.Vec::of([px, py]),
+        point: @spec.vof([px, py]),
         segment: if t >= 1.0 {
           i + 1
         } else {

@@ -3,11 +3,18 @@ package "moonbitstack/moonmcl/estimation"
 
 import {
   "moonbitlang/core/debug",
-  "moonbitstack/moonmcl/linear",
+  "moonbitstack/moonmath/lie",
+  "moonbitstack/moonmcl/spec",
+  "moonbitstack/moonrand/contract",
+  "moonbitstack/moonvec",
 }
 
 // Values
-pub fn rts(states~ : Array[@linear.Vec], covariances~ : Array[@linear.Mat], transitions~ : Array[@linear.Mat], process~ : @linear.Mat) -> (Array[@linear.Vec], Array[@linear.Mat]) raise @linear.Refused
+pub fn rts(states~ : Array[@moonvec.NDArray], covariances~ : Array[@moonvec.NDArray], transitions~ : Array[@moonvec.NDArray], process~ : @moonvec.NDArray) -> (Array[@moonvec.NDArray], Array[@moonvec.NDArray]) raise @spec.Refused
+
+pub fn solve_se2_graph(Array[@lie.Se2], Array[Se2Factor], iterations? : Int32, damping? : Double) -> Array[@lie.Se2] raise @spec.Refused
+
+pub fn solve_se3_graph(Array[@lie.Se3], Array[Se3Factor], iterations? : Int32, damping? : Double) -> Array[@lie.Se3] raise @spec.Refused
 
 pub let unscented_config : UnscentedConfig
 
@@ -23,9 +30,9 @@ pub(all) struct AlphaBetaGamma {
   mut velocity : Double
   mut acceleration : Double
 }
-pub fn AlphaBetaGamma::new(alpha? : Double, beta? : Double, gamma? : Double, position? : Double) -> Self raise @linear.Refused
+pub fn AlphaBetaGamma::new(alpha? : Double, beta? : Double, gamma? : Double, position? : Double) -> Self raise @spec.Refused
 pub fn AlphaBetaGamma::to_repr(Self) -> @debug.Repr
-pub fn AlphaBetaGamma::update(Self, measurement~ : Double, dt~ : Double) -> @moonbitstack/moonmcl/contract.Sample
+pub fn AlphaBetaGamma::update(Self, measurement~ : Double, dt~ : Double) -> @spec.Sample
 
 #derive(@debug.Debug)
 pub(all) struct Complementary {
@@ -33,56 +40,70 @@ pub(all) struct Complementary {
   mut angle : Double
 }
 pub fn Complementary::angle(Self) -> Double
-pub fn Complementary::new(alpha? : Double, angle? : Double) -> Self raise @linear.Refused
+pub fn Complementary::new(alpha? : Double, angle? : Double) -> Self raise @spec.Refused
 pub fn Complementary::to_repr(Self) -> @debug.Repr
 pub fn Complementary::update(Self, rate~ : Double, measurement~ : Double, dt~ : Double) -> Double
 
 pub(all) struct ExtendedKalman {
-  model : &@moonbitstack/moonmcl/contract.Model
-  process : @linear.Mat
-  measurement : @linear.Mat
-  mut state : @linear.Vec
-  mut covariance : @linear.Mat
+  model : &@spec.Model
+  process : @moonvec.NDArray
+  measurement : @moonvec.NDArray
+  mut state : @moonvec.NDArray
+  mut covariance : @moonvec.NDArray
 }
-pub fn ExtendedKalman::correct(Self, @linear.Vec) -> Unit raise @linear.Refused
-pub fn ExtendedKalman::covariance(Self) -> @linear.Mat
-pub fn ExtendedKalman::new(model~ : &@moonbitstack/moonmcl/contract.Model, process~ : @linear.Mat, measurement~ : @linear.Mat, state~ : @linear.Vec, covariance~ : @linear.Mat) -> Self raise @linear.Refused
-pub fn ExtendedKalman::predict(Self, @linear.Vec, Double) -> Unit
-pub fn ExtendedKalman::state(Self) -> @linear.Vec
+pub fn ExtendedKalman::correct(Self, @moonvec.NDArray) -> Unit raise @spec.Refused
+pub fn ExtendedKalman::covariance(Self) -> @moonvec.NDArray
+pub fn ExtendedKalman::new(model~ : &@spec.Model, process~ : @moonvec.NDArray, measurement~ : @moonvec.NDArray, state~ : @moonvec.NDArray, covariance~ : @moonvec.NDArray) -> Self raise @spec.Refused
+pub fn ExtendedKalman::predict(Self, @moonvec.NDArray, Double) -> Unit
+pub fn ExtendedKalman::state(Self) -> @moonvec.NDArray
 pub fn ExtendedKalman::to_repr(Self) -> @debug.Repr
-pub impl @moonbitstack/moonmcl/contract.Estimator for ExtendedKalman
+pub impl @spec.Estimator for ExtendedKalman
 
 pub(all) struct Kalman {
-  model : @moonbitstack/moonmcl/contract.StateSpace
-  process : @linear.Mat
-  measurement : @linear.Mat
-  mut state : @linear.Vec
-  mut covariance : @linear.Mat
+  model : @spec.StateSpace
+  process : @moonvec.NDArray
+  measurement : @moonvec.NDArray
+  mut state : @moonvec.NDArray
+  mut covariance : @moonvec.NDArray
 }
-pub fn Kalman::correct(Self, @linear.Vec) -> Unit raise @linear.Refused
-pub fn Kalman::covariance(Self) -> @linear.Mat
-pub fn Kalman::new(model~ : @moonbitstack/moonmcl/contract.StateSpace, process~ : @linear.Mat, measurement~ : @linear.Mat, state~ : @linear.Vec, covariance~ : @linear.Mat) -> Self raise @linear.Refused
-pub fn Kalman::predict(Self, @linear.Vec, Double) -> Unit
-pub fn Kalman::state(Self) -> @linear.Vec
-pub impl @moonbitstack/moonmcl/contract.Estimator for Kalman
+pub fn Kalman::correct(Self, @moonvec.NDArray) -> Unit raise @spec.Refused
+pub fn Kalman::covariance(Self) -> @moonvec.NDArray
+pub fn Kalman::new(model~ : @spec.StateSpace, process~ : @moonvec.NDArray, measurement~ : @moonvec.NDArray, state~ : @moonvec.NDArray, covariance~ : @moonvec.NDArray) -> Self raise @spec.Refused
+pub fn Kalman::predict(Self, @moonvec.NDArray, Double) -> Unit
+pub fn Kalman::state(Self) -> @moonvec.NDArray
+pub impl @spec.Estimator for Kalman
 
 pub(all) struct ParticleFilter {
-  model : &@moonbitstack/moonmcl/contract.Model
-  process : @linear.Mat
-  measurement : @linear.Mat
-  mut particles : Array[@linear.Vec]
+  model : &@spec.Model
+  process : @moonvec.NDArray
+  measurement : @moonvec.NDArray
+  mut particles : Array[@moonvec.NDArray]
   mut weights : Array[Double]
-  rng : &@moonbitstack/moonrand/contract.Rng
+  rng : &@contract.Rng
 }
-pub fn ParticleFilter::correct(Self, @linear.Vec) -> Unit raise @linear.Refused
-pub fn ParticleFilter::covariance(Self) -> @linear.Mat
-pub fn ParticleFilter::new(model~ : &@moonbitstack/moonmcl/contract.Model, process~ : @linear.Mat, measurement~ : @linear.Mat, state~ : @linear.Vec, covariance~ : @linear.Mat, rng~ : &@moonbitstack/moonrand/contract.Rng, samples? : Int32) -> Self raise @linear.Refused
-pub fn ParticleFilter::particles(Self) -> Array[@linear.Vec]
-pub fn ParticleFilter::predict(Self, @linear.Vec, Double) -> Unit
-pub fn ParticleFilter::state(Self) -> @linear.Vec
+pub fn ParticleFilter::correct(Self, @moonvec.NDArray) -> Unit raise @spec.Refused
+pub fn ParticleFilter::covariance(Self) -> @moonvec.NDArray
+pub fn ParticleFilter::new(model~ : &@spec.Model, process~ : @moonvec.NDArray, measurement~ : @moonvec.NDArray, state~ : @moonvec.NDArray, covariance~ : @moonvec.NDArray, rng~ : &@contract.Rng, samples? : Int32) -> Self raise @spec.Refused
+pub fn ParticleFilter::particles(Self) -> Array[@moonvec.NDArray]
+pub fn ParticleFilter::predict(Self, @moonvec.NDArray, Double) -> Unit
+pub fn ParticleFilter::state(Self) -> @moonvec.NDArray
 pub fn ParticleFilter::to_repr(Self) -> @debug.Repr
 pub fn ParticleFilter::weights(Self) -> Array[Double]
-pub impl @moonbitstack/moonmcl/contract.Estimator for ParticleFilter
+pub impl @spec.Estimator for ParticleFilter
+
+pub(all) struct Se2Factor {
+  from : Int32
+  to : Int32
+  measurement : @lie.Se2
+  weight : Double
+}
+
+pub(all) struct Se3Factor {
+  from : Int32
+  to : Int32
+  measurement : @lie.Se3
+  weight : Double
+}
 
 #derive(@debug.Debug)
 pub(all) struct UnscentedConfig {
@@ -93,20 +114,20 @@ pub(all) struct UnscentedConfig {
 pub fn UnscentedConfig::to_repr(Self) -> @debug.Repr
 
 pub(all) struct UnscentedKalman {
-  model : &@moonbitstack/moonmcl/contract.Model
-  process : @linear.Mat
-  measurement : @linear.Mat
-  mut state : @linear.Vec
-  mut covariance : @linear.Mat
+  model : &@spec.Model
+  process : @moonvec.NDArray
+  measurement : @moonvec.NDArray
+  mut state : @moonvec.NDArray
+  mut covariance : @moonvec.NDArray
   config : UnscentedConfig
 }
-pub fn UnscentedKalman::correct(Self, @linear.Vec) -> Unit raise @linear.Refused
-pub fn UnscentedKalman::covariance(Self) -> @linear.Mat
-pub fn UnscentedKalman::new(model~ : &@moonbitstack/moonmcl/contract.Model, process~ : @linear.Mat, measurement~ : @linear.Mat, state~ : @linear.Vec, covariance~ : @linear.Mat, config? : UnscentedConfig) -> Self raise @linear.Refused
-pub fn UnscentedKalman::predict(Self, @linear.Vec, Double) -> Unit
-pub fn UnscentedKalman::state(Self) -> @linear.Vec
+pub fn UnscentedKalman::correct(Self, @moonvec.NDArray) -> Unit raise @spec.Refused
+pub fn UnscentedKalman::covariance(Self) -> @moonvec.NDArray
+pub fn UnscentedKalman::new(model~ : &@spec.Model, process~ : @moonvec.NDArray, measurement~ : @moonvec.NDArray, state~ : @moonvec.NDArray, covariance~ : @moonvec.NDArray, config? : UnscentedConfig) -> Self raise @spec.Refused
+pub fn UnscentedKalman::predict(Self, @moonvec.NDArray, Double) -> Unit
+pub fn UnscentedKalman::state(Self) -> @moonvec.NDArray
 pub fn UnscentedKalman::to_repr(Self) -> @debug.Repr
-pub impl @moonbitstack/moonmcl/contract.Estimator for UnscentedKalman
+pub impl @spec.Estimator for UnscentedKalman
 
 // Type aliases
 

@@ -50,12 +50,12 @@
 
   <section class="hero">
     <div class="hero-copy">
-      <p class="tag">MoonBit · pure standard library</p>
+      <p class="tag">MoonBit · pure four-target stack</p>
       <h1>Plan the path.<br><span>Hold the pose.</span></h1>
       <p class="lede">
-        Trajectory generation, feedback control, state estimation, grid planning
-        and drive kinematics in one library. Five packages, one flat surface, and
-        nothing outside the standard library.
+        Trajectory generation, feedback control, frequency analysis, state
+        estimation, SLAM, motion planning, kinematics and Featherstone dynamics
+        across eight composable packages built on MoonStack.
       </p>
       <div class="hero-actions">
         <a class="btn" href="guide.html">
@@ -70,12 +70,12 @@
           <dt>modules</dt>
         </div>
         <div>
-          <dd data-stat="items">419</dd>
+          <dd data-stat="items">468</dd>
           <dt>public items</dt>
         </div>
         <div>
-          <dd>core</dd>
-          <dt>only dependency</dt>
+          <dd>4</dd>
+          <dt>targets</dt>
         </div>
       </dl>
     </div>
@@ -135,76 +135,76 @@
     <div class="band-head">
       <div>
         <p class="tag">01 / Modules</p>
-        <h2>Seven packages, one surface</h2>
+        <h2>Eight packages, one surface</h2>
       </div>
       <p>
         Each package is a separate MoonBit package with its own <code>moon.pkg</code>,
         so a project that only needs a filter takes only the filter. The root package
-        re-exports all seven, which is how the examples address them.
+        re-exports them under one flat facade.
       </p>
     </div>
 
     <ol class="modules">
       <li>
-        <a href="api.html#linear">
+        <a href="api.html#spec">
           <span class="idx">01</span>
-          <h3>Linear<em>linear</em></h3>
-          <p>Dense vectors and matrices over <code>Double</code>: products, transpose, LU, QR, Cholesky and the symmetric eigendecomposition.</p>
-          <span class="count"><span data-stat="items-linear">84</span> items</span>
-          <svg class="go" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"/></svg>
-        </a>
-      </li>
-      <li>
-        <a href="api.html#contract">
-          <span class="idx">02</span>
-          <h3>Contract<em>contract</em></h3>
-          <p>The traits every algorithm is written against, and the records they pass around: a plant, a controller, an estimator, a trajectory, a mechanism, a state space with its validity oracle, and a planner.</p>
-          <span class="count"><span data-stat="items-contract">35</span> items</span>
+          <h3>Spec<em>spec</em></h3>
+          <p>The eight traits every algorithm is written against, thin <code>@moonvec.NDArray</code> helpers, and delegations to <code>@moonvec/linalg</code>.</p>
+          <span class="count"><span data-stat="items-spec">105</span> items</span>
           <svg class="go" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"/></svg>
         </a>
       </li>
       <li>
         <a href="api.html#control">
-          <span class="idx">03</span>
+          <span class="idx">02</span>
           <h3>Control<em>control</em></h3>
-          <p>PID with conditional-integral anti-windup, feedforward, LQR and integral LQR, iterative LQR, linear MPC over a box-constrained program, pure pursuit, Stanley, computed torque, impedance and a barrier filter.</p>
-          <span class="count"><span data-stat="items-control">80</span> items</span>
+          <p>PID with anti-windup, frequency analysis (Bode, Nyquist, margins, Gramians, gain scheduling), LQR/iLQR, <code>@moonopt/qp</code> MPC, pure pursuit, Stanley, computed torque, impedance and CBF.</p>
+          <span class="count"><span data-stat="items-control">93</span> items</span>
           <svg class="go" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"/></svg>
         </a>
       </li>
       <li>
         <a href="api.html#estimation">
-          <span class="idx">04</span>
+          <span class="idx">03</span>
           <h3>Estimation<em>estimation</em></h3>
-          <p>A linear Kalman filter, an extended filter and an unscented one over any plant, a particle filter, a complementary filter, an alpha-beta-gamma tracker and a backward smoothing pass.</p>
-          <span class="count"><span data-stat="items-estimation">41</span> items</span>
+          <p>KF, EKF, UKF, particle filter, complementary and ABG trackers, RTS smoothing, and SE(2)/SE(3) Lie-group pose-graph SLAM.</p>
+          <span class="count"><span data-stat="items-estimation">45</span> items</span>
           <svg class="go" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"/></svg>
         </a>
       </li>
       <li>
         <a href="api.html#trajectory">
-          <span class="idx">05</span>
+          <span class="idx">04</span>
           <h3>Trajectory<em>trajectory</em></h3>
-          <p>Trapezoidal and jerk-limited profiles that are time optimal from any boundary state, cubic and quintic polynomials, a natural cubic spline, a clamped B-spline and a synchroniser for several axes.</p>
-          <span class="count"><span data-stat="items-trajectory">32</span> items</span>
+          <p>Trapezoidal and jerk-limited S-curve profiles, polynomials, splines, multi-axis synchronisation and TOPP-RA path parameterisation.</p>
+          <span class="count"><span data-stat="items-trajectory">36</span> items</span>
           <svg class="go" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"/></svg>
         </a>
       </li>
       <li>
         <a href="api.html#planning">
-          <span class="idx">06</span>
+          <span class="idx">05</span>
           <h3>Planning<em>planning</em></h3>
-          <p>Sampling planners over any state space, the Dubins and Reeds-Shepp car spaces with every one of their words, dynamic-window and potential-field local planners, and a bridge to the graph package's grid searches.</p>
-          <span class="count"><span data-stat="items-planning">63</span> items</span>
+          <p>RRT, RRT*, Informed RRT*, BIT*, PRM, CHOMP trajectory smoothing, Dubins and Reeds-Shepp spaces, DWA, potential fields, and the <code>@moongraph</code> grid bridge.</p>
+          <span class="count"><span data-stat="items-planning">67</span> items</span>
           <svg class="go" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"/></svg>
         </a>
       </li>
       <li>
         <a href="api.html#kinematics">
-          <span class="idx">07</span>
+          <span class="idx">06</span>
           <h3>Kinematics<em>kinematics</em></h3>
-          <p>Differential, bicycle and Ackermann bases, mecanum and omnidirectional wheels, an n-link planar arm with a damped inverse, a delta cell, a SCARA and a gantry.</p>
-          <span class="count"><span data-stat="items-kinematics">80</span> items</span>
+          <p>Wheeled bases, planar/SCARA/Delta/gantry mechanisms, 3D <code>Pose3</code>, and N-DoF spatial serial manipulators via PoE and modified DH.</p>
+          <span class="count"><span data-stat="items-kinematics">94</span> items</span>
+          <svg class="go" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"/></svg>
+        </a>
+      </li>
+      <li>
+        <a href="api.html#dynamics">
+          <span class="idx">07</span>
+          <h3>Dynamics<em>dynamics</em></h3>
+          <p>Featherstone O(N) spatial rigid-body dynamics: 6D Plucker algebra, RNEA inverse dynamics, CRBA inertia matrix, ABA forward dynamics and energy.</p>
+          <span class="count"><span data-stat="items-dynamics">24</span> items</span>
           <svg class="go" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"/></svg>
         </a>
       </li>
@@ -301,8 +301,8 @@
         <p class="tag">03 / Surface</p>
         <h2>Import once, address everything</h2>
         <p>
-          The root package re-exports the public types and free functions of all
-          five modules. Import it under an alias — the examples use
+          The root package re-exports the public types and free functions of the
+          subpackages. Import it under an alias — the examples use
           <code>mctl</code> — and every name is one level deep. The module packages
           stay importable on their own.
         </p>
@@ -326,7 +326,7 @@ assert_eq((end.position - 12.0).abs() &lt; 1.0e-6, true)
 assert_eq(end.velocity.abs() &lt; 1.0e-6, true)
 
 // A route across an eight by eight grid with a wall in it.
-let grid = @mctl.Grid::new(8, 8)
+let grid = @grid.Grid::new(8, 8)
 for row in 0..&lt;6 {
   grid.block(4, row)
 }

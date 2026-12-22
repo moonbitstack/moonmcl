@@ -20,12 +20,12 @@ pub let feedforward : Feedforward = { velocity: 1.0, acceleration: 0.0, }
 pub fn Feedforward::new(
   velocity~ : Double = 1.0,
   acceleration~ : Double = 0.0,
-) -> Feedforward raise @linear.Refused {
+) -> Feedforward raise @spec.Refused {
   if velocity < 0.0 {
-    raise @linear.Refused::Gain(got=velocity)
+    raise @spec.Refused::Gain(got=velocity)
   }
   if acceleration < 0.0 {
-    raise @linear.Refused::Gain(got=acceleration)
+    raise @spec.Refused::Gain(got=acceleration)
   }
   { velocity, acceleration, }
 }
@@ -34,7 +34,7 @@ pub fn Feedforward::new(
 /// The command for a reference sample: the gains applied to its derivatives.
 pub fn Feedforward::command(
   self : Feedforward,
-  desired : @contract.Sample,
+  desired : @spec.Sample,
 ) -> Double {
   self.velocity * desired.velocity + self.acceleration * desired.acceleration
 }
@@ -63,13 +63,13 @@ pub fn FeedforwardRunner::new(
 }
 
 ///|
-impl @contract.Controller for FeedforwardRunner with fn update(
+impl @spec.Controller for FeedforwardRunner with fn update(
   self,
   reference,
   measurement,
   dt,
 ) {
-  let r = if reference.len() > 0 { reference.get(0) } else { 0.0 }
+  let r = if @spec.vlen(reference) > 0 { @spec.vget(reference, 0) } else { 0.0 }
   let mut velocity = 0.0
   if self.primed && dt > 0.0 {
     velocity = (r - self.previous_reference) / dt
@@ -83,21 +83,21 @@ impl @contract.Controller for FeedforwardRunner with fn update(
   self.previous_velocity = velocity
   self.primed = true
   ignore(measurement)
-  @linear.Vec::of([
+  @spec.vof([
     self.feedforward.velocity * velocity +
     self.feedforward.acceleration * acceleration,
   ])
 }
 
 ///|
-impl @contract.Controller for FeedforwardRunner with fn reset(self) {
+impl @spec.Controller for FeedforwardRunner with fn reset(self) {
   self.previous_reference = 0.0
   self.previous_velocity = 0.0
   self.primed = false
 }
 
 ///|
-pub extend FeedforwardRunner with @contract.Controller::{update, reset}
+pub extend FeedforwardRunner with @spec.Controller::{update, reset}
 
 ///|
 pub extend Feedforward with @debug.Debug::{to_repr}

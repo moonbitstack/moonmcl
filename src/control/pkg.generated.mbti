@@ -3,47 +3,55 @@ package "moonbitstack/moonmcl/control"
 
 import {
   "moonbitlang/core/debug",
-  "moonbitstack/moonmcl/contract",
-  "moonbitstack/moonmcl/linear",
-  "moonbitstack/moonopt/spec",
+  "moonbitstack/moonvec",
 }
 
 // Values
-pub fn box_qp(h~ : @linear.Mat, f~ : @linear.Vec, lower~ : @linear.Vec, upper~ : @linear.Vec, config? : QpConfig) -> @linear.Vec raise @linear.Refused
+pub fn bode(Array[Double], Array[Double], Array[Double]) -> Array[FreqPoint]
+
+pub fn box_qp(h~ : @moonvec.NDArray, f~ : @moonvec.NDArray, lower~ : @moonvec.NDArray, upper~ : @moonvec.NDArray, config? : QpConfig) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
 
 pub let cbf_config : CbfConfig
 
-pub fn cbf_filter(nominal~ : @linear.Vec, gradient~ : @linear.Vec, drift~ : Double, barrier~ : Double, alpha~ : Double, lower~ : @linear.Vec, upper~ : @linear.Vec, config? : CbfConfig) -> @linear.Vec
+pub fn cbf_filter(nominal~ : @moonvec.NDArray, gradient~ : @moonvec.NDArray, drift~ : Double, barrier~ : Double, alpha~ : Double, lower~ : @moonvec.NDArray, upper~ : @moonvec.NDArray, config? : CbfConfig) -> @moonvec.NDArray
 
 pub fn clamp_scalar(Double, Double, Double) -> Double
 
-pub fn dare(a~ : @linear.Mat, b~ : @linear.Mat, q~ : @linear.Mat, r~ : @linear.Mat, iterations? : Int32, tolerance? : Double) -> Riccati raise @linear.Refused
+pub fn controllability_gramian(@moonvec.NDArray, @moonvec.NDArray, discrete? : Bool) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn dare(a~ : @moonvec.NDArray, b~ : @moonvec.NDArray, q~ : @moonvec.NDArray, r~ : @moonvec.NDArray, iterations? : Int32, tolerance? : Double) -> Riccati raise @moonbitstack/moonmcl/spec.Refused
 
 pub let feedforward : Feedforward
 
-pub fn ilqr(model~ : &@contract.Model, start~ : @linear.Vec, goal~ : @linear.Vec, controls~ : Array[@linear.Vec], dt~ : Double, config? : IlqrConfig) -> Array[@linear.Vec] raise @linear.Refused
+pub fn ilqr(model~ : &@moonbitstack/moonmcl/spec.Model, start~ : @moonvec.NDArray, goal~ : @moonvec.NDArray, controls~ : Array[@moonvec.NDArray], dt~ : Double, config? : IlqrConfig) -> Array[@moonvec.NDArray] raise @moonbitstack/moonmcl/spec.Refused
 
 pub let ilqr_config : IlqrConfig
 
-pub fn integral_lqr(a~ : @linear.Mat, b~ : @linear.Mat, c~ : @linear.Mat, q~ : @linear.Mat, r~ : @linear.Mat, integral_weight~ : @linear.Mat, dt~ : Double, iterations? : Int32, tolerance? : Double) -> IntegralLqr raise @linear.Refused
+pub fn integral_lqr(a~ : @moonvec.NDArray, b~ : @moonvec.NDArray, c~ : @moonvec.NDArray, q~ : @moonvec.NDArray, r~ : @moonvec.NDArray, integral_weight~ : @moonvec.NDArray, dt~ : Double, iterations? : Int32, tolerance? : Double) -> IntegralLqr raise @moonbitstack/moonmcl/spec.Refused
 
-pub fn lqr(a~ : @linear.Mat, b~ : @linear.Mat, q~ : @linear.Mat, r~ : @linear.Mat, iterations? : Int32, tolerance? : Double) -> Lqr raise @linear.Refused
+pub fn lqr(a~ : @moonvec.NDArray, b~ : @moonvec.NDArray, q~ : @moonvec.NDArray, r~ : @moonvec.NDArray, iterations? : Int32, tolerance? : Double) -> Lqr raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn margin(Array[Double], Array[Double], Array[Double]) -> Margin
 
 pub let mpc_config : MpcConfig
+
+pub fn nyquist(Array[Double], Array[Double], Array[Double]) -> Array[(Double, Double)]
+
+pub fn observability_gramian(@moonvec.NDArray, @moonvec.NDArray, discrete? : Bool) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
 
 pub let output_unbounded : Output
 
 pub let pid_config : PidConfig
 
-pub fn pid_gains(kp~ : Double, ki? : Double, kd? : Double) -> PidConfig raise @linear.Refused
+pub fn pid_gains(kp~ : Double, ki? : Double, kd? : Double) -> PidConfig raise @moonbitstack/moonmcl/spec.Refused
 
 pub let pursuit : Pursuit
 
 pub let qp_config : QpConfig
 
-pub fn solve_linear_mpc_lp(a~ : @linear.Mat, b~ : @linear.Mat, state~ : @linear.Vec, target~ : @linear.Vec, lower~ : @linear.Vec, upper~ : @linear.Vec, horizon? : Int32) -> (@linear.Vec, @spec.SolveResult) raise @linear.Refused
+pub fn solve_linear_mpc_lp(a~ : @moonvec.NDArray, b~ : @moonvec.NDArray, state~ : @moonvec.NDArray, target~ : @moonvec.NDArray, lower~ : @moonvec.NDArray, upper~ : @moonvec.NDArray, horizon? : Int32) -> (@moonvec.NDArray, @moonbitstack/moonopt/spec.SolveResult) raise @moonbitstack/moonmcl/spec.Refused
 
-pub fn solve_mpc_qp_bfgs(h~ : @linear.Mat, f~ : @linear.Vec, lower~ : @linear.Vec, upper~ : @linear.Vec, max_iter? : Int32, tol? : Double, penalty? : Double) -> (@linear.Vec, @spec.SolveResult) raise @linear.Refused
+pub fn solve_mpc_qp(h~ : @moonvec.NDArray, f~ : @moonvec.NDArray, lower~ : @moonvec.NDArray, upper~ : @moonvec.NDArray, max_iter? : Int32, tol? : Double, rho? : Double) -> (@moonvec.NDArray, @moonbitstack/moonopt/spec.SolveResult) raise @moonbitstack/moonmcl/spec.Refused
 
 pub let stanley : Stanley
 
@@ -59,12 +67,12 @@ pub(all) enum AntiWindup {
 pub fn AntiWindup::to_repr(Self) -> @debug.Repr
 
 pub(all) struct Cascade {
-  stages : Array[&@contract.Controller]
+  stages : Array[&@moonbitstack/moonmcl/spec.Controller]
 }
-pub fn Cascade::new(stages~ : Array[&@contract.Controller]) -> Self
+pub fn Cascade::new(stages~ : Array[&@moonbitstack/moonmcl/spec.Controller]) -> Self
 pub fn Cascade::reset(Self) -> Unit
-pub fn Cascade::update(Self, @linear.Vec, @linear.Vec, Double) -> @linear.Vec
-pub impl @contract.Controller for Cascade
+pub fn Cascade::update(Self, @moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+pub impl @moonbitstack/moonmcl/spec.Controller for Cascade
 
 #derive(@debug.Debug)
 pub(all) struct CbfConfig {
@@ -74,14 +82,14 @@ pub(all) struct CbfConfig {
 pub fn CbfConfig::to_repr(Self) -> @debug.Repr
 
 pub(all) struct ComputedTorque {
-  inertia : (@linear.Vec) -> @linear.Mat
-  gravity : (@linear.Vec) -> @linear.Vec
+  inertia : (@moonvec.NDArray) -> @moonvec.NDArray
+  gravity : (@moonvec.NDArray) -> @moonvec.NDArray
   kp : Double
   kd : Double
 }
-pub fn ComputedTorque::effort(Self, q~ : @linear.Vec, qd~ : @linear.Vec, q_desired~ : @linear.Vec, qd_desired~ : @linear.Vec, qdd_desired~ : @linear.Vec) -> @linear.Vec raise @linear.Refused
-pub fn ComputedTorque::inertia_of(Self, q~ : @linear.Vec) -> @linear.Mat
-pub fn ComputedTorque::new(inertia~ : (@linear.Vec) -> @linear.Mat, gravity~ : (@linear.Vec) -> @linear.Vec, kp? : Double, kd? : Double) -> Self raise @linear.Refused
+pub fn ComputedTorque::effort(Self, q~ : @moonvec.NDArray, qd~ : @moonvec.NDArray, q_desired~ : @moonvec.NDArray, qd_desired~ : @moonvec.NDArray, qdd_desired~ : @moonvec.NDArray) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
+pub fn ComputedTorque::inertia_of(Self, q~ : @moonvec.NDArray) -> @moonvec.NDArray
+pub fn ComputedTorque::new(inertia~ : (@moonvec.NDArray) -> @moonvec.NDArray, gravity~ : (@moonvec.NDArray) -> @moonvec.NDArray, kp? : Double, kd? : Double) -> Self raise @moonbitstack/moonmcl/spec.Refused
 pub fn ComputedTorque::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
@@ -89,8 +97,8 @@ pub(all) struct Feedforward {
   velocity : Double
   acceleration : Double
 }
-pub fn Feedforward::command(Self, @contract.Sample) -> Double
-pub fn Feedforward::new(velocity? : Double, acceleration? : Double) -> Self raise @linear.Refused
+pub fn Feedforward::command(Self, @moonbitstack/moonmcl/spec.Sample) -> Double
+pub fn Feedforward::new(velocity? : Double, acceleration? : Double) -> Self raise @moonbitstack/moonmcl/spec.Refused
 pub fn Feedforward::to_repr(Self) -> @debug.Repr
 
 pub(all) struct FeedforwardRunner {
@@ -101,7 +109,28 @@ pub(all) struct FeedforwardRunner {
 }
 pub fn FeedforwardRunner::new(feedforward? : Feedforward) -> Self
 pub fn FeedforwardRunner::reset(Self) -> Unit
-pub fn FeedforwardRunner::update(Self, @linear.Vec, @linear.Vec, Double) -> @linear.Vec
+pub fn FeedforwardRunner::update(Self, @moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+
+#derive(@debug.Debug)
+pub(all) struct FreqPoint {
+  omega : Double
+  re : Double
+  im : Double
+  magnitude : Double
+  phase_rad : Double
+}
+
+pub struct GainScheduled {
+  schedule : Array[Double]
+  gains : Array[@moonvec.NDArray]
+  mut operating_point : Double
+}
+pub fn GainScheduled::gain(Self) -> @moonvec.NDArray
+pub fn GainScheduled::new(Array[Double], Array[@moonvec.NDArray]) -> Self raise @moonbitstack/moonmcl/spec.Refused
+pub fn GainScheduled::reset(Self) -> Unit
+pub fn GainScheduled::set_point(Self, Double) -> Unit
+pub fn GainScheduled::update(Self, @moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+pub impl @moonbitstack/moonmcl/spec.Controller for GainScheduled
 
 #derive(@debug.Debug)
 pub(all) struct IlqrConfig {
@@ -119,43 +148,52 @@ pub(all) struct Impedance {
   mass : Double
   damping : Double
   stiffness : Double
-  mut position : @linear.Vec
-  mut velocity : @linear.Vec
+  mut position : @moonvec.NDArray
+  mut velocity : @moonvec.NDArray
 }
-pub fn Impedance::effort(Self, target~ : @linear.Vec, external~ : @linear.Vec, dt~ : Double) -> @linear.Vec
-pub fn Impedance::new(mass~ : Double, damping~ : Double, stiffness~ : Double, start~ : @linear.Vec) -> Self raise @linear.Refused
-pub fn Impedance::position(Self) -> @linear.Vec
+pub fn Impedance::effort(Self, target~ : @moonvec.NDArray, external~ : @moonvec.NDArray, dt~ : Double) -> @moonvec.NDArray
+pub fn Impedance::new(mass~ : Double, damping~ : Double, stiffness~ : Double, start~ : @moonvec.NDArray) -> Self raise @moonbitstack/moonmcl/spec.Refused
+pub fn Impedance::position(Self) -> @moonvec.NDArray
 pub fn Impedance::to_repr(Self) -> @debug.Repr
 
 pub(all) struct IntegralLqr {
-  gain : @linear.Mat
+  gain : @moonvec.NDArray
   state_dim : Int32
-  output : @linear.Mat
+  output : @moonvec.NDArray
   dt : Double
-  mut integral : @linear.Vec
+  mut integral : @moonvec.NDArray
 }
-pub fn IntegralLqr::gain(Self) -> @linear.Mat
+pub fn IntegralLqr::gain(Self) -> @moonvec.NDArray
 pub fn IntegralLqr::reset(Self) -> Unit
-pub fn IntegralLqr::update(Self, @linear.Vec, @linear.Vec, Double) -> @linear.Vec
-pub impl @contract.Controller for IntegralLqr
+pub fn IntegralLqr::update(Self, @moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+pub impl @moonbitstack/moonmcl/spec.Controller for IntegralLqr
 
 pub(all) struct Lqr {
-  gain : @linear.Mat
+  gain : @moonvec.NDArray
 }
-pub fn Lqr::gain(Self) -> @linear.Mat
+pub fn Lqr::gain(Self) -> @moonvec.NDArray
 pub fn Lqr::reset(Self) -> Unit
-pub fn Lqr::update(Self, @linear.Vec, @linear.Vec, Double) -> @linear.Vec
-pub impl @contract.Controller for Lqr
+pub fn Lqr::update(Self, @moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+pub impl @moonbitstack/moonmcl/spec.Controller for Lqr
+
+#derive(@debug.Debug)
+pub(all) struct Margin {
+  gain_margin : Double
+  phase_margin_rad : Double
+  wg_rad : Double
+  wp_rad : Double
+}
 
 pub(all) struct Mpc {
-  model : @contract.StateSpace
-  state_weight : @linear.Mat
-  input_weight : @linear.Mat
+  model : @moonbitstack/moonmcl/spec.StateSpace
+  state_weight : @moonvec.NDArray
+  input_weight : @moonvec.NDArray
   config : MpcConfig
-  mut previous : @linear.Vec
+  mut previous : @moonvec.NDArray
+  mut last_solution : Array[Double]
 }
-pub fn Mpc::control(Self, state~ : @linear.Vec, target~ : @linear.Vec) -> @linear.Vec raise @linear.Refused
-pub fn Mpc::new(model~ : @contract.StateSpace, state_weight~ : @linear.Mat, input_weight~ : @linear.Mat, config? : MpcConfig) -> Self raise @linear.Refused
+pub fn Mpc::control(Self, state~ : @moonvec.NDArray, target~ : @moonvec.NDArray) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
+pub fn Mpc::new(model~ : @moonbitstack/moonmcl/spec.StateSpace, state_weight~ : @moonvec.NDArray, input_weight~ : @moonvec.NDArray, config? : MpcConfig) -> Self raise @moonbitstack/moonmcl/spec.Refused
 
 #derive(@debug.Debug)
 pub(all) struct MpcConfig {
@@ -185,8 +223,8 @@ pub fn Pid::command(Self, reference~ : Double, measurement~ : Double, dt~ : Doub
 pub fn Pid::integral(Self) -> Double
 pub fn Pid::new(config? : PidConfig) -> Self
 pub fn Pid::reset(Self) -> Unit
-pub fn Pid::update(Self, @linear.Vec, @linear.Vec, Double) -> @linear.Vec
-pub impl @contract.Controller for Pid
+pub fn Pid::update(Self, @moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+pub impl @moonbitstack/moonmcl/spec.Controller for Pid
 
 #derive(@debug.Debug)
 pub(all) struct PidConfig {
@@ -208,7 +246,7 @@ pub(all) struct Pursuit {
   lookahead : Double
   wheelbase : Double
 }
-pub fn Pursuit::steering(Self, pose~ : @linear.Vec, path~ : ArrayView[@linear.Vec]) -> Double raise @linear.Refused
+pub fn Pursuit::steering(Self, pose~ : @moonvec.NDArray, path~ : ArrayView[@moonvec.NDArray]) -> Double raise @moonbitstack/moonmcl/spec.Refused
 pub fn Pursuit::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
@@ -220,31 +258,31 @@ pub(all) struct QpConfig {
 pub fn QpConfig::to_repr(Self) -> @debug.Repr
 
 pub(all) struct RateLimited {
-  inner : &@contract.Controller
+  inner : &@moonbitstack/moonmcl/spec.Controller
   rate : Double
   mut previous : Double
 }
-pub fn RateLimited::new(inner~ : &@contract.Controller, rate~ : Double) -> Self raise @linear.Refused
+pub fn RateLimited::new(inner~ : &@moonbitstack/moonmcl/spec.Controller, rate~ : Double) -> Self raise @moonbitstack/moonmcl/spec.Refused
 pub fn RateLimited::reset(Self) -> Unit
-pub fn RateLimited::update(Self, @linear.Vec, @linear.Vec, Double) -> @linear.Vec
-pub impl @contract.Controller for RateLimited
+pub fn RateLimited::update(Self, @moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+pub impl @moonbitstack/moonmcl/spec.Controller for RateLimited
 
 #derive(@debug.Debug)
 pub(all) struct Riccati {
-  gain : @linear.Mat
-  cost : @linear.Mat
+  gain : @moonvec.NDArray
+  cost : @moonvec.NDArray
 }
 pub fn Riccati::to_repr(Self) -> @debug.Repr
 
 pub(all) struct Saturating {
-  inner : &@contract.Controller
+  inner : &@moonbitstack/moonmcl/spec.Controller
   output : Output
 }
-pub fn Saturating::new(inner~ : &@contract.Controller, output? : Output) -> Self
+pub fn Saturating::new(inner~ : &@moonbitstack/moonmcl/spec.Controller, output? : Output) -> Self
 pub fn Saturating::output(Self) -> Output
 pub fn Saturating::reset(Self) -> Unit
-pub fn Saturating::update(Self, @linear.Vec, @linear.Vec, Double) -> @linear.Vec
-pub impl @contract.Controller for Saturating
+pub fn Saturating::update(Self, @moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+pub impl @moonbitstack/moonmcl/spec.Controller for Saturating
 
 #derive(@debug.Debug)
 pub(all) struct Stanley {
@@ -252,7 +290,7 @@ pub(all) struct Stanley {
   wheelbase : Double
   soft : Double
 }
-pub fn Stanley::steering(Self, pose~ : @linear.Vec, path~ : ArrayView[@linear.Vec]) -> Double raise @linear.Refused
+pub fn Stanley::steering(Self, pose~ : @moonvec.NDArray, path~ : ArrayView[@moonvec.NDArray]) -> Double raise @moonbitstack/moonmcl/spec.Refused
 pub fn Stanley::to_repr(Self) -> @debug.Repr
 
 // Type aliases

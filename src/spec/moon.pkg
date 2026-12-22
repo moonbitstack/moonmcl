@@ -1,0 +1,13 @@
+// The contracts every algorithm in this library is written against, plus the
+// thin pure NDArray convenience helpers backed by moonvec and moonvec/linalg.
+
+import {
+  "moonbitstack/moonvec" @vec,
+  "moonbitstack/moonvec/linalg",
+  "moonbitstack/moonrand/contract" @rand,
+  "moonbitlang/core/debug",
+}
+
+import {
+  "moonbitlang/core/math",
+} for "test"

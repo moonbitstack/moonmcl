@@ -1,9 +1,11 @@
+// Copyright 2026 Leo Cheng
+// SPDX-License-Identifier: Apache-2.0
+
+// Receding-horizon linear MPC with input and rate-of-change constraints,
+// solved via `moonopt/qp::solve_qp_prox` with warm-start support.
+
 ///|
-/// The knobs of the model-predictive controller.
-///
-/// `penalty` is the ADMM step of the quadratic program, `input` the box on the
-/// command and `rate` the box on its change per second. `iterations` bounds the
-/// solve, so a period can never take longer than the budget says.
+/// Knobs of the model-predictive controller.
 #derive(Debug)
 pub(all) struct MpcConfig {
   horizon : Int32
@@ -14,8 +16,7 @@ pub(all) struct MpcConfig {
 }
 
 ///|
-/// The preset the model-predictive controller runs with: a horizon of twenty
-/// periods, no limit on the command and no limit on its rate.
+/// Default MPC preset: horizon 20, unbounded input and rate.
 pub let mpc_config : MpcConfig = {
   horizon: 20,
   iterations: 600,
@@ -25,260 +26,177 @@ pub let mpc_config : MpcConfig = {
 }
 
 ///|
-/// A receding-horizon controller for a discrete linear plant with box limits on
+/// Receding-horizon controller for a discrete linear plant with box limits on
 /// the input and on its rate of change.
-///
-/// The prediction is condensed into one quadratic program over the stacked
-/// inputs, which is what makes the period predictable: the matrices are built
-/// and factorised once per call, and the solve is a fixed number of ADMM
-/// iterations rather than a search whose length depends on the active set.
 pub(all) struct Mpc {
-  model : @contract.StateSpace
-  state_weight : @linear.Mat
-  input_weight : @linear.Mat
+  model : @spec.StateSpace
+  state_weight : @vec.NDArray
+  input_weight : @vec.NDArray
   config : MpcConfig
-  mut previous : @linear.Vec
+  mut previous : @vec.NDArray
+  mut last_solution : Array[Double]
 }
 
 ///|
-/// A model-predictive controller for `model` at the given weights.
-///
-/// The plant must be discrete: a continuous record would need the period it is
-/// to be discretised at, which the controller cannot guess.
+/// Constructs an `Mpc` controller for a discrete `model`.
 pub fn Mpc::new(
-  model~ : @contract.StateSpace,
-  state_weight~ : @linear.Mat,
-  input_weight~ : @linear.Mat,
+  model~ : @spec.StateSpace,
+  state_weight~ : @vec.NDArray,
+  input_weight~ : @vec.NDArray,
   config~ : MpcConfig = mpc_config,
-) -> Mpc raise @linear.Refused {
+) -> Mpc raise @spec.Refused {
   if !model.is_discrete() {
-    raise @linear.Refused::Unreachable
+    raise @spec.Refused::Unreachable
   }
   if config.horizon < 1 {
-    raise @linear.Refused::Range(
+    raise @spec.Refused::Range(
       got=config.horizon.to_double(),
       low=1.0,
       high=1.0e9,
     )
   }
-  let n = model.a.rows
-  if state_weight.rows != n || state_weight.cols != n {
-    raise @linear.Refused::Dimension(got=state_weight.rows, want=n)
+  let n = @spec.mrows(model.a)
+  if @spec.mrows(state_weight) != n || @spec.mcols(state_weight) != n {
+    raise @spec.Refused::Dimension(got=@spec.mrows(state_weight), want=n)
   }
-  let m = model.b.cols
-  if input_weight.rows != m || input_weight.cols != m {
-    raise @linear.Refused::Dimension(got=input_weight.rows, want=m)
+  let m = @spec.mcols(model.b)
+  if @spec.mrows(input_weight) != m || @spec.mcols(input_weight) != m {
+    raise @spec.Refused::Dimension(got=@spec.mrows(input_weight), want=m)
   }
   {
     model,
     state_weight,
     input_weight,
     config,
-    previous: @linear.Vec::zeros(m),
+    previous: @spec.vzeros(m),
+    last_solution: Array::make(m * config.horizon, 0.0),
   }
 }
 
 ///|
-/// The command for this period, after which the horizon shifts by one.
+/// Computes the next control action using `@qp.solve_qp_prox`.
 pub fn Mpc::control(
   self : Mpc,
-  state~ : @linear.Vec,
-  target~ : @linear.Vec,
-) -> @linear.Vec raise @linear.Refused {
-  let n = self.model.a.rows
-  let m = self.model.b.cols
+  state~ : @vec.NDArray,
+  target~ : @vec.NDArray,
+) -> @vec.NDArray raise @spec.Refused {
+  let n = @spec.mrows(self.model.a)
+  let m = @spec.mcols(self.model.b)
   let horizon = self.config.horizon
-  if state.len() != n {
-    raise @linear.Refused::Dimension(got=state.len(), want=n)
+  if @spec.vlen(state) != n {
+    raise @spec.Refused::Dimension(got=@spec.vlen(state), want=n)
   }
-  if target.len() != n {
-    raise @linear.Refused::Dimension(got=target.len(), want=n)
+  if @spec.vlen(target) != n {
+    raise @spec.Refused::Dimension(got=@spec.vlen(target), want=n)
   }
   let dt = match self.model.dt {
     Some(value) => value
-    None => raise @linear.Refused::Unreachable
+    None => raise @spec.Refused::Unreachable
   }
-  // The predicted states: x = sx * x0 + su * u.
-  let sx = @linear.Mat::zeros(n * horizon, n)
-  let su = @linear.Mat::zeros(n * horizon, m * horizon)
-  let powers = Array::make(horizon + 1, @linear.Mat::identity(n))
+  let sx = @spec.mzeros(n * horizon, n)
+  let su = @spec.mzeros(n * horizon, m * horizon)
+  let powers = Array::make(horizon + 1, @spec.meye(n))
   for i in 1..<=horizon {
-    powers[i] = self.model.a.mul(powers[i - 1])
+    powers[i] = @spec.mmul(self.model.a, powers[i - 1])
   }
   for i in 0..<horizon {
     for r in 0..<n {
       for c in 0..<n {
-        sx.set(i * n + r, c, powers[i + 1].get(r, c))
+        @spec.mset(sx, i * n + r, c, @spec.mget(powers[i + 1], r, c))
       }
     }
     for j in 0..<=i {
-      let block = powers[i - j].mul(self.model.b)
+      let block = @spec.mmul(powers[i - j], self.model.b)
       for r in 0..<n {
         for c in 0..<m {
-          su.set(i * n + r, j * m + c, block.get(r, c))
+          @spec.mset(su, i * n + r, j * m + c, @spec.mget(block, r, c))
         }
       }
     }
   }
   let qbar = repeat_diagonal(self.state_weight, horizon)
   let rbar = repeat_diagonal(self.input_weight, horizon)
-  let reference = @linear.Mat::zeros(n * horizon, 1)
+  let ref_vec = @spec.vzeros(n * horizon)
   for i in 0..<horizon {
     for r in 0..<n {
-      reference.set(i * n + r, 0, target.get(r))
+      @spec.vset(ref_vec, i * n + r, @spec.vget(target, r))
     }
   }
-  let free = sx.apply(state).sub(reference.col(0))
-  let h = su.transpose().mul(qbar).mul(su).add(rbar).scale(2.0)
-  let f = su.transpose().mul(qbar).apply(free).scale(2.0)
-  let width = m * horizon
-  let lower = @linear.Vec::zeros(width)
-  let upper = @linear.Vec::zeros(width)
-  for k in 0..<horizon {
-    for c in 0..<m {
-      lower.set(k * m + c, self.config.input.low)
-      upper.set(k * m + c, self.config.input.high)
-    }
-  }
-  let difference = difference_matrix(m, horizon)
-  let dlower = @linear.Vec::zeros(width)
-  let dupper = @linear.Vec::zeros(width)
-  for k in 0..<horizon {
-    for c in 0..<m {
-      let bound = self.config.rate.high * dt
-      if k == 0 {
-        // The first period differs from the command actually applied last.
-        dlower.set(c, -bound + self.previous.get(c))
-        dupper.set(c, bound + self.previous.get(c))
-      } else {
-        dlower.set(k * m + c, -bound)
-        dupper.set(k * m + c, bound)
-      }
-    }
-  }
-  let stacked = constrained_qp(
-    h,
-    f,
-    lower,
-    upper,
-    difference,
-    dlower,
-    dupper,
-    self.config,
+  let free = @spec.vsub(@spec.mapply(sx, state), ref_vec)
+  let sut = @spec.mtrans(su)
+  let h = @spec.mscale(
+    @spec.madd(@spec.mmul(@spec.mmul(sut, qbar), su), rbar),
+    2.0,
   )
-  let command = @linear.Vec::zeros(m)
+  let f = @spec.vscale(@spec.mapply(@spec.mmul(sut, qbar), free), 2.0)
+  let width = m * horizon
+  let a_rows : Array[Array[Double]] = []
+  let lo : Array[Double] = []
+  let hi : Array[Double] = []
+  // Input box constraints: I * u in [u_low, u_high]
+  for k in 0..<width {
+    let row = Array::make(width, 0.0)
+    row[k] = 1.0
+    a_rows.push(row)
+    lo.push(self.config.input.low)
+    hi.push(self.config.input.high)
+  }
+  // Input rate constraints: D * u in [d_low, d_high]
+  let bound = self.config.rate.high * dt
+  for k in 0..<horizon {
+    for c in 0..<m {
+      let idx = k * m + c
+      let row = Array::make(width, 0.0)
+      row[idx] = 1.0
+      if k > 0 {
+        row[(k - 1) * m + c] = -1.0
+        lo.push(-bound)
+        hi.push(bound)
+      } else {
+        let prev = @spec.vget(self.previous, c)
+        lo.push(-bound + prev)
+        hi.push(bound + prev)
+      }
+      a_rows.push(row)
+    }
+  }
+  let res = @qp.solve_qp_prox(
+    @spec.mto_rows(h),
+    @spec.vto_array(f),
+    a_rows,
+    lo,
+    hi,
+    rho=if self.config.penalty > 0.0 { self.config.penalty } else { 1.0 },
+    max_iter=self.config.iterations,
+    tol=1.0e-8,
+    warm_x=self.last_solution,
+  )
+  self.last_solution = res.x
+  let command = @spec.vzeros(m)
   for c in 0..<m {
-    command.set(c, stacked.get(c))
-    self.previous.set(c, stacked.get(c))
+    let u = clamp_scalar(
+      res.x[c],
+      self.config.input.low,
+      self.config.input.high,
+    )
+    @spec.vset(command, c, u)
+    @spec.vset(self.previous, c, u)
   }
   command
 }
 
 ///|
-/// A block diagonal matrix of `count` copies of `block`.
-fn repeat_diagonal(block : @linear.Mat, count : Int32) -> @linear.Mat {
-  let size = block.rows
-  let out = @linear.Mat::zeros(size * count, size * count)
+fn repeat_diagonal(block : @vec.NDArray, count : Int32) -> @vec.NDArray {
+  let size = @spec.mrows(block)
+  let out = @spec.mzeros(size * count, size * count)
   for i in 0..<count {
     for r in 0..<size {
       for c in 0..<size {
-        out.set(i * size + r, i * size + c, block.get(r, c))
+        @spec.mset(out, i * size + r, i * size + c, @spec.mget(block, r, c))
       }
     }
   }
   out
-}
-
-///|
-/// The matrix that differences the stacked input: entry `k` of the product is
-/// `u[k] - u[k-1]`, with `u[-1] = 0` because the caller shifts the bounds.
-fn difference_matrix(width : Int32, horizon : Int32) -> @linear.Mat {
-  let out = @linear.Mat::zeros(width * horizon, width * horizon)
-  for k in 0..<horizon {
-    for c in 0..<width {
-      out.set(k * width + c, k * width + c, 1.0)
-      if k > 0 {
-        out.set(k * width + c, (k - 1) * width + c, -1.0)
-      }
-    }
-  }
-  out
-}
-
-///|
-/// The minimiser of `0.5 z' h z + f' z` under a box on `z` and a box on the
-/// differences `difference * z`.
-///
-/// Two constraint sets, so ADMM keeps two dual variables and one factorisation
-/// of `h + p1 i + p2 difference' difference`; both projections are clamps.
-fn constrained_qp(
-  h : @linear.Mat,
-  f : @linear.Vec,
-  lower : @linear.Vec,
-  upper : @linear.Vec,
-  difference : @linear.Mat,
-  dlower : @linear.Vec,
-  dupper : @linear.Vec,
-  config : MpcConfig,
-) -> @linear.Vec raise @linear.Refused {
-  let n = f.len()
-  let penalty = if config.penalty > 0.0 { config.penalty } else { 1.0 }
-  let dt = difference.transpose().mul(difference)
-  let system = h
-    .add(@linear.Mat::identity(n).scale(penalty))
-    .add(dt.scale(penalty))
-  let factor = @linear.cholesky(system)
-  let z1 = @linear.Vec::zeros(n)
-  let mut z2 = @linear.Vec::zeros(n)
-  let dual1 = @linear.Vec::zeros(n)
-  let dual2 = @linear.Vec::zeros(n)
-  for i in 0..<n {
-    z1.set(i, clamp_scalar(0.0, lower.get(i), upper.get(i)))
-  }
-  z2 = difference.apply(z1)
-  let mut x = z1.clone()
-  for _ in 0..<config.iterations {
-    let rhs = @linear.Vec::zeros(n)
-    let projected2 = difference.transpose().apply(z2.sub(dual2))
-    for i in 0..<n {
-      rhs.set(
-        i,
-        -f.get(i) +
-        penalty * (z1.get(i) - dual1.get(i)) +
-        penalty * projected2.get(i),
-      )
-    }
-    x = solve_column(factor, rhs)
-    let dz = difference.apply(x)
-    let previous = z1.clone()
-    let mut residual = 0.0
-    for i in 0..<n {
-      let candidate1 = clamp_scalar(
-        x.get(i) + dual1.get(i),
-        lower.get(i),
-        upper.get(i),
-      )
-      let candidate2 = clamp_scalar(
-        dz.get(i) + dual2.get(i),
-        dlower.get(i),
-        dupper.get(i),
-      )
-      if (x.get(i) - candidate1).abs() > residual {
-        residual = (x.get(i) - candidate1).abs()
-      }
-      if (dz.get(i) - candidate2).abs() > residual {
-        residual = (dz.get(i) - candidate2).abs()
-      }
-      z1.set(i, candidate1)
-      z2.set(i, candidate2)
-      dual1.set(i, dual1.get(i) + x.get(i) - candidate1)
-      dual2.set(i, dual2.get(i) + dz.get(i) - candidate2)
-    }
-    if residual <= 1.0e-8 && penalty * z1.sub(previous).max_abs() <= 1.0e-8 {
-      break
-    }
-  }
-  z1
 }
 
 ///|

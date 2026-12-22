@@ -26,8 +26,8 @@ test "planar_2link_symbolic and symbolic_jacobian_eval match analytical Jacobian
   let j01 = -l2 * @math.sin(q1 + q2)
   let j10 = l1 * @math.cos(q1) + l2 * @math.cos(q1 + q2)
   let j11 = l2 * @math.cos(q1 + q2)
-  assert_true((j_mat.get(0, 0) - j00).abs() < 1.0e-4)
-  assert_true((j_mat.get(0, 1) - j01).abs() < 1.0e-4)
-  assert_true((j_mat.get(1, 0) - j10).abs() < 1.0e-4)
-  assert_true((j_mat.get(1, 1) - j11).abs() < 1.0e-4)
+  assert_true((@spec.mget(j_mat, 0, 0) - j00).abs() < 1.0e-4)
+  assert_true((@spec.mget(j_mat, 0, 1) - j01).abs() < 1.0e-4)
+  assert_true((@spec.mget(j_mat, 1, 0) - j10).abs() < 1.0e-4)
+  assert_true((@spec.mget(j_mat, 1, 1) - j11).abs() < 1.0e-4)
 }

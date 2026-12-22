@@ -341,18 +341,18 @@ pub fn scurve(
   start_acceleration~ : Double = 0.0,
   end_velocity~ : Double = 0.0,
   end_acceleration~ : Double = 0.0,
-) -> Scurve raise @linear.Refused {
+) -> Scurve raise @spec.Refused {
   if v_max <= 0.0 {
-    raise @linear.Refused::Gain(got=v_max)
+    raise @spec.Refused::Gain(got=v_max)
   }
   if a_max <= 0.0 {
-    raise @linear.Refused::Gain(got=a_max)
+    raise @spec.Refused::Gain(got=a_max)
   }
   if j_max <= 0.0 {
-    raise @linear.Refused::Gain(got=j_max)
+    raise @spec.Refused::Gain(got=j_max)
   }
   if start_acceleration.abs() > a_max || end_acceleration.abs() > a_max {
-    raise @linear.Refused::Unreachable
+    raise @spec.Refused::Unreachable
   }
   let sign = if distance < 0.0 { -1.0 } else { 1.0 }
   let span = (distance * sign).abs()
@@ -361,17 +361,17 @@ pub fn scurve(
   let first_acceleration = start_acceleration * sign
   let last_acceleration = end_acceleration * sign
   if first_velocity < 0.0 || last_velocity < 0.0 {
-    raise @linear.Refused::Unreachable
+    raise @spec.Refused::Unreachable
   }
   if first_velocity > v_max || last_velocity > v_max {
-    raise @linear.Refused::Unreachable
+    raise @spec.Refused::Unreachable
   }
   let legs = match
     solve_legs(
       span, first_velocity, first_acceleration, last_velocity, last_acceleration,
       v_max, a_max, j_max,
     ) {
-    None => raise @linear.Refused::Unreachable
+    None => raise @spec.Refused::Unreachable
     Some(found) => found
   }
   let phases : Array[Double] = []
@@ -399,12 +399,12 @@ pub fn scurve(
 }
 
 ///|
-pub impl @contract.Trajectory for Scurve with fn duration(self) {
+pub impl @spec.Trajectory for Scurve with fn duration(self) {
   self.duration
 }
 
 ///|
-pub impl @contract.Trajectory for Scurve with fn sample(self, t) {
+pub impl @spec.Trajectory for Scurve with fn sample(self, t) {
   let clamped = if t < 0.0 {
     0.0
   } else if t > self.duration {
@@ -426,7 +426,7 @@ pub impl @contract.Trajectory for Scurve with fn sample(self, t) {
     let state = advance(self.starts[index], self.jerks[index], remaining)
     (state.0, state.1, state.2, self.jerks[index])
   }
-  @contract.Sample::new(
+  @spec.Sample::new(
     position=position * self.sign,
     velocity=velocity * self.sign,
     acceleration=acceleration * self.sign,
@@ -435,4 +435,4 @@ pub impl @contract.Trajectory for Scurve with fn sample(self, t) {
 }
 
 ///|
-pub extend Scurve with @contract.Trajectory::{duration, sample}
+pub extend Scurve with @spec.Trajectory::{duration, sample}

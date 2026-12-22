@@ -4,11 +4,15 @@
 // `scripts/vectors/gen_control.py`.
 
 ///|
-fn build_mat(values : Array[Double], rows : Int32, cols : Int32) -> @linear.Mat {
-  let matrix = @linear.Mat::zeros(rows, cols)
+fn build_mat(
+  values : Array[Double],
+  rows : Int32,
+  cols : Int32,
+) -> @vec.NDArray {
+  let matrix = @spec.mzeros(rows, cols)
   for i in 0..<rows {
     for j in 0..<cols {
-      matrix.set(i, j, values[i * cols + j])
+      @spec.mset(matrix, i, j, values[i * cols + j])
     }
   }
   matrix
@@ -21,16 +25,18 @@ fn near(actual : Double, expected : Double, tolerance : Double) -> Bool {
 
 ///|
 fn same_mat(
-  actual : @linear.Mat,
+  actual : @vec.NDArray,
   expected : Array[Double],
   tolerance : Double,
 ) -> Bool {
-  if actual.rows * actual.cols != expected.length() {
+  let rows = @spec.mrows(actual)
+  let cols = @spec.mcols(actual)
+  if rows * cols != expected.length() {
     return false
   }
-  for i in 0..<actual.rows {
-    for j in 0..<actual.cols {
-      if !near(actual.get(i, j), expected[i * actual.cols + j], tolerance) {
+  for i in 0..<rows {
+    for j in 0..<cols {
+      if !near(@spec.mget(actual, i, j), expected[i * cols + j], tolerance) {
         return false
       }
     }
@@ -76,17 +82,17 @@ test "the replayed gains leave every plant stable" {
     let q = build_mat(case.q, case.rows, case.columns)
     let r = build_mat(case.r, case.inputs, case.inputs)
     let regulator = @control.lqr(a~, b~, q~, r~)
-    let closed = a.sub(b.mul(regulator.gain()))
+    let closed = @spec.msub(a, @spec.mmul(b, regulator.gain()))
     // A closed loop is asymptotically stable exactly when its powers die out, so
     // the state is driven from a unit start and the norm read after enough steps.
-    let mut state = @linear.Vec::zeros(case.rows)
-    state.set(0, 1.0)
+    let mut state = @spec.vzeros(case.rows)
+    @spec.vset(state, 0, 1.0)
     for i in 1..<case.rows {
-      state.set(i, 0.5)
+      @spec.vset(state, i, 0.5)
     }
     for _ in 0..<2000 {
-      state = closed.apply(state)
+      state = @spec.mapply(closed, state)
     }
-    assert_eq(state.norm() < 1.0e-6, true)
+    assert_eq(@spec.vnorm(state) < 1.0e-6, true)
   }
 }

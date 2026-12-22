@@ -83,7 +83,7 @@
 
       <h2 id="install">Install</h2>
       <p>
-        The library is one module with five packages. Add it to a project with
+        The library is one module with eight packages. Add it to a project with
         <code>moon add</code>, which writes the dependency into <code>moon.mod</code>.
       </p>
       <div class="code-block"><pre data-lang="sh"><code>moon add moonbitstack/moonmcl</code></pre></div>
@@ -226,9 +226,9 @@ println(((profile.duration() * 1000.0).round() / 1000.0).to_string())</code></pr
         wrapper. The one operation worth calling out is <code>solve</code>, which
         factorises with partial pivoting rather than inverting:
       </p>
-      <div class="code-block"><pre data-lang="mbt"><code>let stiff = @mctl.Mat::of([[2.0, 1.0], [1.0, 3.0]])
-let load = @mctl.Mat::of([[3.0], [5.0]])
-println(@mctl.solve(stiff, load).to_string())</code></pre></div>
+      <div class="code-block"><pre data-lang="mbt"><code>let stiff = @mctl.mof([[2.0, 1.0], [1.0, 3.0]])
+let load = @mctl.mof([[3.0], [5.0]])
+println(@mctl.msolve(stiff, load).to_string())</code></pre></div>
       <div class="out">[ 1.4 ]</div>
 
       <p>
@@ -245,10 +245,10 @@ println(@mctl.solve(stiff, load).to_string())</code></pre></div>
         equation gives the gain that minimises the infinite-horizon cost. The
         library iterates it to a tolerance and returns <code>K</code>.
       </p>
-      <div class="code-block"><pre data-lang="mbt"><code>let a = @mctl.Mat::of([[1.0, 0.1], [0.0, 1.0]])
-let b = @mctl.Mat::of([[0.005], [0.1]])
-let q = @mctl.Mat::identity(2)
-let r = @mctl.Mat::of([[1.0]])
+      <div class="code-block"><pre data-lang="mbt"><code>let a = @mctl.mof([[1.0, 0.1], [0.0, 1.0]])
+let b = @mctl.mof([[0.005], [0.1]])
+let q = @mctl.meye(2)
+let r = @mctl.mof([[1.0]])
 println(@mctl.lqr(a=a, b=b, q=q, r=r).gain().to_string())</code></pre></div>
       <div class="out">[ 0.9170745623791932, 1.6355961841847042 ]</div>
 
@@ -266,17 +266,17 @@ println(@mctl.lqr(a=a, b=b, q=q, r=r).gain().to_string())</code></pre></div>
         program over the horizon and returns the first control; the caller applies
         it, measures again, and calls <code>step</code> afresh.
       </p>
-      <div class="code-block"><pre data-lang="mbt"><code>let a = @mctl.Mat::of([[1.0, 0.1], [0.0, 1.0]])
-let b = @mctl.Mat::of([[0.005], [0.1]])
+      <div class="code-block"><pre data-lang="mbt"><code>let a = @mctl.mof([[1.0, 0.1], [0.0, 1.0]])
+let b = @mctl.mof([[0.005], [0.1]])
 let model = @mctl.StateSpace::discrete(
-  a=a, b=b, c=@mctl.Mat::identity(2), d=@mctl.Mat::zeros(2, 1), dt=0.1,
+  a=a, b=b, c=@mctl.meye(2), d=@mctl.mzeros(2, 1), dt=0.1,
 )
 let mpc = @mctl.Mpc::new(
   model=model,
-  state_weight=@mctl.Mat::identity(2),
-  input_weight=@mctl.Mat::of([[1.0]]),
+  state_weight=@mctl.meye(2),
+  input_weight=@mctl.mof([[1.0]]),
 )
-println(mpc.control(state=@mctl.Vec::of([1.0, 0.0]), target=@mctl.Vec::zeros(2)).to_string())</code></pre></div>
+println(mpc.control(state=@mctl.vof([1.0, 0.0]), target=@mctl.vzeros(2)).to_string())</code></pre></div>
       <div class="out">[ -0.7712914073271935 ]</div>
 
       <p>
@@ -293,19 +293,19 @@ println(mpc.control(state=@mctl.Vec::of([1.0, 0.0]), target=@mctl.Vec::zeros(2))
         leave the estimate almost exactly there:
       </p>
       <div class="code-block"><pre data-lang="mbt"><code>let model = @mctl.StateSpace::discrete(
-  a=@mctl.Mat::of([[1.0]]), b=@mctl.Mat::of([[0.0]]),
-  c=@mctl.Mat::of([[1.0]]), d=@mctl.Mat::zeros(1, 1), dt=1.0,
+  a=@mctl.mof([[1.0]]), b=@mctl.mof([[0.0]]),
+  c=@mctl.mof([[1.0]]), d=@mctl.mzeros(1, 1), dt=1.0,
 )
 let kf = @mctl.Kalman::new(
   model=model,
-  process=@mctl.Mat::of([[0.01]]),
-  measurement=@mctl.Mat::of([[0.1]]),
-  state=@mctl.Vec::of([0.0]),
-  covariance=@mctl.Mat::of([[1.0]]),
+  process=@mctl.mof([[0.01]]),
+  measurement=@mctl.mof([[0.1]]),
+  state=@mctl.vof([0.0]),
+  covariance=@mctl.mof([[1.0]]),
 )
 for _ in 0..&lt;20 {
-  kf.predict(@mctl.Vec::of([0.0]), 1.0)
-  kf.correct(@mctl.Vec::of([2.0]))
+  kf.predict(@mctl.vof([0.0]), 1.0)
+  kf.correct(@mctl.vof([2.0]))
 }
 println(kf.state().to_string())</code></pre></div>
       <div class="out">[ 1.9997728899653444 ]</div>
@@ -319,20 +319,20 @@ println(kf.state().to_string())</code></pre></div>
       <div class="code-block"><pre data-lang="mbt"><code>let plant = @mctl.Dynamics::new(
   f=fn (x, u, dt) {
     ignore(u)
-    @mctl.Vec::of([x.get(0) + dt])
+    @mctl.vof([@mctl.vget(x, 0) + dt])
   },
-  h=fn (x) { @mctl.Vec::of([x.get(0)]) },
+  h=fn (x) { @mctl.vof([@mctl.vget(x, 0)]) },
 )
 let ekf = @mctl.ExtendedKalman::new(
   model=plant,
-  process=@mctl.Mat::of([[0.01]]),
-  measurement=@mctl.Mat::of([[0.1]]),
-  state=@mctl.Vec::of([0.0]),
-  covariance=@mctl.Mat::of([[1.0]]),
+  process=@mctl.mof([[0.01]]),
+  measurement=@mctl.mof([[0.1]]),
+  state=@mctl.vof([0.0]),
+  covariance=@mctl.mof([[1.0]]),
 )
 for _ in 0..&lt;20 {
-  ekf.predict(@mctl.Vec::of([0.0]), 1.0)
-  ekf.correct(@mctl.Vec::of([2.0]))
+  ekf.predict(@mctl.vof([0.0]), 1.0)
+  ekf.correct(@mctl.vof([2.0]))
 }
 println(ekf.state().to_string())</code></pre></div>
       <div class="out">[ 3.080713213333123 ]</div>
@@ -370,7 +370,7 @@ println(ekf.state().to_string())</code></pre></div>
         <code>index(col, row)</code> turns a coordinate into the flat index the
         search uses.
       </p>
-      <div class="code-block"><pre data-lang="mbt"><code>let grid = @mctl.Grid::new(10, 10)
+      <div class="code-block"><pre data-lang="mbt"><code>let grid = @grid.Grid::new(10, 10)
 for column in 4..&lt;6 {
   grid.block(column, 4)
   grid.block(column, 5)
@@ -401,8 +401,8 @@ println(path.length().to_string())</code></pre></div>
         it.
       </p>
       <div class="code-block"><pre data-lang="mbt"><code>let car = @mctl.ReedsShepp::new(turning_radius=1.0)
-let start = @mctl.Vec::of([0.0, 0.0, 0.0])
-let goal = @mctl.Vec::of([-2.0, 0.8, 0.5])
+let start = @mctl.vof([0.0, 0.0, 0.0])
+let goal = @mctl.vof([-2.0, 0.8, 0.5])
 let path = car.path(start~, goal~)
 println(
   ((path.length * 1000.0).round() / 1000.0).to_string() +
@@ -426,15 +426,15 @@ println(
         timestep.
       </p>
       <div class="code-block"><pre data-lang="mbt"><code>let base = @mctl.Differential::new(wheel_radius=0.1, track=0.5)
-let wheels = base.inverse(@mctl.Vec::of([1.0, 0.5]))
+let wheels = base.inverse(@mctl.vof([1.0, 0.5]))
 let pose = base.advance(
-  pose=@mctl.Vec::of([0.0, 0.0, 0.0]),
-  twist=@mctl.Vec::of([1.0, 0.0]),
+  pose=@mctl.vof([0.0, 0.0, 0.0]),
+  twist=@mctl.vof([1.0, 0.0]),
   dt=0.1,
 )
 println(
   wheels.to_string() + " rad/s, then the pose after 0.1 s: " +
-  "[ " + pose.get(0).to_string() + ", " + pose.get(1).to_string() + " ]",
+  "[ " + @mctl.vget(pose, 0).to_string() + ", " + @mctl.vget(pose, 1).to_string() + " ]",
 )</code></pre></div>
       <div class="out">[ 8.75, 11.25 ] rad/s, then the pose after 0.1 s: [ 0.1, 0 ]</div>
 
@@ -450,8 +450,8 @@ println(
         pursuit aims at a point on the path ahead of the robot; Stanley corrects
         both the heading error and the lateral offset.
       </p>
-      <div class="code-block"><pre data-lang="mbt"><code>let path = [@mctl.Vec::of([0.0, 0.0]), @mctl.Vec::of([10.0, 0.0])]
-let steer = @mctl.pursuit.steering(pose=@mctl.Vec::of([0.0, 0.0, 0.2]), path=path)
+      <div class="code-block"><pre data-lang="mbt"><code>let path = [@mctl.vof([0.0, 0.0]), @mctl.vof([10.0, 0.0])]
+let steer = @mctl.pursuit.steering(pose=@mctl.vof([0.0, 0.0, 0.2]), path=path)
 println(steer.to_string())</code></pre></div>
       <div class="out">-0.37821001651844294</div>
 
@@ -471,13 +471,13 @@ println(steer.to_string())</code></pre></div>
       </p>
       <div class="code-block"><pre data-lang="mbt"><code>let profile = @mctl.scurve(distance=5.0, v_max=1.0, a_max=0.8, j_max=4.0)
 let base = @mctl.Differential::new(wheel_radius=0.1, track=0.5)
-let mut pose = @mctl.Vec::of([0.0, 0.0, 0.0])
+let mut pose = @mctl.vof([0.0, 0.0, 0.0])
 for i in 0..&lt;200 {
   let sample = profile.sample(i.to_double() * 0.05)
-  let wheels = base.inverse(@mctl.Vec::of([sample.velocity, 0.0]))
+  let wheels = base.inverse(@mctl.vof([sample.velocity, 0.0]))
   pose = base.advance(pose=pose, twist=base.forward(wheels), dt=0.05)
 }
-println(pose.get(0).to_string())</code></pre></div>
+println(@mctl.vget(pose, 0).to_string())</code></pre></div>
       <div class="out">4.999999999999995</div>
 
       <p>

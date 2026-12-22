@@ -20,9 +20,9 @@ pub(all) struct Complementary {
 pub fn Complementary::new(
   alpha~ : Double = 0.98,
   angle~ : Double = 0.0,
-) -> Complementary raise @linear.Refused {
+) -> Complementary raise @spec.Refused {
   if alpha < 0.0 || alpha > 1.0 {
-    raise @linear.Refused::Range(got=alpha, low=0.0, high=1.0)
+    raise @spec.Refused::Range(got=alpha, low=0.0, high=1.0)
   }
   { alpha, angle, }
 }
@@ -71,15 +71,15 @@ pub fn AlphaBetaGamma::new(
   beta~ : Double = 0.2,
   gamma~ : Double = 0.02,
   position~ : Double = 0.0,
-) -> AlphaBetaGamma raise @linear.Refused {
+) -> AlphaBetaGamma raise @spec.Refused {
   if alpha < 0.0 || alpha > 1.0 {
-    raise @linear.Refused::Range(got=alpha, low=0.0, high=1.0)
+    raise @spec.Refused::Range(got=alpha, low=0.0, high=1.0)
   }
   if beta < 0.0 || beta > 1.0 {
-    raise @linear.Refused::Range(got=beta, low=0.0, high=1.0)
+    raise @spec.Refused::Range(got=beta, low=0.0, high=1.0)
   }
   if gamma < 0.0 || gamma > 1.0 {
-    raise @linear.Refused::Range(got=gamma, low=0.0, high=1.0)
+    raise @spec.Refused::Range(got=gamma, low=0.0, high=1.0)
   }
   { alpha, beta, gamma, position, velocity: 0.0, acceleration: 0.0, }
 }
@@ -90,7 +90,7 @@ pub fn AlphaBetaGamma::update(
   self : AlphaBetaGamma,
   measurement~ : Double,
   dt~ : Double,
-) -> @contract.Sample {
+) -> @spec.Sample {
   // Predict with the acceleration the tracker already believes in, then correct
   // each derivative by its own share of the residual.
   let predicted = self.position +
@@ -102,7 +102,7 @@ pub fn AlphaBetaGamma::update(
   self.velocity = velocity + self.beta * residual / dt
   self.acceleration = self.acceleration +
     2.0 * self.gamma * residual / (dt * dt)
-  @contract.Sample::new(
+  @spec.Sample::new(
     position=self.position,
     velocity=self.velocity,
     acceleration=self.acceleration,

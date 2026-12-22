@@ -4,44 +4,59 @@ package "moonbitstack/moonmcl/planning"
 import {
   "moonbitlang/core/debug",
   "moonbitstack/moongraph/grid",
-  "moonbitstack/moonmcl/linear",
+  "moonbitstack/moonmcl/spec",
+  "moonbitstack/moonrand/contract",
+  "moonbitstack/moonvec",
 }
 
 // Values
+pub fn chomp(Array[@moonvec.NDArray], (@moonvec.NDArray) -> Double, clearance? : Double, obs_weight? : Double, step_size? : Double, iterations? : Int32) -> Array[@moonvec.NDArray]
+
 pub let dynamic_window : DynamicWindow
 
 pub fn family_words(Int32) -> Array[ReedsSheppWord]
 
-pub fn grid_path(@grid.Grid, start~ : Int32, goal~ : Int32, search? : GridSearch) -> Array[Int32] raise @linear.Refused
+pub fn grid_path(@grid.Grid, start~ : Int32, goal~ : Int32, search? : GridSearch) -> Array[Int32] raise @spec.Refused
 
 pub let potential_field : PotentialField
 
 // Errors
 
 // Types and methods
+pub struct BitStar {
+  space : &@spec.Space
+  validity : &@spec.Validity
+  batch_size : Int32
+  radius : Double
+  seed : Int32
+}
+pub fn BitStar::new(space~ : &@spec.Space, validity~ : &@spec.Validity, batch_size? : Int32, radius? : Double, seed? : Int32) -> Self
+pub fn BitStar::plan(Self, @moonvec.NDArray, @moonvec.NDArray, @spec.Budget) -> Array[@moonvec.NDArray] raise @spec.Refused
+pub impl @spec.Planner for BitStar
+
 #derive(@debug.Debug)
 pub(all) struct Dubins {
   turning_radius : Double
   extent : Double
 }
-pub fn Dubins::distance(Self, @linear.Vec, @linear.Vec) -> Double
-pub fn Dubins::interpolate(Self, @linear.Vec, @linear.Vec, Double) -> @linear.Vec
-pub fn Dubins::new(turning_radius~ : Double, extent? : Double) -> Self raise @linear.Refused
-pub fn Dubins::path(Self, start~ : @linear.Vec, goal~ : @linear.Vec) -> DubinsPath raise @linear.Refused
-pub fn Dubins::paths(Self, start~ : @linear.Vec, goal~ : @linear.Vec) -> Array[DubinsPath] raise @linear.Refused
-pub fn Dubins::sample(Self, &@moonbitstack/moonrand/contract.Rng) -> @linear.Vec
+pub fn Dubins::distance(Self, @moonvec.NDArray, @moonvec.NDArray) -> Double
+pub fn Dubins::interpolate(Self, @moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+pub fn Dubins::new(turning_radius~ : Double, extent? : Double) -> Self raise @spec.Refused
+pub fn Dubins::path(Self, start~ : @moonvec.NDArray, goal~ : @moonvec.NDArray) -> DubinsPath raise @spec.Refused
+pub fn Dubins::paths(Self, start~ : @moonvec.NDArray, goal~ : @moonvec.NDArray) -> Array[DubinsPath] raise @spec.Refused
+pub fn Dubins::sample(Self, &@contract.Rng) -> @moonvec.NDArray
 pub fn Dubins::to_repr(Self) -> @debug.Repr
-pub impl @moonbitstack/moonmcl/contract.Space for Dubins
+pub impl @spec.Space for Dubins
 
 #derive(@debug.Debug)
 pub(all) struct DubinsPath {
   word : DubinsWord
   lengths : (Double, Double, Double)
   length : Double
-  origin : @linear.Vec
+  origin : @moonvec.NDArray
   radius : Double
 }
-pub fn DubinsPath::at(Self, Double) -> @linear.Vec
+pub fn DubinsPath::at(Self, Double) -> @moonvec.NDArray
 pub fn DubinsPath::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
@@ -71,7 +86,7 @@ pub(all) struct DynamicWindow {
   clearance_weight : Double
   velocity_weight : Double
 }
-pub fn DynamicWindow::command(Self, pose~ : @linear.Vec, velocity~ : @linear.Vec, goal~ : @linear.Vec, obstacles~ : ArrayView[@linear.Vec], dt? : Double) -> @linear.Vec raise @linear.Refused
+pub fn DynamicWindow::command(Self, pose~ : @moonvec.NDArray, velocity~ : @moonvec.NDArray, goal~ : @moonvec.NDArray, obstacles~ : ArrayView[@moonvec.NDArray], dt? : Double) -> @moonvec.NDArray raise @spec.Refused
 pub fn DynamicWindow::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
@@ -87,26 +102,26 @@ pub(all) struct GridSpace {
   grid : @grid.Grid
   resolution : Double
 }
-pub fn GridSpace::distance(Self, @linear.Vec, @linear.Vec) -> Double
-pub fn GridSpace::interpolate(Self, @linear.Vec, @linear.Vec, Double) -> @linear.Vec
-pub fn GridSpace::motion(Self, &@moonbitstack/moonmcl/contract.Space, @linear.Vec, @linear.Vec) -> Bool
-pub fn GridSpace::new(@grid.Grid, resolution? : Double) -> Self raise @linear.Refused
-pub fn GridSpace::sample(Self, &@moonbitstack/moonrand/contract.Rng) -> @linear.Vec
-pub fn GridSpace::valid(Self, @linear.Vec) -> Bool
-pub impl @moonbitstack/moonmcl/contract.Space for GridSpace
-pub impl @moonbitstack/moonmcl/contract.Validity for GridSpace
+pub fn GridSpace::distance(Self, @moonvec.NDArray, @moonvec.NDArray) -> Double
+pub fn GridSpace::interpolate(Self, @moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+pub fn GridSpace::motion(Self, &@spec.Space, @moonvec.NDArray, @moonvec.NDArray) -> Bool
+pub fn GridSpace::new(@grid.Grid, resolution? : Double) -> Self raise @spec.Refused
+pub fn GridSpace::sample(Self, &@contract.Rng) -> @moonvec.NDArray
+pub fn GridSpace::valid(Self, @moonvec.NDArray) -> Bool
+pub impl @spec.Space for GridSpace
+pub impl @spec.Validity for GridSpace
 
 pub(all) struct InformedRrtStar {
-  space : &@moonbitstack/moonmcl/contract.Space
-  validity : &@moonbitstack/moonmcl/contract.Validity
+  space : &@spec.Space
+  validity : &@spec.Validity
   step : Double
   goal_bias : Double
   neighbourhood : Double
-  rng : &@moonbitstack/moonrand/contract.Rng
+  rng : &@contract.Rng
 }
-pub fn InformedRrtStar::new(space~ : &@moonbitstack/moonmcl/contract.Space, validity~ : &@moonbitstack/moonmcl/contract.Validity, step? : Double, goal_bias? : Double, neighbourhood? : Double, seed? : Int32) -> Self raise @linear.Refused
-pub fn InformedRrtStar::plan(Self, @linear.Vec, @linear.Vec, @moonbitstack/moonmcl/contract.Budget) -> Array[@linear.Vec] raise @linear.Refused
-pub impl @moonbitstack/moonmcl/contract.Planner for InformedRrtStar
+pub fn InformedRrtStar::new(space~ : &@spec.Space, validity~ : &@spec.Validity, step? : Double, goal_bias? : Double, neighbourhood? : Double, seed? : Int32) -> Self raise @spec.Refused
+pub fn InformedRrtStar::plan(Self, @moonvec.NDArray, @moonvec.NDArray, @spec.Budget) -> Array[@moonvec.NDArray] raise @spec.Refused
+pub impl @spec.Planner for InformedRrtStar
 
 #derive(@debug.Debug)
 pub(all) struct PotentialField {
@@ -115,44 +130,44 @@ pub(all) struct PotentialField {
   influence : Double
   step : Double
 }
-pub fn PotentialField::command(Self, position~ : @linear.Vec, goal~ : @linear.Vec, obstacles~ : ArrayView[@linear.Vec]) -> @linear.Vec
+pub fn PotentialField::command(Self, position~ : @moonvec.NDArray, goal~ : @moonvec.NDArray, obstacles~ : ArrayView[@moonvec.NDArray]) -> @moonvec.NDArray
 pub fn PotentialField::to_repr(Self) -> @debug.Repr
 
 pub(all) struct Prm {
-  space : &@moonbitstack/moonmcl/contract.Space
-  validity : &@moonbitstack/moonmcl/contract.Validity
+  space : &@spec.Space
+  validity : &@spec.Validity
   samples : Int32
   neighbours : Int32
   connection : Double
-  rng : &@moonbitstack/moonrand/contract.Rng
+  rng : &@contract.Rng
 }
-pub fn Prm::new(space~ : &@moonbitstack/moonmcl/contract.Space, validity~ : &@moonbitstack/moonmcl/contract.Validity, samples? : Int32, neighbours? : Int32, connection? : Double, seed? : Int32) -> Self raise @linear.Refused
-pub fn Prm::plan(Self, @linear.Vec, @linear.Vec, @moonbitstack/moonmcl/contract.Budget) -> Array[@linear.Vec] raise @linear.Refused
-pub impl @moonbitstack/moonmcl/contract.Planner for Prm
+pub fn Prm::new(space~ : &@spec.Space, validity~ : &@spec.Validity, samples? : Int32, neighbours? : Int32, connection? : Double, seed? : Int32) -> Self raise @spec.Refused
+pub fn Prm::plan(Self, @moonvec.NDArray, @moonvec.NDArray, @spec.Budget) -> Array[@moonvec.NDArray] raise @spec.Refused
+pub impl @spec.Planner for Prm
 
 #derive(@debug.Debug)
 pub(all) struct ReedsShepp {
   turning_radius : Double
   extent : Double
 }
-pub fn ReedsShepp::candidates(Self, start~ : @linear.Vec, goal~ : @linear.Vec) -> Array[ReedsSheppPath] raise @linear.Refused
-pub fn ReedsShepp::distance(Self, @linear.Vec, @linear.Vec) -> Double
-pub fn ReedsShepp::interpolate(Self, @linear.Vec, @linear.Vec, Double) -> @linear.Vec
-pub fn ReedsShepp::new(turning_radius~ : Double, extent? : Double) -> Self raise @linear.Refused
-pub fn ReedsShepp::path(Self, start~ : @linear.Vec, goal~ : @linear.Vec) -> ReedsSheppPath raise @linear.Refused
-pub fn ReedsShepp::sample(Self, &@moonbitstack/moonrand/contract.Rng) -> @linear.Vec
+pub fn ReedsShepp::candidates(Self, start~ : @moonvec.NDArray, goal~ : @moonvec.NDArray) -> Array[ReedsSheppPath] raise @spec.Refused
+pub fn ReedsShepp::distance(Self, @moonvec.NDArray, @moonvec.NDArray) -> Double
+pub fn ReedsShepp::interpolate(Self, @moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+pub fn ReedsShepp::new(turning_radius~ : Double, extent? : Double) -> Self raise @spec.Refused
+pub fn ReedsShepp::path(Self, start~ : @moonvec.NDArray, goal~ : @moonvec.NDArray) -> ReedsSheppPath raise @spec.Refused
+pub fn ReedsShepp::sample(Self, &@contract.Rng) -> @moonvec.NDArray
 pub fn ReedsShepp::to_repr(Self) -> @debug.Repr
-pub impl @moonbitstack/moonmcl/contract.Space for ReedsShepp
+pub impl @spec.Space for ReedsShepp
 
 #derive(@debug.Debug)
 pub(all) struct ReedsSheppPath {
   word : ReedsSheppWord
   segments : Array[ReedsSheppSegment]
   length : Double
-  origin : @linear.Vec
+  origin : @moonvec.NDArray
   radius : Double
 }
-pub fn ReedsSheppPath::at(Self, Double) -> @linear.Vec
+pub fn ReedsSheppPath::at(Self, Double) -> @moonvec.NDArray
 pub fn ReedsSheppPath::cusps(Self) -> Int32
 pub fn ReedsSheppPath::to_repr(Self) -> @debug.Repr
 
@@ -220,37 +235,37 @@ pub fn ReedsSheppWord::of_code(Int32) -> Self?
 pub fn ReedsSheppWord::to_repr(Self) -> @debug.Repr
 
 pub(all) struct Rrt {
-  space : &@moonbitstack/moonmcl/contract.Space
-  validity : &@moonbitstack/moonmcl/contract.Validity
+  space : &@spec.Space
+  validity : &@spec.Validity
   step : Double
   goal_bias : Double
-  rng : &@moonbitstack/moonrand/contract.Rng
+  rng : &@contract.Rng
 }
-pub fn Rrt::new(space~ : &@moonbitstack/moonmcl/contract.Space, validity~ : &@moonbitstack/moonmcl/contract.Validity, step? : Double, goal_bias? : Double, seed? : Int32) -> Self raise @linear.Refused
-pub fn Rrt::plan(Self, @linear.Vec, @linear.Vec, @moonbitstack/moonmcl/contract.Budget) -> Array[@linear.Vec] raise @linear.Refused
-pub impl @moonbitstack/moonmcl/contract.Planner for Rrt
+pub fn Rrt::new(space~ : &@spec.Space, validity~ : &@spec.Validity, step? : Double, goal_bias? : Double, seed? : Int32) -> Self raise @spec.Refused
+pub fn Rrt::plan(Self, @moonvec.NDArray, @moonvec.NDArray, @spec.Budget) -> Array[@moonvec.NDArray] raise @spec.Refused
+pub impl @spec.Planner for Rrt
 
 pub(all) struct RrtConnect {
-  space : &@moonbitstack/moonmcl/contract.Space
-  validity : &@moonbitstack/moonmcl/contract.Validity
+  space : &@spec.Space
+  validity : &@spec.Validity
   step : Double
-  rng : &@moonbitstack/moonrand/contract.Rng
+  rng : &@contract.Rng
 }
-pub fn RrtConnect::new(space~ : &@moonbitstack/moonmcl/contract.Space, validity~ : &@moonbitstack/moonmcl/contract.Validity, step? : Double, seed? : Int32) -> Self raise @linear.Refused
-pub fn RrtConnect::plan(Self, @linear.Vec, @linear.Vec, @moonbitstack/moonmcl/contract.Budget) -> Array[@linear.Vec] raise @linear.Refused
-pub impl @moonbitstack/moonmcl/contract.Planner for RrtConnect
+pub fn RrtConnect::new(space~ : &@spec.Space, validity~ : &@spec.Validity, step? : Double, seed? : Int32) -> Self raise @spec.Refused
+pub fn RrtConnect::plan(Self, @moonvec.NDArray, @moonvec.NDArray, @spec.Budget) -> Array[@moonvec.NDArray] raise @spec.Refused
+pub impl @spec.Planner for RrtConnect
 
 pub(all) struct RrtStar {
-  space : &@moonbitstack/moonmcl/contract.Space
-  validity : &@moonbitstack/moonmcl/contract.Validity
+  space : &@spec.Space
+  validity : &@spec.Validity
   step : Double
   goal_bias : Double
   neighbourhood : Double
-  rng : &@moonbitstack/moonrand/contract.Rng
+  rng : &@contract.Rng
 }
-pub fn RrtStar::new(space~ : &@moonbitstack/moonmcl/contract.Space, validity~ : &@moonbitstack/moonmcl/contract.Validity, step? : Double, goal_bias? : Double, neighbourhood? : Double, seed? : Int32) -> Self raise @linear.Refused
-pub fn RrtStar::plan(Self, @linear.Vec, @linear.Vec, @moonbitstack/moonmcl/contract.Budget) -> Array[@linear.Vec] raise @linear.Refused
-pub impl @moonbitstack/moonmcl/contract.Planner for RrtStar
+pub fn RrtStar::new(space~ : &@spec.Space, validity~ : &@spec.Validity, step? : Double, goal_bias? : Double, neighbourhood? : Double, seed? : Int32) -> Self raise @spec.Refused
+pub fn RrtStar::plan(Self, @moonvec.NDArray, @moonvec.NDArray, @spec.Budget) -> Array[@moonvec.NDArray] raise @spec.Refused
+pub impl @spec.Planner for RrtStar
 
 // Type aliases
 

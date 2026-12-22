@@ -1,0 +1,60 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonmcl/dynamics"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/moonvec",
+}
+
+// Values
+pub fn cross_f(SpatialVec, SpatialVec) -> SpatialVec
+
+pub fn cross_m(SpatialVec, SpatialVec) -> SpatialVec
+
+pub fn spatial_inertia(Double, Double, Double, Double, Double, Double, Double) -> SpatialMat
+
+// Errors
+
+// Types and methods
+pub(all) struct BodyLink {
+  parent : Int32
+  axis : SpatialVec
+  pos : (Double, Double, Double)
+  inertia : SpatialMat
+}
+
+pub(all) struct FeatherstoneModel {
+  links : Array[BodyLink]
+  gravity : (Double, Double, Double)
+}
+pub fn FeatherstoneModel::aba(Self, Array[Double], Array[Double], Array[Double]) -> Array[Double]
+pub fn FeatherstoneModel::crba(Self, Array[Double]) -> @moonvec.NDArray
+pub fn FeatherstoneModel::energy(Self, Array[Double], Array[Double]) -> Double
+pub fn FeatherstoneModel::new(Array[BodyLink], gravity? : (Double, Double, Double)) -> Self
+pub fn FeatherstoneModel::rnea(Self, Array[Double], Array[Double], Array[Double]) -> Array[Double]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SpatialMat {
+  m : FixedArray[Double]
+}
+pub fn SpatialMat::add(Self, Self) -> Self
+pub fn SpatialMat::apply(Self, SpatialVec) -> SpatialVec
+pub fn SpatialMat::identity() -> Self
+pub fn SpatialMat::mul(Self, Self) -> Self
+pub fn SpatialMat::sub(Self, Self) -> Self
+pub fn SpatialMat::transpose(Self) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SpatialVec {
+  data : FixedArray[Double]
+}
+pub fn SpatialVec::add(Self, Self) -> Self
+pub fn SpatialVec::dot(Self, Self) -> Double
+pub fn SpatialVec::new(Double, Double, Double, Double, Double, Double) -> Self
+pub fn SpatialVec::scale(Self, Double) -> Self
+pub fn SpatialVec::sub(Self, Self) -> Self
+pub fn SpatialVec::zero() -> Self
+
+// Type aliases
+
+// Traits

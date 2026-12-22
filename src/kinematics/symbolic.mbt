@@ -28,28 +28,28 @@ pub fn planar_2link_symbolic(
 
 ///|
 /// Computes the symbolic sparse Jacobian via `moonsym/codegen::sparse_jacobian`
-/// and evaluates it numerically at `vars -> q` into a dense `@linear.Mat`.
+/// and evaluates it numerically at `vars -> q` into a dense `@vec.NDArray`.
 pub fn symbolic_jacobian_eval(
   arena : @symexpr.SymArena,
   outputs : Array[@symexpr.ExprId],
   vars : Array[String],
   q : Array[Double],
-) -> (@linear.Mat, Array[@symcode.SparseEntry]) raise @linear.Refused {
+) -> (@vec.NDArray, Array[@symcode.SparseEntry]) raise @spec.Refused {
   if vars.length() == 0 || outputs.length() == 0 {
-    raise @linear.Refused::Empty
+    raise @spec.Refused::Empty
   }
   if q.length() != vars.length() {
-    raise @linear.Refused::Dimension(got=q.length(), want=vars.length())
+    raise @spec.Refused::Dimension(got=q.length(), want=vars.length())
   }
   let env : Map[String, Double] = Map([])
   for i = 0; i < vars.length(); i = i + 1 {
     env[vars[i]] = q[i]
   }
   let sparse = @symcode.sparse_jacobian(arena, outputs, vars)
-  let j_mat = @linear.Mat::zeros(outputs.length(), vars.length())
+  let j_mat = @spec.mzeros(outputs.length(), vars.length())
   for entry in sparse {
     let val = arena.eval(entry.expr, env)
-    j_mat.set(entry.row, entry.col, val)
+    @spec.mset(j_mat, entry.row, entry.col, val)
   }
   (j_mat, sparse)
 }

@@ -1,64 +1,78 @@
-// The facade, package by package. A type re-exported here loses its
-// constructors, so a caller that builds or matches one writes the package name
-// (`@contract.Sample::{ .. }`); everything else is reachable as `@mctl.`-prefixed.
+// The facade, package by package. Every dense vector and matrix uses
+// `@moonvec.NDArray`; decompositions delegate to `@moonvec/linalg`; rigid-body
+// poses use `@moonmath/lie`; MPC QP delegates to `@moonopt/qp`.
 
-// --- linear ---------------------------------------------------------------
-
-///|
-pub using @linear {type Vec}
+// --- spec & NDArray helpers ------------------------------------------------
 
 ///|
-pub using @linear {type Mat}
+pub using @spec {type Sample}
 
 ///|
-pub using @linear {type Lu}
+pub using @spec {type Budget}
 
 ///|
-pub using @linear {type Qr}
+pub using @spec {type StateSpace}
 
 ///|
-pub using @linear {type Eigh}
+pub using @spec {type Dynamics}
 
 ///|
-pub using @linear {type Refused}
+pub using @spec {type Discretize}
 
 ///|
-pub using @linear {
-  solve,
-  solve_vec,
-  inv,
-  det,
-  lu,
-  qr,
-  cholesky,
-  cholesky_solve,
-  eigh,
-  norm,
-  expm,
+pub using @spec {type Integrator}
+
+///|
+pub using @spec {type Refused}
+
+///|
+pub using @spec {
+  jacobian_step,
+  motion_samples,
+  budget,
+  vzeros,
+  vof,
+  vget,
+  vset,
+  vlen,
+  vadd,
+  vsub,
+  vscale,
+  vdot,
+  vnorm,
+  vdist,
+  vlerp,
+  vapprox,
+  vto_string,
+  vclone,
+  mzeros,
+  meye,
+  mof,
+  mrows,
+  mcols,
+  mget,
+  mset,
+  madd,
+  msub,
+  mmul,
+  mscale,
+  mtrans,
+  mapply,
+  mapprox,
+  msolve,
+  msolve_vec,
+  mcholesky,
+  mcholesky_solve,
+  minv,
+  mdet,
+  mexpm,
+  mqr,
+  meigh,
+  mschur,
+  msolve_lyapunov,
+  msvd,
+  mnorm,
 }
-
-// --- contracts ------------------------------------------------------------
-
-///|
-pub using @contract {type Sample}
-
-///|
-pub using @contract {type Budget}
-
-///|
-pub using @contract {type StateSpace}
-
-///|
-pub using @contract {type Dynamics}
-
-///|
-pub using @contract {type Discretize}
-
-///|
-pub using @contract {type Integrator}
-
-///|
-pub using @contract {jacobian_step, motion_samples, budget}
 
 // --- control --------------------------------------------------------------
 
@@ -126,6 +140,15 @@ pub using @control {type Impedance}
 pub using @control {type CbfConfig}
 
 ///|
+pub using @control {type FreqPoint}
+
+///|
+pub using @control {type Margin}
+
+///|
+pub using @control {type GainScheduled}
+
+///|
 pub using @control {
   pid_config,
   pid_gains,
@@ -139,10 +162,17 @@ pub using @control {
   mpc_config,
   qp_config,
   box_qp,
+  solve_mpc_qp,
+  solve_linear_mpc_lp,
   pursuit,
   stanley,
   cbf_config,
   cbf_filter,
+  bode,
+  nyquist,
+  margin,
+  controllability_gramian,
+  observability_gramian,
 }
 
 // --- estimation -----------------------------------------------------------
@@ -169,7 +199,13 @@ pub using @estimation {type Complementary}
 pub using @estimation {type AlphaBetaGamma}
 
 ///|
-pub using @estimation {unscented_config, rts}
+pub using @estimation {type Se2Factor}
+
+///|
+pub using @estimation {type Se3Factor}
+
+///|
+pub using @estimation {unscented_config, rts, solve_se2_graph, solve_se3_graph}
 
 // --- trajectory -----------------------------------------------------------
 
@@ -192,6 +228,15 @@ pub using @trajectory {type BSpline}
 pub using @trajectory {type Synced}
 
 ///|
+pub using @trajectory {type PathBound}
+
+///|
+pub using @trajectory {type ToppraPoint}
+
+///|
+pub using @trajectory {type ToppraProfile}
+
+///|
 pub using @trajectory {
   trapezoid,
   scurve,
@@ -199,84 +244,122 @@ pub using @trajectory {
   quintic,
   cubic_spline,
   b_spline,
+  toppra,
 }
 
 // --- planning -------------------------------------------------------------
 
 ///|
-pub using @planning {
-  type Rrt,
-  type RrtStar,
-  type RrtConnect,
-  type InformedRrtStar,
-  type Prm,
-}
+pub using @planning {type GridSpace}
 
 ///|
-pub using @planning {type Dubins, type DubinsPath, type DubinsWord}
+pub using @planning {type GridSearch}
 
 ///|
-pub using @planning {
-  type ReedsShepp,
-  type ReedsSheppPath,
-  type ReedsSheppSegment,
-  type ReedsSheppWord,
-}
+pub using @planning {type Dubins}
 
 ///|
-pub using @planning {type DynamicWindow, type PotentialField}
+pub using @planning {type DubinsWord}
 
 ///|
-pub using @planning {type GridSearch, type GridSpace}
+pub using @planning {type DubinsPath}
 
 ///|
-pub using @grid {type Grid}
+pub using @planning {type ReedsShepp}
 
 ///|
-pub using @planning {dynamic_window, potential_field, grid_path}
+pub using @planning {type ReedsSheppWord}
+
+///|
+pub using @planning {type ReedsSheppSegment}
+
+///|
+pub using @planning {type ReedsSheppPath}
+
+///|
+pub using @planning {type Rrt}
+
+///|
+pub using @planning {type RrtConnect}
+
+///|
+pub using @planning {type RrtStar}
+
+///|
+pub using @planning {type InformedRrtStar}
+
+///|
+pub using @planning {type BitStar}
+
+///|
+pub using @planning {type Prm}
+
+///|
+pub using @planning {type DynamicWindow}
+
+///|
+pub using @planning {type PotentialField}
+
+///|
+pub using @planning {grid_path, chomp}
 
 // --- kinematics -----------------------------------------------------------
 
 ///|
-pub using @kinematics {
-  type Differential,
-  type Bicycle,
-  type Ackermann,
-  type Mecanum,
-}
+pub using @kinematics {type Differential}
 
 ///|
-pub using @kinematics {
-  type Omnidirectional,
-  type PlanarArm,
-  type Scara,
-  type Delta,
-  type Gantry,
-  type Pose3,
-}
-
-// --- contracts as traits --------------------------------------------------
+pub using @kinematics {type Bicycle}
 
 ///|
-pub using @contract {trait Model}
+pub using @kinematics {type Ackermann}
 
 ///|
-pub using @contract {trait Controller}
+pub using @kinematics {type Mecanum}
 
 ///|
-pub using @contract {trait Estimator}
+pub using @kinematics {type Omnidirectional}
 
 ///|
-pub using @contract {trait Trajectory}
+pub using @kinematics {type PlanarArm}
 
 ///|
-pub using @contract {trait Kinematics}
+pub using @kinematics {type Scara}
 
 ///|
-pub using @contract {trait Space}
+pub using @kinematics {type Delta}
 
 ///|
-pub using @contract {trait Validity}
+pub using @kinematics {type Gantry}
 
 ///|
-pub using @contract {trait Planner}
+pub using @kinematics {type Pose3}
+
+///|
+pub using @kinematics {type DhParam}
+
+///|
+pub using @kinematics {type SpatialJoint}
+
+///|
+pub using @kinematics {type SpatialArm}
+
+///|
+pub using @kinematics {symbolic_jacobian_eval}
+
+// --- dynamics -------------------------------------------------------------
+
+///|
+pub using @dynamics {type SpatialVec}
+
+///|
+pub using @dynamics {type SpatialMat}
+
+///|
+pub using @dynamics {type BodyLink}
+
+///|
+pub using @dynamics {type FeatherstoneModel}
+
+///|
+pub using @dynamics {cross_m, cross_f, spatial_inertia}

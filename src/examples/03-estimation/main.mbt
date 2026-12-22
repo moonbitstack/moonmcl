@@ -6,29 +6,29 @@
 ///|
 #coverage.skip
 fn main raise {
-  let model : &@mctl.Model = Pendulum::{ length: 1.0, damping: 0.1, }
+  let model : &@spec.Model = Pendulum::{ length: 1.0, damping: 0.1, }
   let filter = @mctl.ExtendedKalman::new(
     model~,
-    process=@mctl.Mat::diagonal(@mctl.Vec::of([1.0e-4, 1.0e-4])),
-    measurement=@mctl.Mat::of([[1.0e-2]]),
-    state=@mctl.Vec::of([0.0, 0.0]),
-    covariance=@mctl.Mat::identity(2),
+    process=@spec.mdiag(@spec.vof([1.0e-4, 1.0e-4])),
+    measurement=@spec.mof([[1.0e-2]]),
+    state=@spec.vof([0.0, 0.0]),
+    covariance=@spec.meye(2),
   )
-  let mut truth = @mctl.Vec::of([0.6, 0.0])
+  let mut truth = @spec.vof([0.6, 0.0])
   for step in 0..<200 {
-    truth = model.step(truth, @mctl.Vec::of([0.0]), 0.01)
+    truth = model.step(truth, @spec.vof([0.0]), 0.01)
     // The sensor sees the angle with a little noise of its own.
     let noise = if step % 3 == 0 { 0.01 } else { -0.005 }
-    filter.predict(@mctl.Vec::of([0.0]), 0.01)
-    filter.correct(@mctl.Vec::of([truth.get(0) + noise]))
+    filter.predict(@spec.vof([0.0]), 0.01)
+    filter.correct(@spec.vof([@spec.vget(truth, 0) + noise]))
     if step % 40 == 0 {
       println(
         "step " +
         step.to_string() +
         "  true " +
-        truth.get(0).to_string() +
+        @spec.vget(truth, 0).to_string() +
         "  estimated " +
-        filter.state().get(0).to_string(),
+        @spec.vget(filter.state(), 0).to_string(),
       )
     }
   }
@@ -42,17 +42,17 @@ pub struct Pendulum {
 }
 
 ///|
-pub impl @mctl.Model for Pendulum with fn step(self, x, u, dt) {
+pub impl @spec.Model for Pendulum with fn step(self, x, u, dt) {
   ignore(u)
-  let theta = x.get(0)
-  let omega = x.get(1)
+  let theta = @spec.vget(x, 0)
+  let omega = @spec.vget(x, 1)
   let acceleration = -9.81 / self.length * @math.sin(theta) -
     self.damping * omega
-  @mctl.Vec::of([theta + omega * dt, omega + acceleration * dt])
+  @spec.vof([theta + omega * dt, omega + acceleration * dt])
 }
 
 ///|
-pub impl @mctl.Model for Pendulum with fn observe(self, x) {
+pub impl @spec.Model for Pendulum with fn observe(self, x) {
   ignore(self)
-  @mctl.Vec::of([x.get(0)])
+  @spec.vof([@spec.vget(x, 0)])
 }

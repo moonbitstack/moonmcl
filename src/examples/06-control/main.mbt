@@ -7,19 +7,19 @@
 #coverage.skip
 fn main raise {
   let dt = 0.1
-  let a = @mctl.Mat::of([[1.0, dt], [0.0, 1.0]])
-  let b = @mctl.Mat::of([[0.5 * dt * dt], [dt]])
+  let a = @spec.mof([[1.0, dt], [0.0, 1.0]])
+  let b = @spec.mof([[0.5 * dt * dt], [dt]])
   let model = @mctl.StateSpace::discrete(
     a~,
     b~,
-    c=@mctl.Mat::identity(2),
-    d=@mctl.Mat::zeros(2, 1),
+    c=@spec.meye(2),
+    d=@spec.mzeros(2, 1),
     dt~,
   )
   let mpc = @mctl.Mpc::new(
     model~,
-    state_weight=@mctl.Mat::diagonal(@mctl.Vec::of([10.0, 1.0])),
-    input_weight=@mctl.Mat::of([[1.0]]),
+    state_weight=@spec.mdiag(@spec.vof([10.0, 1.0])),
+    input_weight=@spec.mof([[1.0]]),
     config={
       horizon: 15,
       iterations: 500,
@@ -28,21 +28,21 @@ fn main raise {
       rate: { low: -10.0, high: 10.0, },
     },
   )
-  let target = @mctl.Vec::of([1.0, 0.0])
-  let mut state = @mctl.Vec::of([0.0, 0.0])
+  let target = @spec.vof([1.0, 0.0])
+  let mut state = @spec.vof([0.0, 0.0])
   for step in 0..<80 {
     let command = mpc.control(state~, target~)
-    state = a.apply(state).add(b.apply(command))
+    state = @spec.vadd(@spec.mapply(a, state), @spec.mapply(b, command))
     if step % 16 == 0 {
       println(
         "t=" +
         (step.to_double() * dt).to_string() +
         "  x=" +
-        state.get(0).to_string() +
+        @spec.vget(state, 0).to_string() +
         "  v=" +
-        state.get(1).to_string() +
+        @spec.vget(state, 1).to_string() +
         "  u=" +
-        command.get(0).to_string(),
+        @spec.vget(command, 0).to_string(),
       )
     }
   }

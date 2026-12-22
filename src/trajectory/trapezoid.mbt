@@ -31,19 +31,19 @@ pub fn trapezoid(
   a_max~ : Double,
   start_velocity~ : Double = 0.0,
   end_velocity~ : Double = 0.0,
-) -> Trapezoid raise @linear.Refused {
+) -> Trapezoid raise @spec.Refused {
   if v_max <= 0.0 {
-    raise @linear.Refused::Gain(got=v_max)
+    raise @spec.Refused::Gain(got=v_max)
   }
   if a_max <= 0.0 {
-    raise @linear.Refused::Gain(got=a_max)
+    raise @spec.Refused::Gain(got=a_max)
   }
   let sign = if distance < 0.0 { -1.0 } else { 1.0 }
   let span = (distance * sign).abs()
   let first = start_velocity * sign
   let last = end_velocity * sign
   if first < 0.0 || last < 0.0 {
-    raise @linear.Refused::Unreachable
+    raise @spec.Refused::Unreachable
   }
   // The peak the distance allows if there is no room to cruise.
   let peak = {
@@ -117,14 +117,14 @@ fn Trapezoid::folded(self : Trapezoid, t : Double) -> (Double, Double, Double) {
 }
 
 ///|
-pub impl @contract.Trajectory for Trapezoid with fn duration(self) {
+pub impl @spec.Trajectory for Trapezoid with fn duration(self) {
   self.duration
 }
 
 ///|
-pub impl @contract.Trajectory for Trapezoid with fn sample(self, t) {
+pub impl @spec.Trajectory for Trapezoid with fn sample(self, t) {
   let (position, velocity, acceleration) = self.folded(t)
-  @contract.Sample::new(
+  @spec.Sample::new(
     position=position * self.sign,
     velocity=velocity * self.sign,
     acceleration=acceleration * self.sign,
@@ -133,7 +133,7 @@ pub impl @contract.Trajectory for Trapezoid with fn sample(self, t) {
 }
 
 ///|
-pub extend Trapezoid with @contract.Trajectory::{duration, sample}
+pub extend Trapezoid with @spec.Trajectory::{duration, sample}
 
 ///|
 pub extend Trapezoid with @debug.Debug::{to_repr}

@@ -1,20 +1,10 @@
-// The particle filter: a cloud of hypotheses instead of a Gaussian. It is the
-// estimator that survives a measurement model the other two cannot express, and
-// it is the one that needs a seeded generator to be reproducible.
-
 ///|
 /// A particle filter over any plant that implements the model contract.
-///
-/// The particles are drawn around the prior at construction and then carried by
-/// the model itself, so the filter never assumes the state distribution stays
-/// Gaussian. Resampling is systematic and only runs when the effective sample
-/// size falls below half the cloud, which keeps the diversity a plain
-/// resample-every-step filter loses.
 pub(all) struct ParticleFilter {
-  model : &@contract.Model
-  process : @linear.Mat
-  measurement : @linear.Mat
-  mut particles : Array[@linear.Vec]
+  model : &@spec.Model
+  process : @vec.NDArray
+  measurement : @vec.NDArray
+  mut particles : Array[@vec.NDArray]
   mut weights : Array[Double]
   rng : &@rand_contract.Rng
 }
@@ -22,39 +12,37 @@ pub(all) struct ParticleFilter {
 ///|
 /// A particle filter with `samples` particles drawn around `state`.
 pub fn ParticleFilter::new(
-  model~ : &@contract.Model,
-  process~ : @linear.Mat,
-  measurement~ : @linear.Mat,
-  state~ : @linear.Vec,
-  covariance~ : @linear.Mat,
+  model~ : &@spec.Model,
+  process~ : @vec.NDArray,
+  measurement~ : @vec.NDArray,
+  state~ : @vec.NDArray,
+  covariance~ : @vec.NDArray,
   rng~ : &@rand_contract.Rng,
   samples~ : Int32 = 1000,
-) -> ParticleFilter raise @linear.Refused {
-  let n = state.len()
+) -> ParticleFilter raise @spec.Refused {
+  let n = @spec.vlen(state)
   if samples < 2 {
-    raise @linear.Refused::Range(got=samples.to_double(), low=2.0, high=1.0e9)
+    raise @spec.Refused::Range(got=samples.to_double(), low=2.0, high=1.0e9)
   }
-  if covariance.rows != n || covariance.cols != n {
-    raise @linear.Refused::Dimension(got=covariance.rows, want=n)
+  if @spec.mrows(covariance) != n || @spec.mcols(covariance) != n {
+    raise @spec.Refused::Dimension(got=@spec.mrows(covariance), want=n)
   }
-  let jitter = @linear.Mat::identity(n).scale(1.0e-12)
-  let factor = @linear.cholesky(covariance.add(jitter))
-  let particles = Array::make(samples, state)
+  let jitter = @spec.mscale(@spec.meye(n), 1.0e-12)
+  let factor = @spec.mcholesky(@spec.madd(covariance, jitter))
+  let particles = Array::makei(samples, fn(_) { @spec.vclone(state) })
   let weights = Array::make(samples, 1.0 / samples.to_double())
   for i in 0..<samples {
-    let sample = @linear.Vec::zeros(n)
-    // `state + factor * z` with one standard normal per column, which spreads the
-    // cloud over the covariance rather than over its diagonal.
-    let noise = @linear.Vec::zeros(n)
+    let sample = @spec.vzeros(n)
+    let noise = @spec.vzeros(n)
     for c in 0..<n {
-      noise.set(c, @rand.gauss(rng))
+      @spec.vset(noise, c, @rand.gauss(rng))
     }
     for r in 0..<n {
-      let mut value = state.get(r)
+      let mut value = @spec.vget(state, r)
       for c in 0..<n {
-        value = value + factor.get(r, c) * noise.get(c)
+        value = value + @spec.mget(factor, r, c) * @spec.vget(noise, c)
       }
-      sample.set(r, value)
+      @spec.vset(sample, r, value)
     }
     particles[i] = sample
   }
@@ -63,7 +51,7 @@ pub fn ParticleFilter::new(
 
 ///|
 /// The particles, for a caller that plots the cloud.
-pub fn ParticleFilter::particles(self : ParticleFilter) -> Array[@linear.Vec] {
+pub fn ParticleFilter::particles(self : ParticleFilter) -> Array[@vec.NDArray] {
   self.particles
 }
 
@@ -74,37 +62,35 @@ pub fn ParticleFilter::weights(self : ParticleFilter) -> Array[Double] {
 }
 
 ///|
-pub impl @contract.Estimator for ParticleFilter with fn predict(self, u, dt) {
+pub impl @spec.Estimator for ParticleFilter with fn predict(self, u, dt) {
   let factor = matrix_sqrt(self.process)
-  let n = factor.rows
+  let n = @spec.mrows(factor)
   for i in 0..<self.particles.length() {
     let moved = self.model.step(self.particles[i], u, dt)
     for r in 0..<n {
       let mut noise = 0.0
       for c in 0..<n {
-        noise = noise + factor.get(r, c) * @rand.gauss(self.rng)
+        noise = noise + @spec.mget(factor, r, c) * @rand.gauss(self.rng)
       }
-      moved.set(r, moved.get(r) + noise)
+      @spec.vset(moved, r, @spec.vget(moved, r) + noise)
     }
     self.particles[i] = moved
   }
 }
 
 ///|
-pub impl @contract.Estimator for ParticleFilter with fn correct(self, z) {
+pub impl @spec.Estimator for ParticleFilter with fn correct(self, z) {
   let count = self.particles.length()
   let mut total = 0.0
   for i in 0..<count {
     let predicted = self.model.observe(self.particles[i])
-    let innovation = z.sub(predicted)
+    let innovation = @spec.vsub(z, predicted)
     let likelihood = gaussian_likelihood(self.measurement, innovation)
     let weight = self.weights[i] * likelihood
     self.weights[i] = weight
     total = total + weight
   }
   if total <= 0.0 || !total.is_finite() {
-    // A measurement no particle can explain: fall back to a uniform cloud
-    // rather than dividing by zero and losing every hypothesis.
     for i in 0..<count {
       self.weights[i] = 1.0 / count.to_double()
     }
@@ -124,22 +110,15 @@ pub impl @contract.Estimator for ParticleFilter with fn correct(self, z) {
 }
 
 ///|
-/// The multivariate Gaussian density of `innovation` under the measurement
-/// covariance, up to the normalising constant the weights divide out.
 fn gaussian_likelihood(
-  covariance : @linear.Mat,
-  innovation : @linear.Vec,
+  covariance : @vec.NDArray,
+  innovation : @vec.NDArray,
 ) -> Double {
-  let m = innovation.len()
-  let column = @linear.Mat::zeros(m, 1)
-  for i in 0..<m {
-    column.set(i, 0, innovation.get(i))
-  }
   let exponent = try {
-    let solved = @linear.solve(covariance, column).col(0)
-    -0.5 * innovation.dot(solved)
+    let solved = @spec.msolve_vec(covariance, innovation)
+    -0.5 * @spec.vdot(innovation, solved)
   } catch {
-    _ => -0.5 * innovation.dot(innovation)
+    _ => -0.5 * @spec.vdot(innovation, innovation)
   }
   if exponent < -700.0 {
     0.0
@@ -149,13 +128,11 @@ fn gaussian_likelihood(
 }
 
 ///|
-/// Systematic resampling: one uniform draw, then even steps through the
-/// cumulative weights.
 fn ParticleFilter::resample(self : ParticleFilter) -> Unit {
   let count = self.particles.length()
   let spacing = 1.0 / count.to_double()
   let first = @rand.random(self.rng) * spacing
-  let resampled = Array::make(count, self.particles[0])
+  let resampled = Array::makei(count, fn(_) { @spec.vclone(self.particles[0]) })
   let mut cursor = 0
   let mut cumulative = self.weights[0]
   for i in 0..<count {
@@ -164,7 +141,7 @@ fn ParticleFilter::resample(self : ParticleFilter) -> Unit {
       cursor = cursor + 1
       cumulative = cumulative + self.weights[cursor]
     }
-    resampled[i] = self.particles[cursor].clone()
+    resampled[i] = @spec.vclone(self.particles[cursor])
   }
   for i in 0..<count {
     self.particles[i] = resampled[i]
@@ -173,24 +150,29 @@ fn ParticleFilter::resample(self : ParticleFilter) -> Unit {
 }
 
 ///|
-pub impl @contract.Estimator for ParticleFilter with fn state(self) {
-  let mut mean = @linear.Vec::zeros(self.particles[0].len())
+pub impl @spec.Estimator for ParticleFilter with fn state(self) {
+  let mut mean = @spec.vzeros(@spec.vlen(self.particles[0]))
   for i in 0..<self.particles.length() {
-    mean = mean.axpy(self.weights[i], self.particles[i])
+    mean = @spec.vaxpy(mean, self.weights[i], self.particles[i])
   }
   mean
 }
 
 ///|
-pub impl @contract.Estimator for ParticleFilter with fn covariance(self) {
+pub impl @spec.Estimator for ParticleFilter with fn covariance(self) {
   let mean = self.state()
-  let n = mean.len()
-  let out = @linear.Mat::zeros(n, n)
+  let n = @spec.vlen(mean)
+  let out = @spec.mzeros(n, n)
   for i in 0..<self.particles.length() {
-    let deviation = self.particles[i].sub(mean)
+    let deviation = @spec.vsub(self.particles[i], mean)
     for r in 0..<n {
       for c in 0..<n {
-        out.add_to(r, c, deviation.get(r) * deviation.get(c) * self.weights[i])
+        @spec.madd_to(
+          out,
+          r,
+          c,
+          @spec.vget(deviation, r) * @spec.vget(deviation, c) * self.weights[i],
+        )
       }
     }
   }
@@ -198,7 +180,7 @@ pub impl @contract.Estimator for ParticleFilter with fn covariance(self) {
 }
 
 ///|
-pub extend ParticleFilter with @contract.Estimator::{
+pub extend ParticleFilter with @spec.Estimator::{
   predict,
   correct,
   state,

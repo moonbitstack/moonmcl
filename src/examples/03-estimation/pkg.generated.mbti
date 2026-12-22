@@ -2,8 +2,8 @@
 package "moonbitstack/moonmcl/examples/03-estimation"
 
 import {
-  "moonbitstack/moonmcl/contract",
-  "moonbitstack/moonmcl/linear",
+  "moonbitstack/moonmcl/spec",
+  "moonbitstack/moonvec",
 }
 
 // Values
@@ -15,7 +15,7 @@ pub struct Pendulum {
   length : Double
   damping : Double
 }
-pub impl @contract.Model for Pendulum
+pub impl @spec.Model for Pendulum
 
 // Type aliases
 

@@ -2,4 +2,5 @@ pkgtype(kind: "executable")
 
 import {
   "moonbitstack/moonmcl" @mctl,
+  "moonbitstack/moonmcl/spec",
 }

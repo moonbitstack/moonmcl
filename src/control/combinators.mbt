@@ -9,17 +9,17 @@
 /// is written. The measurement vector carries one entry per stage, so stage `i`
 /// is handed `measurement[i]`.
 pub(all) struct Cascade {
-  stages : Array[&@contract.Controller]
+  stages : Array[&@spec.Controller]
 }
 
 ///|
 /// A cascade of the given stages, outermost first.
-pub fn Cascade::new(stages~ : Array[&@contract.Controller]) -> Cascade {
+pub fn Cascade::new(stages~ : Array[&@spec.Controller]) -> Cascade {
   { stages, }
 }
 
 ///|
-pub impl @contract.Controller for Cascade with fn update(
+pub impl @spec.Controller for Cascade with fn update(
   self,
   reference,
   measurement,
@@ -27,8 +27,8 @@ pub impl @contract.Controller for Cascade with fn update(
 ) {
   let mut command = reference
   for i in 0..<self.stages.length() {
-    let stage_measurement = if i < measurement.len() {
-      @linear.Vec::of([measurement.get(i)])
+    let stage_measurement = if i < @spec.vlen(measurement) {
+      @spec.vof([@spec.vget(measurement, i)])
     } else {
       measurement
     }
@@ -38,26 +38,26 @@ pub impl @contract.Controller for Cascade with fn update(
 }
 
 ///|
-pub impl @contract.Controller for Cascade with fn reset(self) {
+pub impl @spec.Controller for Cascade with fn reset(self) {
   for i in 0..<self.stages.length() {
     self.stages[i].reset()
   }
 }
 
 ///|
-pub extend Cascade with @contract.Controller::{update, reset}
+pub extend Cascade with @spec.Controller::{update, reset}
 
 ///|
 /// A controller whose output is clamped into a band.
 pub(all) struct Saturating {
-  inner : &@contract.Controller
+  inner : &@spec.Controller
   output : Output
 }
 
 ///|
 /// A saturation wrapper.
 pub fn Saturating::new(
-  inner~ : &@contract.Controller,
+  inner~ : &@spec.Controller,
   output~ : Output = output_unbounded,
 ) -> Saturating {
   { inner, output, }
@@ -70,15 +70,15 @@ pub fn Saturating::output(self : Saturating) -> Output {
 }
 
 ///|
-pub impl @contract.Controller for Saturating with fn update(
+pub impl @spec.Controller for Saturating with fn update(
   self,
   reference,
   measurement,
   dt,
 ) {
   let raw = self.inner.update(reference, measurement, dt)
-  let out = if raw.len() > 0 {
-    @linear.Vec::of([clamp(raw.get(0), self.output)])
+  let out = if @spec.vlen(raw) > 0 {
+    @spec.vof([clamp(@spec.vget(raw, 0), self.output)])
   } else {
     raw
   }
@@ -86,12 +86,12 @@ pub impl @contract.Controller for Saturating with fn update(
 }
 
 ///|
-pub impl @contract.Controller for Saturating with fn reset(self) {
+pub impl @spec.Controller for Saturating with fn reset(self) {
   self.inner.reset()
 }
 
 ///|
-pub extend Saturating with @contract.Controller::{update, reset}
+pub extend Saturating with @spec.Controller::{update, reset}
 
 ///|
 /// A controller whose output may not change faster than `rate` per second.
@@ -100,7 +100,7 @@ pub extend Saturating with @contract.Controller::{update, reset}
 /// single-drive loop carries; a higher-dimensional command passes through the
 /// slowest component.
 pub(all) struct RateLimited {
-  inner : &@contract.Controller
+  inner : &@spec.Controller
   rate : Double
   mut previous : Double
 }
@@ -108,24 +108,24 @@ pub(all) struct RateLimited {
 ///|
 /// A rate-limit wrapper. A rate that is not positive is refused.
 pub fn RateLimited::new(
-  inner~ : &@contract.Controller,
+  inner~ : &@spec.Controller,
   rate~ : Double,
-) -> RateLimited raise @linear.Refused {
+) -> RateLimited raise @spec.Refused {
   if rate <= 0.0 {
-    raise @linear.Refused::Gain(got=rate)
+    raise @spec.Refused::Gain(got=rate)
   }
   { inner, rate, previous: 0.0, }
 }
 
 ///|
-pub impl @contract.Controller for RateLimited with fn update(
+pub impl @spec.Controller for RateLimited with fn update(
   self,
   reference,
   measurement,
   dt,
 ) {
   let raw = self.inner.update(reference, measurement, dt)
-  let target = if raw.len() > 0 { raw.get(0) } else { 0.0 }
+  let target = if @spec.vlen(raw) > 0 { @spec.vget(raw, 0) } else { 0.0 }
   let step = self.rate * dt
   let mut applied = target
   if target - self.previous > step {
@@ -134,14 +134,14 @@ pub impl @contract.Controller for RateLimited with fn update(
     applied = self.previous - step
   }
   self.previous = applied
-  @linear.Vec::of([applied])
+  @spec.vof([applied])
 }
 
 ///|
-pub impl @contract.Controller for RateLimited with fn reset(self) {
+pub impl @spec.Controller for RateLimited with fn reset(self) {
   self.inner.reset()
   self.previous = 0.0
 }
 
 ///|
-pub extend RateLimited with @contract.Controller::{update, reset}
+pub extend RateLimited with @spec.Controller::{update, reset}

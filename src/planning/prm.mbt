@@ -5,8 +5,8 @@
 ///|
 /// A probabilistic roadmap.
 pub(all) struct Prm {
-  space : &@contract.Space
-  validity : &@contract.Validity
+  space : &@spec.Space
+  validity : &@spec.Validity
   samples : Int32
   neighbours : Int32
   connection : Double
@@ -16,22 +16,18 @@ pub(all) struct Prm {
 ///|
 /// A roadmap with the given sample count and connection radius.
 pub fn Prm::new(
-  space~ : &@contract.Space,
-  validity~ : &@contract.Validity,
+  space~ : &@spec.Space,
+  validity~ : &@spec.Validity,
   samples~ : Int32 = 500,
   neighbours~ : Int32 = 10,
   connection~ : Double = 1.0,
   seed~ : Int32 = 0,
-) -> Prm raise @linear.Refused {
+) -> Prm raise @spec.Refused {
   if samples < 2 {
-    raise @linear.Refused::Range(got=samples.to_double(), low=2.0, high=1.0e9)
+    raise @spec.Refused::Range(got=samples.to_double(), low=2.0, high=1.0e9)
   }
   if neighbours < 1 {
-    raise @linear.Refused::Range(
-      got=neighbours.to_double(),
-      low=1.0,
-      high=1.0e9,
-    )
+    raise @spec.Refused::Range(got=neighbours.to_double(), low=1.0, high=1.0e9)
   }
   {
     space,
@@ -47,14 +43,14 @@ pub fn Prm::new(
 /// A roadmap: the nodes, and for each node the neighbours it can reach with the
 /// cost of the edge.
 priv struct Roadmap {
-  nodes : Array[@linear.Vec]
+  nodes : Array[@vec.NDArray]
   edges : Array[Array[(Int32, Double)]]
 }
 
 ///|
 /// Build the roadmap: free samples, each joined to its nearest valid neighbours.
 fn Prm::roadmap(self : Prm) -> Roadmap {
-  let nodes : Array[@linear.Vec] = []
+  let nodes : Array[@vec.NDArray] = []
   while nodes.length() < self.samples {
     let candidate = self.space.sample(self.rng)
     if self.validity.valid(candidate) {
@@ -110,7 +106,7 @@ fn Roadmap::shortest(
   self : Roadmap,
   source : Int32,
   sink : Int32,
-) -> Array[Int32]? raise @linear.Refused {
+) -> Array[Int32]? raise @spec.Refused {
   let count = self.nodes.length()
   let distance = Array::make(count, 1.0e30)
   let previous = Array::make(count, -1)
@@ -128,7 +124,7 @@ fn Roadmap::shortest(
       0
     }
   }) catch {
-    _ => raise @linear.Refused::Unreachable
+    _ => raise @spec.Refused::Unreachable
   }
   queue.push((0.0, source))
   while queue.length() > 0 {
@@ -167,7 +163,7 @@ fn Roadmap::shortest(
 }
 
 ///|
-pub impl @contract.Planner for Prm with fn plan(self, start, goal, budget) {
+pub impl @spec.Planner for Prm with fn plan(self, start, goal, budget) {
   ignore(budget)
   let roadmap = self.roadmap()
   // The query states join the roadmap as extra nodes with their own edges.
@@ -226,9 +222,9 @@ pub impl @contract.Planner for Prm with fn plan(self, start, goal, budget) {
       }
       out
     }
-    None => raise @linear.Refused::Unreachable
+    None => raise @spec.Refused::Unreachable
   }
 }
 
 ///|
-pub extend Prm with @contract.Planner::{plan}
+pub extend Prm with @spec.Planner::{plan}

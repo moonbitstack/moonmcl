@@ -111,20 +111,20 @@ fn plan_trace(
 /// filter believes.
 fn kf_trace(q : Double, r : Double, dt : Double, steps : Int32) -> String {
   let model = @mctl.StateSpace::discrete(
-    a=@mctl.Mat::of([[1.0]]),
-    b=@mctl.Mat::of([[0.0]]),
-    c=@mctl.Mat::of([[1.0]]),
-    d=@mctl.Mat::zeros(1, 1),
+    a=@spec.mof([[1.0]]),
+    b=@spec.mof([[0.0]]),
+    c=@spec.mof([[1.0]]),
+    d=@spec.mzeros(1, 1),
     dt=if dt > 0.0 { dt } else { 0.1 },
   ) catch {
     _ => return "ERR refused"
   }
   let filter = @mctl.Kalman::new(
     model~,
-    process=@mctl.Mat::of([[q]]),
-    measurement=@mctl.Mat::of([[r]]),
-    state=@mctl.Vec::of([0.0]),
-    covariance=@mctl.Mat::of([[1.0]]),
+    process=@spec.mof([[q]]),
+    measurement=@spec.mof([[r]]),
+    state=@spec.vof([0.0]),
+    covariance=@spec.mof([[1.0]]),
   ) catch {
     _ => return "ERR refused"
   }
@@ -133,15 +133,21 @@ fn kf_trace(q : Double, r : Double, dt : Double, steps : Int32) -> String {
   let mut t = 0.0
   for k in 0..<steps {
     try {
-      filter.predict(@mctl.Vec::of([0.0]), dt)
+      filter.predict(@spec.vof([0.0]), dt)
       let measured = truth +
         0.9 * @math.sin(k.to_double() * 1.7) +
         0.35 * @math.cos(k.to_double() * 0.6)
-      filter.correct(@mctl.Vec::of([measured]))
-      let variance = filter.covariance().get(0, 0)
+      filter.correct(@spec.vof([measured]))
+      let variance = @spec.mget(filter.covariance(), 0, 0)
       t = t + dt
       rows.push(
-        record([t, truth, measured, filter.state().get(0), variance.sqrt()]),
+        record([
+          t,
+          truth,
+          measured,
+          @spec.vget(filter.state(), 0),
+          variance.sqrt(),
+        ]),
       )
     } catch {
       _ => ()
@@ -165,12 +171,12 @@ fn drive_trace(
     _ => return "ERR refused"
   }
   let rows : Array[String] = []
-  let mut pose = @mctl.Vec::of([0.0, 0.0, 0.0])
+  let mut pose = @spec.vof([0.0, 0.0, 0.0])
   let mut t = 0.0
   for k in 0..<steps {
     let third = steps / 3
     let rotation = if k < third || k >= 2 * third { 0.0 } else { turn }
-    let twist = @mctl.Vec::of([speed, rotation])
+    let twist = @spec.vof([speed, rotation])
     let (wheels, body) = try {
       let speeds = base.inverse(twist)
       (speeds, base.forward(speeds))
@@ -182,11 +188,11 @@ fn drive_trace(
     rows.push(
       record([
         t,
-        pose.get(0),
-        pose.get(1),
-        pose.get(2),
-        wheels.get(0),
-        wheels.get(1),
+        @spec.vget(pose, 0),
+        @spec.vget(pose, 1),
+        @spec.vget(pose, 2),
+        @spec.vget(wheels, 0),
+        @spec.vget(wheels, 1),
       ]),
     )
   }
@@ -195,11 +201,8 @@ fn drive_trace(
 
 ///|
 /// The double integrator the modern-control demos drive, discretised at `dt`.
-fn integrator(dt : Double) -> (@mctl.Mat, @mctl.Mat) {
-  (
-    @mctl.Mat::of([[1.0, dt], [0.0, 1.0]]),
-    @mctl.Mat::of([[dt * dt / 2.0], [dt]]),
-  )
+fn integrator(dt : Double) -> (@vec.NDArray, @vec.NDArray) {
+  (@spec.mof([[1.0, dt], [0.0, 1.0]]), @spec.mof([[dt * dt / 2.0], [dt]]))
 }
 
 ///|
@@ -218,16 +221,16 @@ fn mpc_trace(
   let model = @mctl.StateSpace::discrete(
     a~,
     b~,
-    c=@mctl.Mat::identity(2),
-    d=@mctl.Mat::zeros(2, 1),
+    c=@spec.meye(2),
+    d=@spec.mzeros(2, 1),
     dt~,
   ) catch {
     _ => return "ERR refused"
   }
   let controller = @mctl.Mpc::new(
     model~,
-    state_weight=@mctl.Mat::of([[q, 0.0], [0.0, q]]),
-    input_weight=@mctl.Mat::of([[r]]),
+    state_weight=@spec.mof([[q, 0.0], [0.0, q]]),
+    input_weight=@spec.mof([[r]]),
     config={
       horizon: if horizon < 2 {
         2
@@ -245,16 +248,19 @@ fn mpc_trace(
     _ => return "ERR refused"
   }
   let rows : Array[String] = []
-  let mut x = @mctl.Vec::of([x0, v0])
+  let mut x = @spec.vof([x0, v0])
   let mut t = 0.0
   for _ in 0..<steps {
-    let command = controller.control(state=x, target=@mctl.Vec::zeros(2)) catch {
+    let command = controller.control(state=x, target=@spec.vzeros(2)) catch {
       _ => return table(rows)
     }
-    let force = command.get(0)
-    let next = a.apply(x).add(b.apply(@mctl.Vec::of([force])))
+    let force = @spec.vget(command, 0)
+    let next = @spec.vadd(
+      @spec.mapply(a, x),
+      @spec.mapply(b, @spec.vof([force])),
+    )
     t = t + dt
-    rows.push(record([t, x.get(0), x.get(1), force]))
+    rows.push(record([t, @spec.vget(x, 0), @spec.vget(x, 1), force]))
     x = next
   }
   table(rows)
@@ -275,20 +281,23 @@ fn lqr_trace(
   let regulator = @mctl.lqr(
     a~,
     b~,
-    q=@mctl.Mat::of([[q, 0.0], [0.0, q]]),
-    r=@mctl.Mat::of([[r]]),
+    q=@spec.mof([[q, 0.0], [0.0, q]]),
+    r=@spec.mof([[r]]),
   ) catch {
     _ => return "ERR refused"
   }
   let gain = regulator.gain()
   let rows : Array[String] = []
-  let mut x = @mctl.Vec::of([x0, v0])
+  let mut x = @spec.vof([x0, v0])
   let mut t = 0.0
   for _ in 0..<steps {
-    let force = -gain.apply(x).get(0)
-    let next = a.apply(x).add(b.apply(@mctl.Vec::of([force])))
+    let force = -@spec.vget(@spec.mapply(gain, x), 0)
+    let next = @spec.vadd(
+      @spec.mapply(a, x),
+      @spec.mapply(b, @spec.vof([force])),
+    )
     t = t + dt
-    rows.push(record([t, x.get(0), x.get(1), force]))
+    rows.push(record([t, @spec.vget(x, 0), @spec.vget(x, 1), force]))
     x = next
   }
   table(rows)
@@ -311,12 +320,12 @@ fn circle_error(x : Double, y : Double, radius : Double) -> Double {
 
 ///|
 /// The circle the followers trace, as a polyline the follower contracts walk.
-fn circle_path(radius : Double) -> Array[@mctl.Vec] {
+fn circle_path(radius : Double) -> Array[@vec.NDArray] {
   let samples = 360
-  let points = Array::make(samples + 1, @mctl.Vec::of([0.0, 0.0]))
+  let points = Array::make(samples + 1, @spec.vof([0.0, 0.0]))
   for i in 0..<=samples {
     let angle = i.to_double() / samples.to_double() * 6.283185307179586
-    points[i] = @mctl.Vec::of([
+    points[i] = @spec.vof([
       radius * @math.sin(angle),
       radius - radius * @math.cos(angle),
     ])
@@ -348,32 +357,32 @@ fn follow_trace(
     },
   }
   let rows : Array[String] = []
-  let mut pp = @mctl.Vec::of([0.0, 0.0, 0.0])
-  let mut st = @mctl.Vec::of([-0.9, -1.6, 0.0])
+  let mut pp = @spec.vof([0.0, 0.0, 0.0])
+  let mut st = @spec.vof([-0.9, -1.6, 0.0])
   let mut t = 0.0
   for _ in 0..<steps {
     let steer = pursuit.steering(pose=pp, path~) catch { _ => 0.0 }
-    pp = @mctl.Vec::of([
-      pp.get(0) + speed * @math.cos(pp.get(2)) * dt,
-      pp.get(1) + speed * @math.sin(pp.get(2)) * dt,
-      pp.get(2) + speed * @math.tan(steer) / wheelbase * dt,
+    pp = @spec.vof([
+      @spec.vget(pp, 0) + speed * @math.cos(@spec.vget(pp, 2)) * dt,
+      @spec.vget(pp, 1) + speed * @math.sin(@spec.vget(pp, 2)) * dt,
+      @spec.vget(pp, 2) + speed * @math.tan(steer) / wheelbase * dt,
     ])
     let law = stanley.steering(pose=st, path~) catch { _ => 0.0 }
-    st = @mctl.Vec::of([
-      st.get(0) + speed * @math.cos(st.get(2)) * dt,
-      st.get(1) + speed * @math.sin(st.get(2)) * dt,
-      st.get(2) + speed * @math.tan(wrap_angle(law)) / wheelbase * dt,
+    st = @spec.vof([
+      @spec.vget(st, 0) + speed * @math.cos(@spec.vget(st, 2)) * dt,
+      @spec.vget(st, 1) + speed * @math.sin(@spec.vget(st, 2)) * dt,
+      @spec.vget(st, 2) + speed * @math.tan(wrap_angle(law)) / wheelbase * dt,
     ])
     t = t + dt
     rows.push(
       record([
         t,
-        pp.get(0),
-        pp.get(1),
-        circle_error(pp.get(0), pp.get(1), radius),
-        st.get(0),
-        st.get(1),
-        circle_error(st.get(0), st.get(1), radius),
+        @spec.vget(pp, 0),
+        @spec.vget(pp, 1),
+        circle_error(@spec.vget(pp, 0), @spec.vget(pp, 1), radius),
+        @spec.vget(st, 0),
+        @spec.vget(st, 1),
+        circle_error(@spec.vget(st, 0), @spec.vget(st, 1), radius),
       ]),
     )
   }
@@ -407,10 +416,10 @@ fn rover_trace(
   }
   let half_w = columns.to_double() / 2.0
   let half_d = lines.to_double() / 2.0
-  let path : Array[@mctl.Vec] = cells.map(fn(cell) {
+  let path : Array[@vec.NDArray] = cells.map(fn(cell) {
     let col = grid.x(cell).to_double()
     let row = grid.y(cell).to_double()
-    @mctl.Vec::of([-half_w + col + 0.5, -half_d + row + 0.5])
+    @spec.vof([-half_w + col + 0.5, -half_d + row + 0.5])
   })
   let pursuit = @mctl.Pursuit::{
     lookahead: if lookahead > 0.1 {
@@ -426,11 +435,14 @@ fn rover_trace(
   }
   let step_dt = if dt > 0.001 { dt } else { 0.05 }
   let max_steps = if steps > 0 { steps } else { 420 }
-  let mut x = path[0].get(0)
-  let mut z = path[0].get(1)
-  let mut theta = @math.atan2(path[1].get(1) - z, path[1].get(0) - x)
-  let gx = path[path.length() - 1].get(0)
-  let gz = path[path.length() - 1].get(1)
+  let mut x = @spec.vget(path[0], 0)
+  let mut z = @spec.vget(path[0], 1)
+  let mut theta = @math.atan2(
+    @spec.vget(path[1], 1) - z,
+    @spec.vget(path[1], 0) - x,
+  )
+  let gx = @spec.vget(path[path.length() - 1], 0)
+  let gz = @spec.vget(path[path.length() - 1], 1)
   let rows : Array[String] = []
   let mut t = 0.0
   rows.push(record([t, x, z, theta, 0.0, 0.0]))
@@ -439,7 +451,7 @@ fn rover_trace(
     if dist_goal < 0.18 {
       break
     }
-    let pose = @mctl.Vec::of([x, z, theta])
+    let pose = @spec.vof([x, z, theta])
     let steer = pursuit.steering(pose~, path~) catch { _ => 0.0 }
     let v = if dist_goal < 0.7 {
       speed * (dist_goal / 0.7).max(0.25)

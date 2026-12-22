@@ -20,39 +20,39 @@ pub(all) struct Differential {
 pub fn Differential::new(
   wheel_radius~ : Double,
   track~ : Double,
-) -> Differential raise @linear.Refused {
+) -> Differential raise @spec.Refused {
   if wheel_radius <= 0.0 {
-    raise @linear.Refused::Gain(got=wheel_radius)
+    raise @spec.Refused::Gain(got=wheel_radius)
   }
   if track <= 0.0 {
-    raise @linear.Refused::Gain(got=track)
+    raise @spec.Refused::Gain(got=track)
   }
   { wheel_radius, track, }
 }
 
 ///|
-pub impl @contract.Kinematics for Differential with fn forward(self, q) {
-  let left = q.get(0)
-  let right = q.get(1)
-  @linear.Vec::of([
+pub impl @spec.Kinematics for Differential with fn forward(self, q) {
+  let left = @spec.vget(q, 0)
+  let right = @spec.vget(q, 1)
+  @spec.vof([
     self.wheel_radius * (left + right) / 2.0,
     self.wheel_radius * (right - left) / self.track,
   ])
 }
 
 ///|
-pub impl @contract.Kinematics for Differential with fn inverse(self, x, seed?) {
+pub impl @spec.Kinematics for Differential with fn inverse(self, x, seed?) {
   ignore(seed)
-  let velocity = x.get(0)
-  let rotation = x.get(1)
-  @linear.Vec::of([
+  let velocity = @spec.vget(x, 0)
+  let rotation = @spec.vget(x, 1)
+  @spec.vof([
     (velocity - rotation * self.track / 2.0) / self.wheel_radius,
     (velocity + rotation * self.track / 2.0) / self.wheel_radius,
   ])
 }
 
 ///|
-pub extend Differential with @contract.Kinematics::{forward, inverse, jacobian}
+pub extend Differential with @spec.Kinematics::{forward, inverse, jacobian}
 
 ///|
 /// The pose after driving `twist` for `dt` seconds.
@@ -61,26 +61,26 @@ pub extend Differential with @contract.Kinematics::{forward, inverse, jacobian}
 /// turn, and the error grows with the square of the period.
 pub fn Differential::advance(
   self : Differential,
-  pose~ : @linear.Vec,
-  twist~ : @linear.Vec,
+  pose~ : @vec.NDArray,
+  twist~ : @vec.NDArray,
   dt~ : Double,
-) -> @linear.Vec {
+) -> @vec.NDArray {
   ignore(self)
-  let velocity = twist.get(0)
-  let rotation = twist.get(1)
-  let heading = pose.get(2)
+  let velocity = @spec.vget(twist, 0)
+  let rotation = @spec.vget(twist, 1)
+  let heading = @spec.vget(pose, 2)
   if rotation.abs() < 1.0e-12 {
-    @linear.Vec::of([
-      pose.get(0) + velocity * dt * @math.cos(heading),
-      pose.get(1) + velocity * dt * @math.sin(heading),
+    @spec.vof([
+      @spec.vget(pose, 0) + velocity * dt * @math.cos(heading),
+      @spec.vget(pose, 1) + velocity * dt * @math.sin(heading),
       heading,
     ])
   } else {
     let radius = velocity / rotation
     let next = heading + rotation * dt
-    @linear.Vec::of([
-      pose.get(0) + radius * (@math.sin(next) - @math.sin(heading)),
-      pose.get(1) - radius * (@math.cos(next) - @math.cos(heading)),
+    @spec.vof([
+      @spec.vget(pose, 0) + radius * (@math.sin(next) - @math.sin(heading)),
+      @spec.vget(pose, 1) - radius * (@math.cos(next) - @math.cos(heading)),
       next,
     ])
   }

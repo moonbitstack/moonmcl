@@ -1,14 +1,11 @@
-// The control package: the PID family, its combinators, LQR and its integral
-// form, the iterative LQR, a constrained model-predictive controller, the
-// geometric path followers, computed torque, impedance and the barrier filter.
-// Every controller implements the contract's `Controller`, so the combinators
-// take a controller written outside this library as readily as one from here.
+// The control package: PID family, combinators, frequency analysis, LQR/iLQR,
+// QP-backed MPC, path followers, computed torque, impedance, and CBF filter.
 
 import {
-  "moonbitstack/moonmcl/linear",
-  "moonbitstack/moonmcl/contract",
+  "moonbitstack/moonvec" @vec,
+  "moonbitstack/moonmcl/spec",
   "moonbitstack/moonopt/spec" @optspec,
-  "moonbitstack/moonopt/nlp",
+  "moonbitstack/moonopt/qp",
   "moonbitstack/moonopt/simplex",
   "moonbitlang/core/debug",
   "moonbitlang/core/math",

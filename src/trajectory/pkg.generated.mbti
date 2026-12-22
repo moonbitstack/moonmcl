@@ -3,22 +3,23 @@ package "moonbitstack/moonmcl/trajectory"
 
 import {
   "moonbitlang/core/debug",
-  "moonbitstack/moonmcl/contract",
-  "moonbitstack/moonmcl/linear",
+  "moonbitstack/moonmcl/spec",
 }
 
 // Values
-pub fn b_spline(control~ : ArrayView[Double], degree? : Int32, duration? : Double) -> BSpline raise @linear.Refused
+pub fn b_spline(control~ : ArrayView[Double], degree? : Int32, duration? : Double) -> BSpline raise @spec.Refused
 
-pub fn cubic(start~ : Double, end~ : Double, start_velocity~ : Double, end_velocity~ : Double, duration~ : Double) -> Polynomial raise @linear.Refused
+pub fn cubic(start~ : Double, end~ : Double, start_velocity~ : Double, end_velocity~ : Double, duration~ : Double) -> Polynomial raise @spec.Refused
 
-pub fn cubic_spline(knots~ : ArrayView[(Double, Double)]) -> CubicSpline raise @linear.Refused
+pub fn cubic_spline(knots~ : ArrayView[(Double, Double)]) -> CubicSpline raise @spec.Refused
 
-pub fn quintic(start~ : Double, end~ : Double, start_velocity~ : Double, start_acceleration~ : Double, end_velocity~ : Double, end_acceleration~ : Double, duration~ : Double) -> Polynomial raise @linear.Refused
+pub fn quintic(start~ : Double, end~ : Double, start_velocity~ : Double, start_acceleration~ : Double, end_velocity~ : Double, end_acceleration~ : Double, duration~ : Double) -> Polynomial raise @spec.Refused
 
-pub fn scurve(distance~ : Double, v_max~ : Double, a_max~ : Double, j_max~ : Double, start_velocity? : Double, start_acceleration? : Double, end_velocity? : Double, end_acceleration? : Double) -> Scurve raise @linear.Refused
+pub fn scurve(distance~ : Double, v_max~ : Double, a_max~ : Double, j_max~ : Double, start_velocity? : Double, start_acceleration? : Double, end_velocity? : Double, end_acceleration? : Double) -> Scurve raise @spec.Refused
 
-pub fn trapezoid(distance~ : Double, v_max~ : Double, a_max~ : Double, start_velocity? : Double, end_velocity? : Double) -> Trapezoid raise @linear.Refused
+pub fn toppra(Array[PathBound], sd_start? : Double, sd_end? : Double) -> ToppraProfile raise @spec.Refused
+
+pub fn trapezoid(distance~ : Double, v_max~ : Double, a_max~ : Double, start_velocity? : Double, end_velocity? : Double) -> Trapezoid raise @spec.Refused
 
 // Errors
 
@@ -31,9 +32,9 @@ pub(all) struct BSpline {
   duration : Double
 }
 pub fn BSpline::duration(Self) -> Double
-pub fn BSpline::sample(Self, Double) -> @contract.Sample
+pub fn BSpline::sample(Self, Double) -> @spec.Sample
 pub fn BSpline::to_repr(Self) -> @debug.Repr
-pub impl @contract.Trajectory for BSpline
+pub impl @spec.Trajectory for BSpline
 
 #derive(@debug.Debug)
 pub(all) struct CubicSpline {
@@ -42,9 +43,18 @@ pub(all) struct CubicSpline {
   curvatures : Array[Double]
 }
 pub fn CubicSpline::duration(Self) -> Double
-pub fn CubicSpline::sample(Self, Double) -> @contract.Sample
+pub fn CubicSpline::sample(Self, Double) -> @spec.Sample
 pub fn CubicSpline::to_repr(Self) -> @debug.Repr
-pub impl @contract.Trajectory for CubicSpline
+pub impl @spec.Trajectory for CubicSpline
+
+#derive(@debug.Debug)
+pub(all) struct PathBound {
+  sd_max : Double
+  a : Double
+  b : Double
+  low : Double
+  high : Double
+}
 
 #derive(@debug.Debug)
 pub(all) struct Polynomial {
@@ -52,9 +62,9 @@ pub(all) struct Polynomial {
   duration : Double
 }
 pub fn Polynomial::duration(Self) -> Double
-pub fn Polynomial::sample(Self, Double) -> @contract.Sample
+pub fn Polynomial::sample(Self, Double) -> @spec.Sample
 pub fn Polynomial::to_repr(Self) -> @debug.Repr
-pub impl @contract.Trajectory for Polynomial
+pub impl @spec.Trajectory for Polynomial
 
 pub(all) struct Scurve {
   distance : Double
@@ -65,20 +75,34 @@ pub(all) struct Scurve {
   starts : Array[(Double, Double, Double)]
 }
 pub fn Scurve::duration(Self) -> Double
-pub fn Scurve::sample(Self, Double) -> @contract.Sample
-pub impl @contract.Trajectory for Scurve
+pub fn Scurve::sample(Self, Double) -> @spec.Sample
+pub impl @spec.Trajectory for Scurve
 
 pub(all) struct Synced {
-  axes : Array[&@contract.Trajectory]
+  axes : Array[&@spec.Trajectory]
   duration : Double
 }
-pub fn Synced::axis_sample(Self, Int32, Double) -> @contract.Sample
+pub fn Synced::axis_sample(Self, Int32, Double) -> @spec.Sample
 pub fn Synced::duration(Self) -> Double
-pub fn Synced::new(axes~ : Array[&@contract.Trajectory]) -> Self raise @linear.Refused
-pub fn Synced::sample(Self, Double) -> @contract.Sample
-pub fn Synced::sample_all(Self, Double) -> Array[@contract.Sample]
+pub fn Synced::new(axes~ : Array[&@spec.Trajectory]) -> Self raise @spec.Refused
+pub fn Synced::sample(Self, Double) -> @spec.Sample
+pub fn Synced::sample_all(Self, Double) -> Array[@spec.Sample]
 pub fn Synced::to_repr(Self) -> @debug.Repr
-pub impl @contract.Trajectory for Synced
+pub impl @spec.Trajectory for Synced
+
+#derive(@debug.Debug)
+pub(all) struct ToppraPoint {
+  s : Double
+  t : Double
+  sd : Double
+  sdd : Double
+}
+
+#derive(@debug.Debug)
+pub(all) struct ToppraProfile {
+  duration : Double
+  points : Array[ToppraPoint]
+}
 
 #derive(@debug.Debug)
 pub(all) struct Trapezoid {
@@ -94,9 +118,9 @@ pub(all) struct Trapezoid {
   sign : Double
 }
 pub fn Trapezoid::duration(Self) -> Double
-pub fn Trapezoid::sample(Self, Double) -> @contract.Sample
+pub fn Trapezoid::sample(Self, Double) -> @spec.Sample
 pub fn Trapezoid::to_repr(Self) -> @debug.Repr
-pub impl @contract.Trajectory for Trapezoid
+pub impl @spec.Trajectory for Trapezoid
 
 // Type aliases
 

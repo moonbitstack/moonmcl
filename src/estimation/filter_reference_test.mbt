@@ -13,38 +13,38 @@ struct Cart {}
 const DRAG : Double = 0.1
 
 ///|
-impl @contract.Model for Cart with fn step(self, x, u, dt) {
+impl @spec.Model for Cart with fn step(self, x, u, dt) {
   ignore(self)
-  let position = x.get(0)
-  let velocity = x.get(1)
-  @linear.Vec::of([
+  let position = @spec.vget(x, 0)
+  let velocity = @spec.vget(x, 1)
+  @spec.vof([
     position + dt * velocity,
-    velocity + dt * (u.get(0) - DRAG * velocity * velocity.abs()),
+    velocity + dt * (@spec.vget(u, 0) - DRAG * velocity * velocity.abs()),
   ])
 }
 
 ///|
-impl @contract.Model for Cart with fn observe(self, x) {
+impl @spec.Model for Cart with fn observe(self, x) {
   ignore(self)
-  let velocity = x.get(1)
-  @linear.Vec::of([x.get(0) + 0.05 * velocity * velocity])
+  let velocity = @spec.vget(x, 1)
+  @spec.vof([@spec.vget(x, 0) + 0.05 * velocity * velocity])
 }
 
 ///|
-impl @contract.Model for Cart with fn step_jacobian(self, x, u, dt) {
+impl @spec.Model for Cart with fn step_jacobian(self, x, u, dt) {
   ignore(self)
   ignore(u)
-  @linear.Mat::of([[1.0, dt], [0.0, 1.0 - 2.0 * DRAG * dt * x.get(1).abs()]])
+  @spec.mof([[1.0, dt], [0.0, 1.0 - 2.0 * DRAG * dt * @spec.vget(x, 1).abs()]])
 }
 
 ///|
-impl @contract.Model for Cart with fn observe_jacobian(self, x) {
+impl @spec.Model for Cart with fn observe_jacobian(self, x) {
   ignore(self)
-  @linear.Mat::of([[1.0, 0.1 * x.get(1)]])
+  @spec.mof([[1.0, 0.1 * @spec.vget(x, 1)]])
 }
 
 ///|
-pub extend Cart with @contract.Model::{
+pub extend Cart with @spec.Model::{
   step,
   observe,
   step_jacobian,
@@ -54,19 +54,19 @@ pub extend Cart with @contract.Model::{
 // --- the replay ------------------------------------------------------------
 
 ///|
-fn mat_of(values : Array[Double], rows : Int32, cols : Int32) -> @linear.Mat {
-  let matrix = @linear.Mat::zeros(rows, cols)
+fn mat_of(values : Array[Double], rows : Int32, cols : Int32) -> @vec.NDArray {
+  let matrix = @spec.mzeros(rows, cols)
   for i in 0..<rows {
     for j in 0..<cols {
-      matrix.set(i, j, values[i * cols + j])
+      @spec.mset(matrix, i, j, values[i * cols + j])
     }
   }
   matrix
 }
 
 ///|
-fn vec_of(values : Array[Double]) -> @linear.Vec {
-  @linear.Vec::of(values)
+fn vec_of(values : Array[Double]) -> @vec.NDArray {
+  @spec.vof(values)
 }
 
 ///|
@@ -76,15 +76,16 @@ fn near(actual : Double, expected : Double, tolerance : Double) -> Bool {
 
 ///|
 fn same_vec(
-  actual : @linear.Vec,
+  actual : @vec.NDArray,
   expected : Array[Double],
   tolerance : Double,
 ) -> Bool {
-  if actual.len() != expected.length() {
+  let n = @spec.vlen(actual)
+  if n != expected.length() {
     return false
   }
-  for i in 0..<actual.len() {
-    if !near(actual.get(i), expected[i], tolerance) {
+  for i in 0..<n {
+    if !near(@spec.vget(actual, i), expected[i], tolerance) {
       return false
     }
   }
@@ -93,16 +94,18 @@ fn same_vec(
 
 ///|
 fn same_mat(
-  actual : @linear.Mat,
+  actual : @vec.NDArray,
   expected : Array[Double],
   tolerance : Double,
 ) -> Bool {
-  if actual.rows * actual.cols != expected.length() {
+  let rows = @spec.mrows(actual)
+  let cols = @spec.mcols(actual)
+  if rows * cols != expected.length() {
     return false
   }
-  for i in 0..<actual.rows {
-    for j in 0..<actual.cols {
-      if !near(actual.get(i, j), expected[i * actual.cols + j], tolerance) {
+  for i in 0..<rows {
+    for j in 0..<cols {
+      if !near(@spec.mget(actual, i, j), expected[i * cols + j], tolerance) {
         return false
       }
     }
@@ -116,23 +119,23 @@ test "the linear filter follows the reference estimate" {
   assert_eq(cases.length() >= 2, true)
   for case in cases {
     let n = case.prior.length()
-    let model = @contract.StateSpace::discrete(
-      a=@linear.Mat::of([[1.0, case.dt], [0.0, 1.0]]),
-      b=@linear.Mat::zeros(2, 1),
-      c=@linear.Mat::of([[1.0, 0.0]]),
-      d=@linear.Mat::zeros(1, 1),
+    let model = @spec.StateSpace::discrete(
+      a=@spec.mof([[1.0, case.dt], [0.0, 1.0]]),
+      b=@spec.mzeros(2, 1),
+      c=@spec.mof([[1.0, 0.0]]),
+      d=@spec.mzeros(1, 1),
       dt=case.dt,
     )
     let filter = @estimation.Kalman::new(
       model~,
       process=mat_of(case.process, n, n),
-      measurement=@linear.Mat::of([[case.measurement]]),
+      measurement=@spec.mof([[case.measurement]]),
       state=vec_of(case.prior),
       covariance=mat_of(case.covariance, n, n),
     )
     for k in 0..<case.measurements.length() {
-      filter.predict(@linear.Vec::zeros(1), case.dt)
-      filter.correct(@linear.Vec::of([case.measurements[k]]))
+      filter.predict(@spec.vzeros(1), case.dt)
+      filter.correct(@spec.vof([case.measurements[k]]))
       assert_eq(same_vec(filter.state, case.states[k], 1.0e-9), true)
       assert_eq(same_mat(filter.covariance, case.covariances[k], 1.0e-9), true)
     }
@@ -143,17 +146,17 @@ test "the linear filter follows the reference estimate" {
 test "the extended filter follows the reference estimate on a nonlinear plant" {
   for case in filterpy_extended_cases() {
     let n = case.prior.length()
-    let model : &@contract.Model = Cart::{ }
+    let model : &@spec.Model = Cart::{ }
     let filter = @estimation.ExtendedKalman::new(
       model~,
       process=mat_of(case.process, n, n),
-      measurement=@linear.Mat::of([[case.measurement]]),
+      measurement=@spec.mof([[case.measurement]]),
       state=vec_of(case.prior),
       covariance=mat_of(case.covariance, n, n),
     )
     for k in 0..<case.measurements.length() {
-      filter.predict(@linear.Vec::zeros(1), case.dt)
-      filter.correct(@linear.Vec::of([case.measurements[k]]))
+      filter.predict(@spec.vzeros(1), case.dt)
+      filter.correct(@spec.vof([case.measurements[k]]))
       assert_eq(same_vec(filter.state, case.states[k], 1.0e-9), true)
       assert_eq(same_mat(filter.covariance, case.covariances[k], 1.0e-9), true)
     }
@@ -168,17 +171,17 @@ test "the unscented filter follows the reference estimate on a nonlinear plant" 
   // cover that and tight enough that a wrong weight shows.
   for case in filterpy_unscented_cases() {
     let n = case.prior.length()
-    let model : &@contract.Model = Cart::{ }
+    let model : &@spec.Model = Cart::{ }
     let filter = @estimation.UnscentedKalman::new(
       model~,
       process=mat_of(case.process, n, n),
-      measurement=@linear.Mat::of([[case.measurement]]),
+      measurement=@spec.mof([[case.measurement]]),
       state=vec_of(case.prior),
       covariance=mat_of(case.covariance, n, n),
     )
     for k in 0..<case.measurements.length() {
-      filter.predict(@linear.Vec::zeros(1), case.dt)
-      filter.correct(@linear.Vec::of([case.measurements[k]]))
+      filter.predict(@spec.vzeros(1), case.dt)
+      filter.correct(@spec.vof([case.measurements[k]]))
       assert_eq(same_vec(filter.state, case.states[k], 1.0e-7), true)
       assert_eq(same_mat(filter.covariance, case.covariances[k], 1.0e-7), true)
     }

@@ -104,26 +104,26 @@ pub fn Pose3::to_mat4(self : Pose3) -> @math64.Mat4 {
 }
 
 ///|
-/// Convert this pose into a 4x4 row-major `@linear.Mat` homogeneous matrix.
-pub fn Pose3::to_se3_mat(self : Pose3) -> @linear.Mat {
+/// Convert this pose into a 4x4 row-major `@vec.NDArray` homogeneous matrix.
+pub fn Pose3::to_se3_mat(self : Pose3) -> @vec.NDArray {
   let r = self.orientation.to_mat3()
-  let out = @linear.Mat::zeros(4, 4)
+  let out = @spec.mzeros(4, 4)
   for row in 0..<3 {
     for col in 0..<3 {
-      out.set(row, col, r.get(row, col))
+      @spec.mset(out, row, col, r.get(row, col))
     }
   }
-  out.set(0, 3, self.position.x)
-  out.set(1, 3, self.position.y)
-  out.set(2, 3, self.position.z)
-  out.set(3, 3, 1.0)
+  @spec.mset(out, 0, 3, self.position.x)
+  @spec.mset(out, 1, 3, self.position.y)
+  @spec.mset(out, 2, 3, self.position.z)
+  @spec.mset(out, 3, 3, 1.0)
   out
 }
 
 ///|
-/// Pack as a 7-element `@linear.Vec` `[x, y, z, qx, qy, qz, qw]`.
-pub fn Pose3::to_vec(self : Pose3) -> @linear.Vec {
-  @linear.Vec::of([
+/// Pack as a 7-element `@vec.NDArray` `[x, y, z, qx, qy, qz, qw]`.
+pub fn Pose3::to_vec(self : Pose3) -> @vec.NDArray {
+  @spec.vof([
     self.position.x,
     self.position.y,
     self.position.z,
@@ -135,18 +135,27 @@ pub fn Pose3::to_vec(self : Pose3) -> @linear.Vec {
 }
 
 ///|
-/// Unpack a 7-element `@linear.Vec` `[x, y, z, qx, qy, qz, qw]` into a normalized `Pose3`.
-pub fn Pose3::from_vec(v : @linear.Vec) -> Pose3 raise @linear.Refused {
-  if v.len() != 7 {
-    raise @linear.Refused::Dimension(got=v.len(), want=7)
+/// Unpack a 7-element `@vec.NDArray` `[x, y, z, qx, qy, qz, qw]` into a normalized `Pose3`.
+pub fn Pose3::from_vec(v : @vec.NDArray) -> Pose3 raise @spec.Refused {
+  if @spec.vlen(v) != 7 {
+    raise @spec.Refused::Dimension(got=@spec.vlen(v), want=7)
   }
-  let q = @math64.Quat::new(v.get(3), v.get(4), v.get(5), v.get(6))
+  let q = @math64.Quat::new(
+    @spec.vget(v, 3),
+    @spec.vget(v, 4),
+    @spec.vget(v, 5),
+    @spec.vget(v, 6),
+  )
   let norm = q.length()
   if norm <= 1.0e-12 {
-    raise @linear.Refused::Empty
+    raise @spec.Refused::Empty
   }
   {
-    position: @math64.Vec3::new(v.get(0), v.get(1), v.get(2)),
+    position: @math64.Vec3::new(
+      @spec.vget(v, 0),
+      @spec.vget(v, 1),
+      @spec.vget(v, 2),
+    ),
     orientation: q.normalize(),
   }
 }

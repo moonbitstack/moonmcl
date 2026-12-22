@@ -8,9 +8,9 @@
 struct Wall {}
 
 ///|
-impl @contract.Space for Wall with fn sample(self, rng) {
+impl @spec.Space for Wall with fn sample(self, rng) {
   ignore(self)
-  @mctl.Vec::of([
+  @spec.vof([
     (@rand.random(rng) * 2.0 - 1.0) * 2.5,
     (@rand.random(rng) * 2.0 - 1.0) * 2.5,
     @rand.random(rng) * 6.283185307179586 - 3.141592653589793,
@@ -18,41 +18,40 @@ impl @contract.Space for Wall with fn sample(self, rng) {
 }
 
 ///|
-impl @contract.Space for Wall with fn distance(self, a, b) {
+impl @spec.Space for Wall with fn distance(self, a, b) {
   ignore(self)
-  a.sub(b).norm()
+  @spec.vdist(a, b)
 }
 
 ///|
-impl @contract.Space for Wall with fn interpolate(self, a, b, t) {
+impl @spec.Space for Wall with fn interpolate(self, a, b, t) {
   ignore(self)
-  a.add(b.sub(a).scale(t))
+  @spec.vlerp(a, b, t)
 }
 
 ///|
-impl @contract.Validity for Wall with fn valid(self, x) {
+impl @spec.Validity for Wall with fn valid(self, x) {
   ignore(self)
-  if x.get(0).abs() < 0.15 {
-    return x.get(1).abs() < 0.35
+  if @spec.vget(x, 0).abs() < 0.15 {
+    return @spec.vget(x, 1).abs() < 0.35
   }
   true
 }
 
 ///|
-impl @contract.Validity for Wall with fn motion(self, space, a, b) {
+impl @spec.Validity for Wall with fn motion(self, space, a, b) {
   ignore(self)
   // A path between two poses is at least as long as the straight line between
   // them, so an edge shorter than the nearer end's distance to the wall cannot
   // reach the wall at all. That settles most edges of a tree grown in this arena
   // before the space is asked for anything, which matters here: inside a car's
   // space every interpolation is a shortest-path solve.
-  let reach = ((a.get(0) - b.get(0)) * (a.get(0) - b.get(0)) +
-  (a.get(1) - b.get(1)) * (a.get(1) - b.get(1))).sqrt()
-  let nearer = if a.get(0).abs() < b.get(0).abs() {
-    a.get(0).abs()
-  } else {
-    b.get(0).abs()
-  }
+  let ax = @spec.vget(a, 0)
+  let ay = @spec.vget(a, 1)
+  let bx = @spec.vget(b, 0)
+  let by = @spec.vget(b, 1)
+  let reach = ((ax - bx) * (ax - bx) + (ay - by) * (ay - by)).sqrt()
+  let nearer = if ax.abs() < bx.abs() { ax.abs() } else { bx.abs() }
   if reach < nearer - 0.15 {
     return true
   }
@@ -77,10 +76,10 @@ impl @contract.Validity for Wall with fn motion(self, space, a, b) {
 }
 
 ///|
-pub extend Wall with @contract.Space::{sample, distance, interpolate}
+pub extend Wall with @spec.Space::{sample, distance, interpolate}
 
 ///|
-pub extend Wall with @contract.Validity::{valid, motion}
+pub extend Wall with @spec.Validity::{valid, motion}
 
 ///|
 /// Two axes with different distances under the same limits, synchronised so both
@@ -139,8 +138,8 @@ fn space_trace(
   mode : Int32,
   samples : Int32,
 ) -> String {
-  let start = @mctl.Vec::of([start_x, start_y, start_heading])
-  let goal = @mctl.Vec::of([goal_x, goal_y, goal_heading])
+  let start = @spec.vof([start_x, start_y, start_heading])
+  let goal = @spec.vof([goal_x, goal_y, goal_heading])
   let count = if samples < 2 { 2 } else { samples }
   if mode == 1 {
     let car = @mctl.Dubins::new(turning_radius=radius) catch {
@@ -150,7 +149,9 @@ fn space_trace(
     let rows : Array[String] = []
     for i in 0..<count {
       let pose = path.at(path.length * i.to_double() / (count - 1).to_double())
-      rows.push(record([pose.get(0), pose.get(1), pose.get(2)]))
+      rows.push(
+        record([@spec.vget(pose, 0), @spec.vget(pose, 1), @spec.vget(pose, 2)]),
+      )
     }
     return table(rows)
   }
@@ -162,14 +163,16 @@ fn space_trace(
     let rows : Array[String] = []
     for i in 0..<count {
       let pose = path.at(path.length * i.to_double() / (count - 1).to_double())
-      rows.push(record([pose.get(0), pose.get(1), pose.get(2)]))
+      rows.push(
+        record([@spec.vget(pose, 0), @spec.vget(pose, 1), @spec.vget(pose, 2)]),
+      )
     }
     return table(rows)
   }
-  let space : &@contract.Space = car
+  let space : &@spec.Space = car
   let wall = Wall::{ }
-  let validity : &@contract.Validity = wall
-  let planner : &@contract.Planner = @mctl.RrtStar::new(
+  let validity : &@spec.Validity = wall
+  let planner : &@spec.Planner = @mctl.RrtStar::new(
     space~,
     validity~,
     step=0.5,
@@ -201,11 +204,15 @@ fn space_trace(
         path[i],
         k.to_double() / steps.to_double(),
       )
-      rows.push(record([pose.get(0), pose.get(1), pose.get(2)]))
+      rows.push(
+        record([@spec.vget(pose, 0), @spec.vget(pose, 1), @spec.vget(pose, 2)]),
+      )
     }
   }
   let last = path[path.length() - 1]
-  rows.push(record([last.get(0), last.get(1), last.get(2)]))
+  rows.push(
+    record([@spec.vget(last, 0), @spec.vget(last, 1), @spec.vget(last, 2)]),
+  )
   table(rows)
 }
 
@@ -225,10 +232,10 @@ fn delta_trace(radius : Double, height : Double, samples : Int32) -> String {
   }
   let count = if samples < 4 { 4 } else { samples }
   let rows : Array[String] = []
-  let mut seed = @mctl.Vec::zeros(3)
+  let mut seed = @spec.vzeros(3)
   for i in 0..<count {
     let angle = 6.283185307179586 * i.to_double() / count.to_double()
-    let target = @mctl.Vec::of([
+    let target = @spec.vof([
       radius * @math.cos(angle),
       radius * @math.sin(angle),
       -height,
@@ -239,25 +246,25 @@ fn delta_trace(radius : Double, height : Double, samples : Int32) -> String {
     let elbows = cell.elbows(solved)
     rows.push(
       record([
-        target.get(0),
-        target.get(1),
-        target.get(2),
-        reached.get(0),
-        reached.get(1),
-        reached.get(2),
-        solved.get(0),
-        solved.get(1),
-        solved.get(2),
+        @spec.vget(target, 0),
+        @spec.vget(target, 1),
+        @spec.vget(target, 2),
+        @spec.vget(reached, 0),
+        @spec.vget(reached, 1),
+        @spec.vget(reached, 2),
+        @spec.vget(solved, 0),
+        @spec.vget(solved, 1),
+        @spec.vget(solved, 2),
         0.12,
-        elbows[0].get(0),
-        elbows[0].get(1),
-        elbows[0].get(2),
-        elbows[1].get(0),
-        elbows[1].get(1),
-        elbows[1].get(2),
-        elbows[2].get(0),
-        elbows[2].get(1),
-        elbows[2].get(2),
+        @spec.vget(elbows[0], 0),
+        @spec.vget(elbows[0], 1),
+        @spec.vget(elbows[0], 2),
+        @spec.vget(elbows[1], 0),
+        @spec.vget(elbows[1], 1),
+        @spec.vget(elbows[1], 2),
+        @spec.vget(elbows[2], 0),
+        @spec.vget(elbows[2], 1),
+        @spec.vget(elbows[2], 2),
       ]),
     )
   }

@@ -21,12 +21,12 @@ pub fn Delta::new(
   platform_radius~ : Double,
   upper_arm~ : Double,
   lower_arm~ : Double,
-) -> Delta raise @linear.Refused {
+) -> Delta raise @spec.Refused {
   if base_radius <= 0.0 || platform_radius <= 0.0 {
-    raise @linear.Refused::Gain(got=base_radius)
+    raise @spec.Refused::Gain(got=base_radius)
   }
   if upper_arm <= 0.0 || lower_arm <= 0.0 {
-    raise @linear.Refused::Gain(got=upper_arm)
+    raise @spec.Refused::Gain(got=upper_arm)
   }
   { base_radius, platform_radius, upper_arm, lower_arm, }
 }
@@ -52,17 +52,17 @@ fn Delta::elbow(
 ///
 /// A drawing of the cell needs the elbows as well as the platform, and the cell
 /// already computes them to solve its own forward map.
-pub fn Delta::elbows(self : Delta, q : @linear.Vec) -> Array[@linear.Vec] {
-  let points : Array[@linear.Vec] = []
+pub fn Delta::elbows(self : Delta, q : @vec.NDArray) -> Array[@vec.NDArray] {
+  let points : Array[@vec.NDArray] = []
   for i in 0..<3 {
-    let (x, y, z) = self.elbow(i, q.get(i))
-    points.push(@linear.Vec::of([x, y, z]))
+    let (x, y, z) = self.elbow(i, @spec.vget(q, i))
+    points.push(@spec.vof([x, y, z]))
   }
   points
 }
 
 ///|
-pub impl @contract.Kinematics for Delta with fn forward(self, q) {
+pub impl @spec.Kinematics for Delta with fn forward(self, q) {
   // Each arm holds the platform joint at its own radius, so the centre is the
   // point that is one lower-arm away from all three elbows; subtracting the
   // sphere equations leaves two planes, and the third is a quadratic in z.
@@ -73,7 +73,7 @@ pub impl @contract.Kinematics for Delta with fn forward(self, q) {
   let wz = Array::make(arms, 0.0)
   for i in 0..<arms {
     let phi = i.to_double() * 2.0943951023931953
-    let (ex, ey, ez) = self.elbow(i, q.get(i))
+    let (ex, ey, ez) = self.elbow(i, @spec.vget(q, i))
     wx[i] = ex - platform * @math.cos(phi)
     wy[i] = ey - platform * @math.sin(phi)
     wz[i] = ez
@@ -90,7 +90,7 @@ pub impl @contract.Kinematics for Delta with fn forward(self, q) {
   // x and y as affine functions of z.
   let determinant = a1x * a2y - a1y * a2x
   if determinant.abs() < 1.0e-12 {
-    return @linear.Vec::of([0.0, 0.0, 0.0])
+    return @spec.vof([0.0, 0.0, 0.0])
   }
   let alpha = (c1 * a2y - c2 * a1y) / determinant
   let beta = (a1y * a2z - a2y * a1z) / determinant
@@ -104,10 +104,10 @@ pub impl @contract.Kinematics for Delta with fn forward(self, q) {
     self.lower_arm * self.lower_arm
   let discriminant = bx * bx - 4.0 * ax * cx
   if discriminant < 0.0 {
-    return @linear.Vec::of([alpha, gamma, 0.0])
+    return @spec.vof([alpha, gamma, 0.0])
   }
   let z = (-bx - discriminant.sqrt()) / (2.0 * ax)
-  @linear.Vec::of([alpha + beta * z, gamma + delta * z, z])
+  @spec.vof([alpha + beta * z, gamma + delta * z, z])
 }
 
 ///|
@@ -119,56 +119,60 @@ pub impl @contract.Kinematics for Delta with fn forward(self, q) {
 /// radius, so a cell with three arms has no per-arm closed form. Iterating on the
 /// forward map instead is exact to the tolerance and costs a handful of Jacobian
 /// evaluations.
-pub impl @contract.Kinematics for Delta with fn inverse(self, x, seed?) {
-  if x.len() != 3 {
-    raise @linear.Refused::Dimension(got=x.len(), want=3)
+pub impl @spec.Kinematics for Delta with fn inverse(self, x, seed?) {
+  if @spec.vlen(x) != 3 {
+    raise @spec.Refused::Dimension(got=@spec.vlen(x), want=3)
   }
   let joint = match seed {
-    Some(value) => value.clone()
+    Some(value) => @spec.vclone(value)
     None => {
-      // Start from the per-arm two-link answer projected into the arm plane: it
-      // ignores the sideways offset, which the iteration then takes out.
-      let guess = @linear.Vec::zeros(3)
+      let guess = @spec.vzeros(3)
       for i in 0..<3 {
         let phi = i.to_double() * 2.0943951023931953
-        let radial = x.get(0) * @math.cos(phi) +
-          x.get(1) * @math.sin(phi) +
+        let radial = @spec.vget(x, 0) * @math.cos(phi) +
+          @spec.vget(x, 1) * @math.sin(phi) +
           self.platform_radius
-        guess.set(i, @math.atan2(x.get(2), radial - self.base_radius))
+        @spec.vset(
+          guess,
+          i,
+          @math.atan2(@spec.vget(x, 2), radial - self.base_radius),
+        )
       }
       guess
     }
   }
-  if joint.len() != 3 {
-    raise @linear.Refused::Dimension(got=joint.len(), want=3)
+  if @spec.vlen(joint) != 3 {
+    raise @spec.Refused::Dimension(got=@spec.vlen(joint), want=3)
   }
   let damping = 0.05
   for _ in 0..<200 {
     let reached = self.forward(joint)
-    let error = x.sub(reached)
-    if error.norm() <= 1.0e-10 {
+    let error = @spec.vsub(x, reached)
+    if @spec.vnorm(error) <= 1.0e-10 {
       return joint
     }
     let jacobian = self.jacobian(joint)
-    let system = jacobian
-      .mul(jacobian.transpose())
-      .add(@linear.Mat::identity(3).scale(damping * damping))
-    let step = jacobian.transpose().apply(@linear.solve_vec(system, error)) catch {
-        _ => raise @linear.Refused::Unreachable
-      }
+    let jt = @spec.mtrans(jacobian)
+    let system = @spec.madd(
+      @spec.mmul(jacobian, jt),
+      @spec.mscale(@spec.meye(3), damping * damping),
+    )
+    let step = @spec.mapply(jt, @spec.msolve_vec(system, error)) catch {
+      _ => raise @spec.Refused::Unreachable
+    }
     for i in 0..<3 {
-      joint.set(i, joint.get(i) + step.get(i))
+      @spec.vset(joint, i, @spec.vget(joint, i) + @spec.vget(step, i))
     }
   }
-  let residual = x.sub(self.forward(joint)).norm()
+  let residual = @spec.vnorm(@spec.vsub(x, self.forward(joint)))
   if residual > 1.0e-6 {
-    raise @linear.Refused::Unreachable
+    raise @spec.Refused::Unreachable
   }
   joint
 }
 
 ///|
-pub extend Delta with @contract.Kinematics::{forward, inverse, jacobian}
+pub extend Delta with @spec.Kinematics::{forward, inverse, jacobian}
 
 ///|
 /// A gantry: two motors drive one gantry axis from either end, so the pair sets
@@ -184,40 +188,40 @@ pub(all) struct Gantry {
 
 ///|
 /// A gantry with the given beam length.
-pub fn Gantry::new(track~ : Double) -> Gantry raise @linear.Refused {
+pub fn Gantry::new(track~ : Double) -> Gantry raise @spec.Refused {
   if track <= 0.0 {
-    raise @linear.Refused::Gain(got=track)
+    raise @spec.Refused::Gain(got=track)
   }
   { track, }
 }
 
 ///|
-pub impl @contract.Kinematics for Gantry with fn forward(self, q) {
-  let left = q.get(1)
-  let right = q.get(2)
-  @linear.Vec::of([
-    q.get(0),
+pub impl @spec.Kinematics for Gantry with fn forward(self, q) {
+  let left = @spec.vget(q, 1)
+  let right = @spec.vget(q, 2)
+  @spec.vof([
+    @spec.vget(q, 0),
     (left + right) / 2.0,
-    q.get(3),
+    @spec.vget(q, 3),
     (right - left) / self.track,
   ])
 }
 
 ///|
-pub impl @contract.Kinematics for Gantry with fn inverse(self, x, seed?) {
+pub impl @spec.Kinematics for Gantry with fn inverse(self, x, seed?) {
   ignore(seed)
-  let centre = x.get(1)
-  let tilt = x.get(3)
-  @linear.Vec::of([
-    x.get(0),
+  let centre = @spec.vget(x, 1)
+  let tilt = @spec.vget(x, 3)
+  @spec.vof([
+    @spec.vget(x, 0),
     centre - tilt * self.track / 2.0,
     centre + tilt * self.track / 2.0,
-    x.get(2),
+    @spec.vget(x, 2),
   ])
 }
 
 ///|
-pub extend Gantry with @contract.Kinematics::{forward, inverse, jacobian}
+pub extend Gantry with @spec.Kinematics::{forward, inverse, jacobian}
 
 ///|
 pub extend Delta with @debug.Debug::{to_repr}

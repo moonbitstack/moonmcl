@@ -33,38 +33,46 @@ pub let cbf_config : CbfConfig = { iterations: 64, tolerance: 1.0e-9, }
 /// and the whole point of a safety filter is to change the command as little as
 /// possible.
 pub fn cbf_filter(
-  nominal~ : @linear.Vec,
-  gradient~ : @linear.Vec,
+  nominal~ : @vec.NDArray,
+  gradient~ : @vec.NDArray,
   drift~ : Double,
   barrier~ : Double,
   alpha~ : Double,
-  lower~ : @linear.Vec,
-  upper~ : @linear.Vec,
+  lower~ : @vec.NDArray,
+  upper~ : @vec.NDArray,
   config~ : CbfConfig = cbf_config,
-) -> @linear.Vec {
-  let n = nominal.len()
-  let mut x = nominal.clone()
-  let mut correction_box = @linear.Vec::zeros(n)
-  let mut correction_half = @linear.Vec::zeros(n)
+) -> @vec.NDArray {
+  let n = @spec.vlen(nominal)
+  let mut x = @spec.vclone(nominal)
+  let mut correction_box = @spec.vzeros(n)
+  let mut correction_half = @spec.vzeros(n)
   let offset = drift + alpha * barrier
-  let norm_squared = gradient.dot(gradient)
+  let norm_squared = @spec.vdot(gradient, gradient)
   for _ in 0..<config.iterations {
-    let with_box = x.add(correction_box)
-    let boxed = @linear.Vec::zeros(n)
+    let with_box = @spec.vadd(x, correction_box)
+    let boxed = @spec.vzeros(n)
     for i in 0..<n {
-      boxed.set(i, clamp_scalar(with_box.get(i), lower.get(i), upper.get(i)))
+      @spec.vset(
+        boxed,
+        i,
+        clamp_scalar(
+          @spec.vget(with_box, i),
+          @spec.vget(lower, i),
+          @spec.vget(upper, i),
+        ),
+      )
     }
-    correction_box = with_box.sub(boxed)
-    let with_half = boxed.add(correction_half)
-    let mut safe = with_half.clone()
+    correction_box = @spec.vsub(with_box, boxed)
+    let with_half = @spec.vadd(boxed, correction_half)
+    let mut safe = @spec.vclone(with_half)
     if norm_squared > 0.0 {
-      let slack = gradient.dot(with_half) + offset
+      let slack = @spec.vdot(gradient, with_half) + offset
       if slack < 0.0 {
-        safe = with_half.axpy(-slack / norm_squared, gradient)
+        safe = @spec.vaxpy(with_half, -slack / norm_squared, gradient)
       }
     }
-    correction_half = with_half.sub(safe)
-    let shift = safe.sub(x).max_abs()
+    correction_half = @spec.vsub(with_half, safe)
+    let shift = @spec.vmax_abs(@spec.vsub(safe, x))
     x = safe
     if shift <= config.tolerance {
       break

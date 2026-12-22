@@ -9,9 +9,9 @@ test "forward kinematics matches the reference tip" {
   assert_eq(cases.length() >= 9, true)
   for case in cases {
     let arm = @kinematics.PlanarArm::new(lengths=case.links)
-    let tip = arm.forward(@linear.Vec::of(case.angles))
-    assert_eq((tip.get(0) - case.tip[0]).abs() <= 1.0e-12, true)
-    assert_eq((tip.get(1) - case.tip[1]).abs() <= 1.0e-12, true)
+    let tip = arm.forward(@spec.vof(case.angles))
+    assert_eq((@spec.vget(tip, 0) - case.tip[0]).abs() <= 1.0e-12, true)
+    assert_eq((@spec.vget(tip, 1) - case.tip[1]).abs() <= 1.0e-12, true)
   }
 }
 
@@ -22,14 +22,14 @@ test "the inverse solve lands the tip on the reference tip" {
   // to hold is that the solved angles put the tip where the reference puts it.
   for case in pythonrobotics_arm_cases() {
     let arm = @kinematics.PlanarArm::new(lengths=case.links)
-    let target = @linear.Vec::of(case.tip)
+    let target = @spec.vof(case.tip)
     // A folded start and a few hundred more iterations than the default: the
     // damped solve creeps along a chain this long, and the default budget is
     // tuned for the two-link case.
-    let seed = @linear.Vec::of(Array::make(case.links.length(), 0.3))
+    let seed = @spec.vof(Array::make(case.links.length(), 0.3))
     let solved = arm.solve(target~, seed~, iterations=2000, damping=0.02)
     let tip = arm.forward(solved)
-    assert_eq((tip.get(0) - case.tip[0]).abs() <= 1.0e-6, true)
-    assert_eq((tip.get(1) - case.tip[1]).abs() <= 1.0e-6, true)
+    assert_eq((@spec.vget(tip, 0) - case.tip[0]).abs() <= 1.0e-6, true)
+    assert_eq((@spec.vget(tip, 1) - case.tip[1]).abs() <= 1.0e-6, true)
   }
 }

@@ -54,25 +54,26 @@ default too, walking the space's own interpolation in `motion_samples` steps.
 ```moonbit
 import {
   "moonbitstack/moonmcl" @mctl,
+  "moonbitstack/moonmcl/spec",
 }
 
 let plant = @mctl.Dynamics::new(
   f=fn (x, u, dt) {
     ignore(u)
-    @mctl.Vec::of([x.get(0) + dt])
+    @spec.vof([@spec.vget(x, 0) + dt])
   },
-  h=fn (x) { @mctl.Vec::of([x.get(0)]) },
+  h=fn (x) { @spec.vof([@spec.vget(x, 0)]) },
 )
 let filter = @mctl.ExtendedKalman::new(
   model=plant,
-  process=@mctl.Mat::of([[0.01]]),
-  measurement=@mctl.Mat::of([[0.1]]),
-  state=@mctl.Vec::of([0.0]),
-  covariance=@mctl.Mat::of([[1.0]]),
+  process=@spec.mof([[0.01]]),
+  measurement=@spec.mof([[0.1]]),
+  state=@spec.vof([0.0]),
+  covariance=@spec.mof([[1.0]]),
 )
-filter.predict(@mctl.Vec::of([0.0]), 1.0)
-filter.correct(@mctl.Vec::of([2.0]))
-assert_eq(filter.state().len(), 1)
+filter.predict(@spec.vof([0.0]), 1.0)
+filter.correct(@spec.vof([2.0]))
+assert_eq(@spec.vlen(filter.state()), 1)
 ```
 
 ## Packages
@@ -81,34 +82,19 @@ Every package can be imported on its own (`"moonbitstack/moonmcl/control"`,
 `"moonbitstack/moonmcl/planning"`, …) or through the root facade under any
 alias. The examples use `mctl`.
 
-### `linear`
+### `spec`
 
-Dense vectors and matrices in double precision, and the factorisations the rest
-of the library leans on. A `Vec` is a column of `Double`; a `Mat` is row-major
-with `rows`, `cols` and `data`.
-
-| Item | What it does |
-|:--|:--|
-| `Vec::zeros`, `Vec::of`, `Vec::linspace`, `Vec::filled` | construction |
-| `Vec::add`, `sub`, `hadamard`, `scale`, `axpy`, `dot`, `norm`, `normalized` | arithmetic |
-| `Mat::zeros`, `Mat::identity`, `Mat::of`, `Mat::diagonal`, `Mat::from_fixed` | construction |
-| `Mat::mul`, `Mat::apply`, `Mat::apply_transposed`, `Mat::transpose`, `Mat::augment`, `Mat::stack`, `Mat::block` | products and assembly |
-| `solve`, `solve_vec`, `inv`, `det`, `lu`, `qr`, `cholesky`, `cholesky_solve`, `eigh`, `norm`, `expm` | factorisations, named as in `numpy.linalg` |
-
-`lu` keeps the factorisation so several right-hand sides share it; `eigh` is the
-symmetric eigendecomposition by Jacobi rotations with ascending eigenvalues;
-`expm` is scaling and squaring, which is what turns a continuous state matrix
-into a discrete one.
+The eight open traits (`Model`, `Controller`, `Estimator`, `Trajectory`,
+`Kinematics`, `Space`, `Validity`, `Planner`), `Sample` (position, velocity,
+acceleration, jerk), `Budget`, `StateSpace`, `Dynamics`, `Discretize`,
+`Integrator`, thin `@moonvec.NDArray` helpers (`vof`, `vget`, `vset`, `vlen`,
+`mof`, `mget`, `mset`, `meye`, `mzeros`, `mmul`, `mtrans`, `mapply`), and
+one-line delegations to `@moonvec/linalg` (`msolve`, `minv`, `mdet`, `mexpm`,
+`mqr`, `mcholesky`, `meigh`, `mschur`, `msolve_lyapunov`, `msvd`).
 
 Errors are one type, `Refused`, with a variant per kind of failure: `Dimension`,
 `Empty`, `Singular(at~)`, `NotPositiveDefinite(at~)`, `Gain(got~)`,
 `Range(got~, low~, high~)`, `Exceeded(limit~, got~)` and `Unreachable`.
-
-### `contract`
-
-The eight traits, plus `Sample` (position, velocity, acceleration, jerk),
-`Budget` (iterations, optional wall clock), `StateSpace`, `Dynamics`,
-`Discretize` and `Integrator`.
 
 `StateSpace` is a linear plant: `continuous(a~, b~, c~, d~)` or
 `discrete(a~, b~, c~, d~, dt~)`, and `discretize(dt~, discretize~ = Zoh)` turns
@@ -127,7 +113,8 @@ preset). Both implement `Model`.
 | `dare`, `Riccati`, `lqr`, `Lqr` | the discrete Riccati equation and the infinite-horizon gain |
 | `integral_lqr`, `IntegralLqr` | the gain with an integrator on the output error |
 | `ilqr`, `IlqrConfig` | iterative LQR over any `Model` |
-| `Mpc`, `MpcConfig`, `box_qp`, `QpConfig` | receding-horizon control with box limits on the input and on its rate, and the quadratic program underneath |
+| `Mpc`, `MpcConfig`, `box_qp`, `solve_mpc_qp`, `solve_linear_mpc_lp`, `QpConfig` | receding-horizon control delegating to `@moonopt/qp` (`solve_qp_prox`) and `@moonopt/simplex` |
+| `bode`, `nyquist`, `margin`, `controllability_gramian`, `observability_gramian`, `GainScheduled` | classical frequency-domain response, stability margins, Lyapunov Gramians (`@moonvec/linalg.solve_lyapunov`), and gain scheduling |
 | `Pursuit`, `Stanley` | pure pursuit and Stanley on a polyline |
 | `ComputedTorque`, `Impedance` | model-based effort |
 | `cbf_filter`, `CbfConfig` | the closest safe input to a nominal one |
@@ -135,19 +122,18 @@ preset). Both implement `Model`.
 ```moonbit
 import {
   "moonbitstack/moonmcl" @mctl,
+  "moonbitstack/moonmcl/spec",
 }
 
 // Saturation, rate limiting and a cascade all take any controller.
 let raw = @mctl.Pid::new(config=@mctl.pid_gains(kp=10.0))
 let limited = @mctl.Saturating::new(inner=raw, output={ low: -1.0, high: 1.0 })
-let command = limited.update(@mctl.Vec::of([1.0]), @mctl.Vec::of([0.0]), 0.1)
-assert_eq(command.get(0), 1.0)
+let command = limited.update(@spec.vof([1.0]), @spec.vof([0.0]), 0.1)
+assert_eq(@spec.vget(command, 0), 1.0)
 ```
 
-The quadratic program is solved by ADMM: the horizon of a predictive controller
-is re-solved every period with the same Hessian, so a method whose iteration is
-one triangular solve and one clamp keeps the period short and has no active set
-to warm start.
+Box-constrained QPs delegate directly to `moonopt/qp::solve_qp_prox`; receding-horizon
+L1 linear MPC delegates directly to `moonopt/simplex::solve_lp`.
 
 ### `estimation`
 
@@ -158,6 +144,7 @@ to warm start.
 | `ParticleFilter` | a cloud of hypotheses, weighted by the innovation and resampled when the effective size halves |
 | `Complementary`, `AlphaBetaGamma` | the two single-axis trackers |
 | `rts` | the Rauch-Tung-Striebel backward pass |
+| `Se2Factor`, `solve_se2_graph`, `Se3Factor`, `solve_se3_graph` | SE(2)/SE(3) Lie-group pose-graph SLAM via `@moonmath/lie` with exact adjoint Jacobians |
 
 ### `trajectory`
 
@@ -169,6 +156,7 @@ to warm start.
 | `cubic_spline` | natural cubic through time-stamped knots |
 | `b_spline` | clamped B-spline, evaluated by de Boor |
 | `Synced` | several axes on one clock |
+| `PathBound`, `ToppraPoint`, `ToppraProfile`, `toppra` | time-optimal path parameterisation via backward-forward reachability sweep |
 
 ```moonbit
 import {
@@ -186,7 +174,8 @@ assert_eq((ends[0].position - 1.0).abs() < 1.0e-9, true)
 
 | Item | What it does |
 |:--|:--|
-| `Rrt`, `RrtStar`, `RrtConnect`, `InformedRrtStar` | sampling planners over any `Space` and `Validity` |
+| `Rrt`, `RrtStar`, `RrtConnect`, `InformedRrtStar`, `BitStar` | sampling planners over any `Space` and `Validity` |
+| `chomp` | covariant gradient trajectory smoother over signed-distance obstacle fields (Thomas tridiagonal `A^-1` preconditioning) |
 | `Prm` | a roadmap built once and queried many times |
 | `Dubins`, `DubinsPath`, `DubinsWord` | the forward-only car: six words, as a `Space` |
 | `ReedsShepp`, `ReedsSheppPath`, `ReedsSheppSegment`, `ReedsSheppWord` | the reversing car: forty-eight words, as a `Space` |
@@ -203,15 +192,16 @@ can back out of a corner a forward-only one cannot.
 ```moonbit
 import {
   "moonbitstack/moonmcl" @mctl,
+  "moonbitstack/moonmcl/spec",
 }
 
 let car = @mctl.ReedsShepp::new(turning_radius=1.0)
-let start = @mctl.Vec::of([0.0, 0.0, 0.0])
-let goal = @mctl.Vec::of([-1.0, 0.4, 0.0])
+let start = @spec.vof([0.0, 0.0, 0.0])
+let goal = @spec.vof([-1.0, 0.4, 0.0])
 let path = car.path(start~, goal~)
 let end = path.at(path.length)
-assert_eq((end.get(0) - -1.0).abs() < 1.0e-9, true)
-assert_eq((end.get(1) - 0.4).abs() < 1.0e-9, true)
+assert_eq((@spec.vget(end, 0) - -1.0).abs() < 1.0e-9, true)
+assert_eq((@spec.vget(end, 1) - 0.4).abs() < 1.0e-9, true)
 assert_eq(path.length < @mctl.Dubins::new(turning_radius=1.0).path(start~, goal~).length, true)
 ```
 
@@ -226,6 +216,14 @@ assert_eq(path.length < @mctl.Dubins::new(turning_radius=1.0).path(start~, goal~
 | `PlanarArm` | an `n`-link chain with an analytic Jacobian and a damped-least-squares inverse |
 | `Scara`, `Delta`, `Gantry` | the three structures |
 | `Pose3` | SE(3) rigid-body transforms over `moonmath/f64` (`from_rpy`, `from_axis_angle`, `compose`, `inverse`, `interpolate`, `to_dual_quat`, `to_mat4`, `to_se3_mat`) |
+| `DhParam`, `SpatialJoint`, `SpatialArm` | N-DoF spatial serial manipulators via SE(3) PoE and Craig modified DH, space Jacobian, manipulability, and LM damped least-squares IK |
+
+### `dynamics`
+
+| Item | What it does |
+|:--|:--|
+| `SpatialVec`, `SpatialMat`, `cross_m`, `cross_f`, `spatial_inertia` | 6D Plucker motion/force algebra in `[w; v]` ordering |
+| `BodyLink`, `FeatherstoneModel` | `O(N)` recursive Newton-Euler (`rnea`), composite rigid-body inertia (`crba`), articulated-body forward dynamics (`aba`), and total mechanical `energy` |
 
 ```moonbit
 import {

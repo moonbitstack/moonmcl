@@ -43,8 +43,8 @@ on a controller you wrote yourself:
 ```moonbit
 let raw = @mctl.Pid::new(config=@mctl.pid_gains(kp=10.0))
 let limited = @mctl.Saturating::new(inner=raw, output={ low: -1.0, high: 1.0 })
-let command = limited.update(@mctl.Vec::of([1.0]), @mctl.Vec::of([0.0]), 0.1)
-assert_eq(command.get(0), 1.0)
+let command = limited.update(@mctl.vof([1.0]), @mctl.vof([0.0]), 0.1)
+assert_eq(@mctl.vget(command, 0), 1.0)
 ```
 
 ## Filter your own plant
@@ -57,20 +57,20 @@ differences, and a plant that knows them can override the default methods.
 let plant = @mctl.Dynamics::new(
   f=fn (x, u, dt) {
     ignore(u)
-    @mctl.Vec::of([x.get(0) + dt])
+    @mctl.vof([@mctl.vget(x, 0) + dt])
   },
-  h=fn (x) { @mctl.Vec::of([x.get(0)]) },
+  h=fn (x) { @mctl.vof([@mctl.vget(x, 0)]) },
 )
 let filter = @mctl.ExtendedKalman::new(
   model=plant,
-  process=@mctl.Mat::of([[0.01]]),
-  measurement=@mctl.Mat::of([[0.1]]),
-  state=@mctl.Vec::of([0.0]),
-  covariance=@mctl.Mat::of([[1.0]]),
+  process=@mctl.mof([[0.01]]),
+  measurement=@mctl.mof([[0.1]]),
+  state=@mctl.vof([0.0]),
+  covariance=@mctl.mof([[1.0]]),
 )
-filter.predict(@mctl.Vec::of([0.0]), 1.0)
-filter.correct(@mctl.Vec::of([1.0]))
-assert_eq(filter.state().len(), 1)
+filter.predict(@mctl.vof([0.0]), 1.0)
+filter.correct(@mctl.vof([1.0]))
+assert_eq(@mctl.vlen(filter.state()), 1)
 ```
 
 ## Plan in your own space
@@ -80,12 +80,12 @@ a validity oracle says what is free. Every sampling planner is written against
 those two.
 
 ```moonbit
-let space : &@mctl.Space = @mctl.GridSpace::new(@mctl.Grid::new(10, 10))
-let validity : &@mctl.Validity = @mctl.GridSpace::new(@mctl.Grid::new(10, 10))
-let planner : &@mctl.Planner = @mctl.Rrt::new(space=space, validity=validity, step=1.0)
+let space : &@spec.Space = @mctl.GridSpace::new(@grid.Grid::new(10, 10))
+let validity : &@spec.Validity = @mctl.GridSpace::new(@grid.Grid::new(10, 10))
+let planner : &@spec.Planner = @mctl.Rrt::new(space=space, validity=validity, step=1.0)
 let path = planner.plan(
-  @mctl.Vec::of([0.0, 0.0]),
-  @mctl.Vec::of([9.0, 9.0]),
+  @mctl.vof([0.0, 0.0]),
+  @mctl.vof([9.0, 9.0]),
   { iterations: 800, seconds: None },
 )
 assert_eq(path.length() >= 2, true)
@@ -100,13 +100,13 @@ the transitions between them, returns them refined, and starts from the last
 entry, which comes back untouched.
 
 ```moonbit
-let states = [@mctl.Vec::of([0.0, 1.0]), @mctl.Vec::of([0.1, 1.02])]
-let covariances = [@mctl.Mat::identity(2), @mctl.Mat::identity(2)]
+let states = [@mctl.vof([0.0, 1.0]), @mctl.vof([0.1, 1.02])]
+let covariances = [@mctl.meye(2), @mctl.meye(2)]
 let (smoothed, _) = @mctl.rts(
   states~,
   covariances~,
-  transitions=[@mctl.Mat::of([[1.0, 0.1], [0.0, 1.0]])],
-  process=@mctl.Mat::of([[0.01, 0.0], [0.0, 0.01]]),
+  transitions=[@mctl.mof([[1.0, 0.1], [0.0, 1.0]])],
+  process=@mctl.mof([[0.01, 0.0], [0.0, 0.01]]),
 )
 assert_eq(smoothed.length(), 2)
 ```
@@ -121,14 +121,14 @@ that is already discrete keeps its period and refuses another.
 
 ```moonbit
 let plant = @mctl.StateSpace::continuous(
-  a=@mctl.Mat::of([[0.0, 1.0], [0.0, 0.0]]),
-  b=@mctl.Mat::of([[0.0], [1.0]]),
-  c=@mctl.Mat::of([[1.0, 0.0]]),
-  d=@mctl.Mat::zeros(1, 1),
+  a=@mctl.mof([[0.0, 1.0], [0.0, 0.0]]),
+  b=@mctl.mof([[0.0], [1.0]]),
+  c=@mctl.mof([[1.0, 0.0]]),
+  d=@mctl.mzeros(1, 1),
 )
 let held = plant.discretize(dt=0.1)
 assert_eq(held.is_discrete(), true)
-assert_eq(held.a.get(0, 1) > 0.09, true)
+assert_eq(@mctl.mget(held.a, 0, 1) > 0.09, true)
 ```
 
 ## Drive a car, or plan in its space
@@ -140,26 +140,31 @@ edge of the tree is drivable.
 
 ```moonbit
 let car = @mctl.ReedsShepp::new(turning_radius=1.0)
-let start = @mctl.Vec::of([0.0, 0.0, 0.0])
-let goal = @mctl.Vec::of([-2.0, 0.8, 0.5])
+let start = @mctl.vof([0.0, 0.0, 0.0])
+let goal = @mctl.vof([-2.0, 0.8, 0.5])
 let path = car.path(start~, goal~)
-assert_eq(path.at(path.length).get(0).abs() < 2.000001, true)
+assert_eq(@mctl.vget(path.at(path.length), 0).abs() < 2.000001, true)
 assert_eq(path.cusps() >= 0, true)
 ```
 
 ```moonbit
-let space : &@mctl.Space = @mctl.ReedsShepp::new(turning_radius=0.6)
-let validity : &@mctl.Validity = @mctl.GridSpace::new(@mctl.Grid::new(10, 10))
-let planner : &@mctl.Planner = @mctl.RrtStar::new(space=space, validity=validity, step=0.5)
+let space : &@spec.Space = @mctl.ReedsShepp::new(turning_radius=0.6)
+let validity : &@spec.Validity = @mctl.GridSpace::new(@grid.Grid::new(10, 10))
+let planner : &@spec.Planner = @mctl.RrtStar::new(space=space, validity=validity, step=0.5)
 let path = planner.plan(
-  @mctl.Vec::of([-2.0, 0.0, 0.0]),
-  @mctl.Vec::of([2.0, 0.0, 0.0]),
+  @mctl.vof([-2.0, 0.0, 0.0]),
+  @mctl.vof([2.0, 0.0, 0.0]),
   { iterations: 1500, seconds: None },
 )
 assert_eq(path.length() >= 2, true)
 ```
 
 ## Rules that bite
+
+- All vectors and matrices use `@moonvec.NDArray`; decompositions delegate to
+  `@moonvec/linalg`; rigid-body poses use `@moonmath/lie`; MPC QPs delegate to
+  `@moonopt/qp`. Use `@mctl.{vof,vget,vset,mof,mget,mset,meye,mzeros}` or
+  import `moonbitstack/moonmcl/spec`.
 
 - Units are SI and angles are radians; a plane pose is `(x, y, theta)` with
   `theta` counter-clockwise. Use `Pose3` (over `moonmath/f64`) for 3D SE(3)

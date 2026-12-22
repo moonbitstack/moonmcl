@@ -4,7 +4,7 @@
 // written outside this library works with them unchanged.
 
 ///|
-fn refused(f : () -> Unit raise @linear.Refused) -> @linear.Refused? {
+fn refused(f : () -> Unit raise @spec.Refused) -> @spec.Refused? {
   try {
     f()
     None
@@ -29,23 +29,23 @@ pub struct Pendulum {
 }
 
 ///|
-pub impl @contract.Model for Pendulum with fn step(self, x, u, dt) {
-  let theta = x.get(0)
-  let omega = x.get(1)
+pub impl @spec.Model for Pendulum with fn step(self, x, u, dt) {
+  let theta = @spec.vget(x, 0)
+  let omega = @spec.vget(x, 1)
   let acceleration = -9.81 / self.length * @math.sin(theta) -
     self.damping * omega +
-    u.get(0)
-  @linear.Vec::of([theta + omega * dt, omega + acceleration * dt])
+    @spec.vget(u, 0)
+  @spec.vof([theta + omega * dt, omega + acceleration * dt])
 }
 
 ///|
-pub impl @contract.Model for Pendulum with fn observe(self, x) {
+pub impl @spec.Model for Pendulum with fn observe(self, x) {
   ignore(self)
-  @linear.Vec::of([x.get(0)])
+  @spec.vof([@spec.vget(x, 0)])
 }
 
 ///|
-pub extend Pendulum with @contract.Model::{
+pub extend Pendulum with @spec.Model::{
   step,
   observe,
   step_jacobian,
@@ -56,12 +56,12 @@ pub extend Pendulum with @contract.Model::{
 
 ///|
 /// A constant-velocity model sampled at `dt` with a position measurement.
-fn constant_velocity(dt : Double) -> @contract.StateSpace {
+fn constant_velocity(dt : Double) -> @spec.StateSpace {
   {
-    a: @linear.Mat::of([[1.0, dt], [0.0, 1.0]]),
-    b: @linear.Mat::of([[0.5 * dt * dt], [dt]]),
-    c: @linear.Mat::of([[1.0, 0.0]]),
-    d: @linear.Mat::zeros(1, 1),
+    a: @spec.mof([[1.0, dt], [0.0, 1.0]]),
+    b: @spec.mof([[0.5 * dt * dt], [dt]]),
+    c: @spec.mof([[1.0, 0.0]]),
+    d: @spec.mzeros(1, 1),
     dt: Some(dt),
   }
 }
@@ -70,62 +70,69 @@ fn constant_velocity(dt : Double) -> @contract.StateSpace {
 test "kalman tracks a constant velocity" {
   let filter = @estimation.Kalman::new(
     model=constant_velocity(0.1),
-    process=@linear.Mat::diagonal(@linear.Vec::of([1.0e-4, 1.0e-4])),
-    measurement=@linear.Mat::of([[1.0e-2]]),
-    state=@linear.Vec::of([0.0, 0.0]),
-    covariance=@linear.Mat::identity(2),
+    process=@spec.mdiag(@spec.vof([1.0e-4, 1.0e-4])),
+    measurement=@spec.mof([[1.0e-2]]),
+    state=@spec.vof([0.0, 0.0]),
+    covariance=@spec.meye(2),
   )
   // A body moving at 2 m/s from the origin, measured every period.
-  let mut truth = @linear.Vec::of([0.0, 2.0])
+  let mut truth = @spec.vof([0.0, 2.0])
   let model = constant_velocity(0.1)
   for _ in 0..<50 {
-    truth = model.step(truth, @linear.Vec::of([0.0]), 0.1)
-    filter.predict(@linear.Vec::of([0.0]), 0.1)
-    filter.correct(@linear.Vec::of([truth.get(0)]))
+    truth = model.step(truth, @spec.vof([0.0]), 0.1)
+    filter.predict(@spec.vof([0.0]), 0.1)
+    filter.correct(@spec.vof([@spec.vget(truth, 0)]))
   }
-  assert_eq(close(filter.state().get(0), truth.get(0), tolerance=1.0e-2), true)
-  assert_eq(close(filter.state().get(1), 2.0, tolerance=1.0e-2), true)
+  assert_eq(
+    close(@spec.vget(filter.state(), 0), @spec.vget(truth, 0), tolerance=1.0e-2),
+    true,
+  )
+  assert_eq(close(@spec.vget(filter.state(), 1), 2.0, tolerance=1.0e-2), true)
 }
 
 ///|
 test "kalman keeps its covariance symmetric and shrinking" {
   let filter = @estimation.Kalman::new(
     model=constant_velocity(0.1),
-    process=@linear.Mat::diagonal(@linear.Vec::of([1.0e-4, 1.0e-4])),
-    measurement=@linear.Mat::of([[1.0e-2]]),
-    state=@linear.Vec::of([0.0, 0.0]),
-    covariance=@linear.Mat::identity(2),
+    process=@spec.mdiag(@spec.vof([1.0e-4, 1.0e-4])),
+    measurement=@spec.mof([[1.0e-2]]),
+    state=@spec.vof([0.0, 0.0]),
+    covariance=@spec.meye(2),
   )
   for k in 0..<20 {
-    filter.predict(@linear.Vec::of([0.0]), 0.1)
-    filter.correct(@linear.Vec::of([k.to_double() * 0.2]))
+    filter.predict(@spec.vof([0.0]), 0.1)
+    filter.correct(@spec.vof([k.to_double() * 0.2]))
   }
   let covariance = filter.covariance()
-  assert_eq((covariance.get(0, 1) - covariance.get(1, 0)).abs() < 1.0e-15, true)
-  assert_eq(covariance.get(0, 0) < 1.0, true)
+  assert_eq(
+    (@spec.mget(covariance, 0, 1) - @spec.mget(covariance, 1, 0)).abs() <
+    1.0e-15,
+    true,
+  )
+  assert_eq(@spec.mget(covariance, 0, 0) < 1.0, true)
 }
 
 ///|
 test "kalman refuses a continuous plant" {
-  let continuous = @contract.StateSpace::continuous(
-    a=@linear.Mat::of([[0.0, 1.0], [0.0, 0.0]]),
-    b=@linear.Mat::of([[0.0], [1.0]]),
-    c=@linear.Mat::of([[1.0, 0.0]]),
-    d=@linear.Mat::zeros(1, 1),
+  let continuous = @spec.StateSpace::continuous(
+    a=@spec.mof([[0.0, 1.0], [0.0, 0.0]]),
+    b=@spec.mof([[0.0], [1.0]]),
+    c=@spec.mof([[1.0, 0.0]]),
+    d=@spec.mzeros(1, 1),
   )
   match
-    refused(fn() raise @linear.Refused {
+    refused(fn() raise @spec.Refused {
       ignore(
         @estimation.Kalman::new(
           model=continuous,
-          process=@linear.Mat::identity(2),
-          measurement=@linear.Mat::of([[1.0]]),
-          state=@linear.Vec::of([0.0, 0.0]),
-          covariance=@linear.Mat::identity(2),
+          process=@spec.meye(2),
+          measurement=@spec.mof([[1.0]]),
+          state=@spec.vof([0.0, 0.0]),
+          covariance=@spec.meye(2),
         ),
       )
     }) {
-    Some(@linear.Refused::Unreachable) => ()
+    Some(@spec.Refused::Unreachable) => ()
     _ => abort("expected Unreachable")
   }
 }
@@ -134,89 +141,98 @@ test "kalman refuses a continuous plant" {
 
 ///|
 /// The filters all see the same pendulum and the same measurement of its angle.
-fn pendulum_start() -> @linear.Vec {
-  @linear.Vec::of([0.5, 0.0])
+fn pendulum_start() -> @vec.NDArray {
+  @spec.vof([0.5, 0.0])
 }
 
 ///|
 test "extended kalman follows a pendulum" {
-  let model : &@contract.Model = Pendulum::{ length: 1.0, damping: 0.1, }
+  let model : &@spec.Model = Pendulum::{ length: 1.0, damping: 0.1, }
   let filter = @estimation.ExtendedKalman::new(
     model~,
-    process=@linear.Mat::diagonal(@linear.Vec::of([1.0e-6, 1.0e-6])),
-    measurement=@linear.Mat::of([[1.0e-4]]),
-    state=@linear.Vec::of([0.0, 0.0]),
-    covariance=@linear.Mat::identity(2),
+    process=@spec.mdiag(@spec.vof([1.0e-6, 1.0e-6])),
+    measurement=@spec.mof([[1.0e-4]]),
+    state=@spec.vof([0.0, 0.0]),
+    covariance=@spec.meye(2),
   )
   let mut truth = pendulum_start()
   for _ in 0..<40 {
-    truth = model.step(truth, @linear.Vec::of([0.0]), 0.01)
-    filter.predict(@linear.Vec::of([0.0]), 0.01)
-    filter.correct(@linear.Vec::of([truth.get(0)]))
+    truth = model.step(truth, @spec.vof([0.0]), 0.01)
+    filter.predict(@spec.vof([0.0]), 0.01)
+    filter.correct(@spec.vof([@spec.vget(truth, 0)]))
   }
-  assert_eq(close(filter.state().get(0), truth.get(0), tolerance=1.0e-2), true)
+  assert_eq(
+    close(@spec.vget(filter.state(), 0), @spec.vget(truth, 0), tolerance=1.0e-2),
+    true,
+  )
 }
 
 ///|
 test "unscented kalman follows a pendulum" {
-  let model : &@contract.Model = Pendulum::{ length: 1.0, damping: 0.1, }
+  let model : &@spec.Model = Pendulum::{ length: 1.0, damping: 0.1, }
   let filter = @estimation.UnscentedKalman::new(
     model~,
-    process=@linear.Mat::diagonal(@linear.Vec::of([1.0e-6, 1.0e-6])),
-    measurement=@linear.Mat::of([[1.0e-4]]),
-    state=@linear.Vec::of([0.0, 0.0]),
-    covariance=@linear.Mat::identity(2),
+    process=@spec.mdiag(@spec.vof([1.0e-6, 1.0e-6])),
+    measurement=@spec.mof([[1.0e-4]]),
+    state=@spec.vof([0.0, 0.0]),
+    covariance=@spec.meye(2),
   )
   let mut truth = pendulum_start()
   for _ in 0..<40 {
-    truth = model.step(truth, @linear.Vec::of([0.0]), 0.01)
-    filter.predict(@linear.Vec::of([0.0]), 0.01)
-    filter.correct(@linear.Vec::of([truth.get(0)]))
+    truth = model.step(truth, @spec.vof([0.0]), 0.01)
+    filter.predict(@spec.vof([0.0]), 0.01)
+    filter.correct(@spec.vof([@spec.vget(truth, 0)]))
   }
-  assert_eq(close(filter.state().get(0), truth.get(0), tolerance=1.0e-2), true)
+  assert_eq(
+    close(@spec.vget(filter.state(), 0), @spec.vget(truth, 0), tolerance=1.0e-2),
+    true,
+  )
 }
 
 ///|
 test "particle filter follows a pendulum with a seeded generator" {
-  let model : &@contract.Model = Pendulum::{ length: 1.0, damping: 0.1, }
+  let model : &@spec.Model = Pendulum::{ length: 1.0, damping: 0.1, }
   let rng = @rand.seeded(b"\x01\x02\x03\x04\x05\x06\x07\x08")
   let filter = @estimation.ParticleFilter::new(
     model~,
-    process=@linear.Mat::diagonal(@linear.Vec::of([1.0e-6, 1.0e-6])),
-    measurement=@linear.Mat::of([[1.0e-4]]),
-    state=@linear.Vec::of([0.0, 0.0]),
-    covariance=@linear.Mat::diagonal(@linear.Vec::of([0.25, 0.25])),
+    process=@spec.mdiag(@spec.vof([1.0e-6, 1.0e-6])),
+    measurement=@spec.mof([[1.0e-4]]),
+    state=@spec.vof([0.0, 0.0]),
+    covariance=@spec.mdiag(@spec.vof([0.25, 0.25])),
     rng~,
     samples=500,
   )
   let mut truth = pendulum_start()
   for _ in 0..<40 {
-    truth = model.step(truth, @linear.Vec::of([0.0]), 0.01)
-    filter.predict(@linear.Vec::of([0.0]), 0.01)
-    filter.correct(@linear.Vec::of([truth.get(0)]))
+    truth = model.step(truth, @spec.vof([0.0]), 0.01)
+    filter.predict(@spec.vof([0.0]), 0.01)
+    filter.correct(@spec.vof([@spec.vget(truth, 0)]))
   }
-  assert_eq(close(filter.state().get(0), truth.get(0), tolerance=5.0e-2), true)
+  assert_eq(
+    close(@spec.vget(filter.state(), 0), @spec.vget(truth, 0), tolerance=5.0e-2),
+    true,
+  )
 }
 
 ///|
 test "particle filter refuses a cloud that is too small" {
-  let model : &@contract.Model = Pendulum::{ length: 1.0, damping: 0.1, }
+  let model : &@spec.Model = Pendulum::{ length: 1.0, damping: 0.1, }
   let rng = @rand.seeded(b"\x01\x02\x03\x04\x05\x06\x07\x08")
   match
-    refused(fn() raise @linear.Refused {
+    refused(fn() raise @spec.Refused {
       ignore(
         @estimation.ParticleFilter::new(
           model~,
-          process=@linear.Mat::identity(2),
-          measurement=@linear.Mat::of([[1.0]]),
-          state=@linear.Vec::of([0.0, 0.0]),
-          covariance=@linear.Mat::identity(2),
+          process=@spec.meye(2),
+          measurement=@spec.mof([[1.0]]),
+          state=@spec.vof([0.0, 0.0]),
+          covariance=@spec.meye(2),
           rng~,
           samples=1,
         ),
       )
     }) {
-    Some(@linear.Refused::Range(_)) => ()
+    Some(@spec.Refused::Range(_)) => ()
     _ => abort("expected Range")
   }
 }
@@ -254,7 +270,7 @@ test "alpha beta gamma recovers a constant acceleration" {
   let mut truth = 0.0
   let mut velocity = 0.0
   let acceleration = 2.0
-  let mut sample = @contract.Sample::still(0.0)
+  let mut sample = @spec.Sample::still(0.0)
   for _ in 0..<500 {
     velocity = velocity + acceleration * dt
     truth = truth + velocity * dt
@@ -272,18 +288,18 @@ test "rts smoothing does not grow the covariance" {
   let dt = 0.1
   let filter = @estimation.Kalman::new(
     model=constant_velocity(dt),
-    process=@linear.Mat::diagonal(@linear.Vec::of([1.0e-2, 1.0e-2])),
-    measurement=@linear.Mat::of([[1.0e-1]]),
-    state=@linear.Vec::of([0.0, 0.0]),
-    covariance=@linear.Mat::identity(2),
+    process=@spec.mdiag(@spec.vof([1.0e-2, 1.0e-2])),
+    measurement=@spec.mof([[1.0e-1]]),
+    state=@spec.vof([0.0, 0.0]),
+    covariance=@spec.meye(2),
   )
-  let states = Array::make(10, @linear.Vec::zeros(2))
-  let covariances = Array::make(10, @linear.Mat::identity(2))
+  let states = Array::make(10, @spec.vzeros(2))
+  let covariances = Array::make(10, @spec.meye(2))
   for k in 0..<10 {
-    filter.predict(@linear.Vec::of([0.0]), dt)
+    filter.predict(@spec.vof([0.0]), dt)
     // A noisy measurement of a body moving at 1 m/s.
     let noise = if k % 2 == 0 { 0.05 } else { -0.05 }
-    filter.correct(@linear.Vec::of([1.0 * dt * k.to_double() + noise]))
+    filter.correct(@spec.vof([1.0 * dt * k.to_double() + noise]))
     states[k] = filter.state()
     covariances[k] = filter.covariance()
   }
@@ -291,12 +307,13 @@ test "rts smoothing does not grow the covariance" {
     states~,
     covariances~,
     transitions=Array::make(9, constant_velocity(dt).a),
-    process=@linear.Mat::diagonal(@linear.Vec::of([1.0e-2, 1.0e-2])),
+    process=@spec.mdiag(@spec.vof([1.0e-2, 1.0e-2])),
   )
   assert_eq(smoothed_states.length(), 10)
   for k in 0..<10 {
     assert_eq(
-      smoothed_covariances[k].get(0, 0) <= covariances[k].get(0, 0) + 1.0e-12,
+      @spec.mget(smoothed_covariances[k], 0, 0) <=
+      @spec.mget(covariances[k], 0, 0) + 1.0e-12,
       true,
     )
   }
@@ -307,18 +324,18 @@ test "unscented transform reproduces the variance of a square" {
   // A unit normal through y = x^2 has a mean of one and a variance of two; the
   // sigma point weights are what reproduce both, so this is the test that holds
   // the weights in place.
-  let squarer : &@contract.Model = Squarer::{ }
+  let squarer : &@spec.Model = Squarer::{ }
   let filter = @estimation.UnscentedKalman::new(
     model=squarer,
-    process=@linear.Mat::of([[0.0]]),
-    measurement=@linear.Mat::of([[1.0]]),
-    state=@linear.Vec::of([0.0]),
-    covariance=@linear.Mat::of([[1.0]]),
+    process=@spec.mof([[0.0]]),
+    measurement=@spec.mof([[1.0]]),
+    state=@spec.vof([0.0]),
+    covariance=@spec.mof([[1.0]]),
     config=@estimation.UnscentedConfig::{ alpha: 0.5, beta: 2.0, kappa: 0.0, },
   )
-  filter.predict(@linear.Vec::of([0.0]), 1.0)
-  assert_eq(close(filter.state().get(0), 1.0, tolerance=1.0e-9), true)
-  let variance = filter.covariance().get(0, 0)
+  filter.predict(@spec.vof([0.0]), 1.0)
+  assert_eq(close(@spec.vget(filter.state(), 0), 1.0, tolerance=1.0e-9), true)
+  let variance = @spec.mget(filter.covariance(), 0, 0)
   if !close(variance, 2.0, tolerance=1.0e-9) {
     fail("variance " + variance.to_string())
   }
@@ -330,21 +347,22 @@ test "unscented transform reproduces the variance of a square" {
 pub struct Squarer {}
 
 ///|
-pub impl @contract.Model for Squarer with fn step(self, x, u, dt) {
+pub impl @spec.Model for Squarer with fn step(self, x, u, dt) {
   ignore(self)
   ignore(u)
   ignore(dt)
-  @linear.Vec::of([x.get(0) * x.get(0)])
+  let x0 = @spec.vget(x, 0)
+  @spec.vof([x0 * x0])
 }
 
 ///|
-pub impl @contract.Model for Squarer with fn observe(self, x) {
+pub impl @spec.Model for Squarer with fn observe(self, x) {
   ignore(self)
-  @linear.Vec::of([x.get(0)])
+  @spec.vof([@spec.vget(x, 0)])
 }
 
 ///|
-pub extend Squarer with @contract.Model::{
+pub extend Squarer with @spec.Model::{
   step,
   observe,
   step_jacobian,

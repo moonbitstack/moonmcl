@@ -67,7 +67,7 @@ fn profile_for(case : Sweep) -> @trajectory.Scurve? {
       end_acceleration=case.end_acceleration,
     ),
   ) catch {
-    @linear.Refused::Unreachable => None
+    @spec.Refused::Unreachable => None
     _ => abort("a sweep case should not be refused for its limits")
   }
 }
@@ -168,7 +168,7 @@ test "a move that would have to reverse is refused" {
     )
     false
   } catch {
-    @linear.Refused::Unreachable => true
+    @spec.Refused::Unreachable => true
     _ => false
   }
   assert_eq(refused, true)

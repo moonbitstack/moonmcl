@@ -18,10 +18,10 @@ pub(all) struct CubicSpline {
 /// ordered in time.
 pub fn cubic_spline(
   knots~ : ArrayView[(Double, Double)],
-) -> CubicSpline raise @linear.Refused {
+) -> CubicSpline raise @spec.Refused {
   let count = knots.length()
   if count < 2 {
-    raise @linear.Refused::Dimension(got=count, want=2)
+    raise @spec.Refused::Dimension(got=count, want=2)
   }
   let times = Array::make(count, 0.0)
   let positions = Array::make(count, 0.0)
@@ -31,7 +31,7 @@ pub fn cubic_spline(
   }
   for i in 1..<count {
     if times[i] <= times[i - 1] {
-      raise @linear.Refused::Range(
+      raise @spec.Refused::Range(
         got=times[i],
         low=times[i - 1] + 1.0e-12,
         high=1.0e12,
@@ -101,12 +101,12 @@ fn CubicSpline::segment(self : CubicSpline, t : Double) -> Int32 {
 }
 
 ///|
-pub impl @contract.Trajectory for CubicSpline with fn duration(self) {
+pub impl @spec.Trajectory for CubicSpline with fn duration(self) {
   self.times[self.times.length() - 1]
 }
 
 ///|
-pub impl @contract.Trajectory for CubicSpline with fn sample(self, t) {
+pub impl @spec.Trajectory for CubicSpline with fn sample(self, t) {
   let index = self.segment(t)
   let left = self.times[index]
   let width = self.times[index + 1] - left
@@ -122,11 +122,11 @@ pub impl @contract.Trajectory for CubicSpline with fn sample(self, t) {
   let velocity = slope + a * offset + 0.5 * (b - a) / width * offset * offset
   let acceleration = a + (b - a) / width * offset
   let jerk = (b - a) / width
-  @contract.Sample::new(position~, velocity~, acceleration~, jerk~)
+  @spec.Sample::new(position~, velocity~, acceleration~, jerk~)
 }
 
 ///|
-pub extend CubicSpline with @contract.Trajectory::{duration, sample}
+pub extend CubicSpline with @spec.Trajectory::{duration, sample}
 
 ///|
 pub extend CubicSpline with @debug.Debug::{to_repr}
@@ -153,16 +153,16 @@ pub fn b_spline(
   control~ : ArrayView[Double],
   degree~ : Int32 = 3,
   duration~ : Double = 1.0,
-) -> BSpline raise @linear.Refused {
+) -> BSpline raise @spec.Refused {
   let count = control.length()
   if degree < 1 {
-    raise @linear.Refused::Range(got=degree.to_double(), low=1.0, high=16.0)
+    raise @spec.Refused::Range(got=degree.to_double(), low=1.0, high=16.0)
   }
   if count < degree + 1 {
-    raise @linear.Refused::Dimension(got=count, want=degree + 1)
+    raise @spec.Refused::Dimension(got=count, want=degree + 1)
   }
   if duration <= 0.0 {
-    raise @linear.Refused::Range(got=duration, low=1.0e-12, high=1.0e12)
+    raise @spec.Refused::Range(got=duration, low=1.0e-12, high=1.0e12)
   }
   let points = Array::make(count, 0.0)
   for i in 0..<count {
@@ -231,12 +231,12 @@ fn derivative_control(
 }
 
 ///|
-pub impl @contract.Trajectory for BSpline with fn duration(self) {
+pub impl @spec.Trajectory for BSpline with fn duration(self) {
   self.duration
 }
 
 ///|
-pub impl @contract.Trajectory for BSpline with fn sample(self, t) {
+pub impl @spec.Trajectory for BSpline with fn sample(self, t) {
   let u = if t <= 0.0 {
     0.0
   } else if t >= self.duration {
@@ -266,11 +266,11 @@ pub impl @contract.Trajectory for BSpline with fn sample(self, t) {
   } else {
     0.0
   }
-  @contract.Sample::new(position~, velocity~, acceleration~, jerk~)
+  @spec.Sample::new(position~, velocity~, acceleration~, jerk~)
 }
 
 ///|
-pub extend BSpline with @contract.Trajectory::{duration, sample}
+pub extend BSpline with @spec.Trajectory::{duration, sample}
 
 ///|
 pub extend BSpline with @debug.Debug::{to_repr}

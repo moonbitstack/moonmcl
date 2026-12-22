@@ -46,7 +46,7 @@ pub(all) struct ReedsSheppPath {
   ///
   /// The total length, in metres.
   length : Double
-  origin : @linear.Vec
+  origin : @vec.NDArray
   radius : Double
 }
 
@@ -64,12 +64,12 @@ pub(all) struct ReedsShepp {
 pub fn ReedsShepp::new(
   turning_radius~ : Double,
   extent~ : Double = 1.0,
-) -> ReedsShepp raise @linear.Refused {
+) -> ReedsShepp raise @spec.Refused {
   if turning_radius <= 0.0 {
-    raise @linear.Refused::Gain(got=turning_radius)
+    raise @spec.Refused::Gain(got=turning_radius)
   }
   if extent <= 0.0 {
-    raise @linear.Refused::Gain(got=extent)
+    raise @spec.Refused::Gain(got=extent)
   }
   { turning_radius, extent, }
 }
@@ -517,11 +517,11 @@ fn rs_build(
 pub fn ReedsSheppPath::at(
   self : ReedsSheppPath,
   distance : Double,
-) -> @linear.Vec {
+) -> @vec.NDArray {
   let mut remaining = distance
-  let mut x = self.origin.get(0)
-  let mut y = self.origin.get(1)
-  let mut heading = self.origin.get(2)
+  let mut x = @spec.vget(self.origin, 0)
+  let mut y = @spec.vget(self.origin, 1)
+  let mut heading = @spec.vget(self.origin, 2)
   for i in 0..<self.segments.length() {
     let piece = self.segments[i]
     let travelled = if remaining > piece.length {
@@ -547,7 +547,7 @@ pub fn ReedsSheppPath::at(
       break
     }
   }
-  @linear.Vec::of([x, y, rs_wrap(heading)])
+  @spec.vof([x, y, rs_wrap(heading)])
 }
 
 ///|
@@ -570,19 +570,19 @@ pub fn ReedsSheppPath::cusps(self : ReedsSheppPath) -> Int32 {
 /// other candidate of the same total.
 pub fn ReedsShepp::candidates(
   self : ReedsShepp,
-  start~ : @linear.Vec,
-  goal~ : @linear.Vec,
-) -> Array[ReedsSheppPath] raise @linear.Refused {
-  if start.len() < 3 || goal.len() < 3 {
-    raise @linear.Refused::Dimension(got=start.len(), want=3)
+  start~ : @vec.NDArray,
+  goal~ : @vec.NDArray,
+) -> Array[ReedsSheppPath] raise @spec.Refused {
+  if @spec.vlen(start) < 3 || @spec.vlen(goal) < 3 {
+    raise @spec.Refused::Dimension(got=@spec.vlen(start), want=3)
   }
   let radius = self.turning_radius
-  let dx = goal.get(0) - start.get(0)
-  let dy = goal.get(1) - start.get(1)
-  let heading = start.get(2)
+  let dx = @spec.vget(goal, 0) - @spec.vget(start, 0)
+  let dy = @spec.vget(goal, 1) - @spec.vget(start, 1)
+  let heading = @spec.vget(start, 2)
   let x = (dx * @math.cos(heading) + dy * @math.sin(heading)) / radius
   let y = (-dx * @math.sin(heading) + dy * @math.cos(heading)) / radius
-  let phi = rs_wrap(goal.get(2) - heading)
+  let phi = rs_wrap(@spec.vget(goal, 2) - heading)
   let paths : Array[ReedsSheppPath] = []
   for code in 0..<48 {
     let word = match ReedsSheppWord::of_code(code) {
@@ -607,9 +607,9 @@ pub fn ReedsShepp::candidates(
 /// The shortest path between two `(x, y, heading)` poses, reversing as needed.
 pub fn ReedsShepp::path(
   self : ReedsShepp,
-  start~ : @linear.Vec,
-  goal~ : @linear.Vec,
-) -> ReedsSheppPath raise @linear.Refused {
+  start~ : @vec.NDArray,
+  goal~ : @vec.NDArray,
+) -> ReedsSheppPath raise @spec.Refused {
   let paths = self.candidates(start~, goal~)
   let mut best : ReedsSheppPath? = None
   for path in paths {
@@ -620,48 +620,48 @@ pub fn ReedsShepp::path(
   }
   match best {
     Some(path) => path
-    None => raise @linear.Refused::Unreachable
+    None => raise @spec.Refused::Unreachable
   }
 }
 
 ///|
-pub impl @contract.Space for ReedsShepp with fn sample(self, rng) {
+pub impl @spec.Space for ReedsShepp with fn sample(self, rng) {
   let x = (@rand.random(rng) * 2.0 - 1.0) * self.extent
   let y = (@rand.random(rng) * 2.0 - 1.0) * self.extent
   let heading = @rand.random(rng) * rs_full_turn - rs_half_turn
-  @linear.Vec::of([x, y, heading])
+  @spec.vof([x, y, heading])
 }
 
 ///|
-pub impl @contract.Space for ReedsShepp with fn distance(self, a, b) {
+pub impl @spec.Space for ReedsShepp with fn distance(self, a, b) {
   // A pose that is not three numbers has no path; the straight-line distance
   // keeps the planner moving rather than failing the whole search.
   self.path(start=a, goal=b).length catch {
     _ => {
-      let dx = b.get(0) - a.get(0)
-      let dy = b.get(1) - a.get(1)
+      let dx = @spec.vget(b, 0) - @spec.vget(a, 0)
+      let dy = @spec.vget(b, 1) - @spec.vget(a, 1)
       (dx * dx + dy * dy).sqrt()
     }
   }
 }
 
 ///|
-pub impl @contract.Space for ReedsShepp with fn interpolate(self, a, b, t) {
+pub impl @spec.Space for ReedsShepp with fn interpolate(self, a, b, t) {
   try {
     let path = self.path(start=a, goal=b)
     path.at(path.length * t)
   } catch {
     _ =>
-      @linear.Vec::of([
-        a.get(0) + t * (b.get(0) - a.get(0)),
-        a.get(1) + t * (b.get(1) - a.get(1)),
-        a.get(2) + t * (b.get(2) - a.get(2)),
+      @spec.vof([
+        @spec.vget(a, 0) + t * (@spec.vget(b, 0) - @spec.vget(a, 0)),
+        @spec.vget(a, 1) + t * (@spec.vget(b, 1) - @spec.vget(a, 1)),
+        @spec.vget(a, 2) + t * (@spec.vget(b, 2) - @spec.vget(a, 2)),
       ])
   }
 }
 
 ///|
-pub extend ReedsShepp with @contract.Space::{sample, distance, interpolate}
+pub extend ReedsShepp with @spec.Space::{sample, distance, interpolate}
 
 ///|
 pub extend ReedsSheppSegment with @debug.Debug::{to_repr}

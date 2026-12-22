@@ -52,13 +52,14 @@ test "Pose3::from_rpy, DualQuat, Mat4, and SE(3) Mat agree on point transformati
   )
 
   let se3 = yaw90.to_se3_mat()
-  let hom = @linear.Vec::of([1.0, 2.0, -1.0, 1.0])
-  let res = se3.apply(hom)
+  let hom = @spec.vof([1.0, 2.0, -1.0, 1.0])
+  let res = @spec.mapply(se3, hom)
   assert_true(
-    @math64.Vec3::new(res.get(0), res.get(1), res.get(2)).approx(
-      p_world,
-      eps=1.0e-12,
-    ),
+    @math64.Vec3::new(
+      @spec.vget(res, 0),
+      @spec.vget(res, 1),
+      @spec.vget(res, 2),
+    ).approx(p_world, eps=1.0e-12),
   )
 }
 
@@ -90,17 +91,15 @@ test "Pose3::interpolate, to_vec/from_vec, and sign-invariant approx" {
   }
   assert_true(b.approx(flipped, eps=1.0e-12))
 
-  let bad_dim : Result[@kinematics.Pose3, @linear.Refused] = Ok(
-    @kinematics.Pose3::from_vec(@linear.Vec::of([1.0, 2.0])),
+  let bad_dim : Result[@kinematics.Pose3, @spec.Refused] = Ok(
+    @kinematics.Pose3::from_vec(@spec.vof([1.0, 2.0])),
   ) catch {
     e => Err(e)
   }
   assert_true(bad_dim is Err(Dimension(_)))
 
-  let zero_q : Result[@kinematics.Pose3, @linear.Refused] = Ok(
-    @kinematics.Pose3::from_vec(
-      @linear.Vec::of([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
-    ),
+  let zero_q : Result[@kinematics.Pose3, @spec.Refused] = Ok(
+    @kinematics.Pose3::from_vec(@spec.vof([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])),
   ) catch {
     e => Err(e)
   }

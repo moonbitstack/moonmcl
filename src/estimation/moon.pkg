@@ -1,15 +1,10 @@
-// State estimation: the linear Kalman filter, its extended and unscented forms
-// over any plant that implements the model contract, a particle filter, the
-// one-dimensional complementary and alpha-beta-gamma trackers, and the backward
-// smoothing pass.
-//
-// Process and measurement covariances are symmetric positive semi-definite; the
-// filters keep them so with the Joseph form rather than the short update, which
-// is what stops a long run from losing symmetry to rounding.
+// State estimation: KF, EKF, UKF, particle filter, complementary/ABG,
+// RTS smoother, tracking, and SE(2)/SE(3) Lie-group factor-graph SLAM.
 
 import {
-  "moonbitstack/moonmcl/linear",
-  "moonbitstack/moonmcl/contract",
+  "moonbitstack/moonvec" @vec,
+  "moonbitstack/moonmcl/spec",
+  "moonbitstack/moonmath/lie",
   "moonbitstack/moonrand" @rand,
   "moonbitstack/moonrand/contract" @rand_contract,
   "moonbitlang/core/debug",
@@ -18,7 +13,8 @@ import {
 
 import {
   "moonbitstack/moonrand" @rand,
-  "moonbitstack/moonmcl/linear",
-  "moonbitstack/moonmcl/contract",
+  "moonbitstack/moonvec" @vec,
+  "moonbitstack/moonmcl/spec",
+  "moonbitstack/moonmath/lie",
   "moonbitlang/core/math",
 } for "test"

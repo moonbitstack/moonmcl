@@ -3,8 +3,9 @@ pkgtype(kind: "executable")
 supported_targets = "js"
 
 import {
+  "moonbitstack/moonvec" @vec,
   "moonbitstack/moonmcl" @mctl,
-  "moonbitstack/moonmcl/contract",
+  "moonbitstack/moonmcl/spec",
   "moonbitstack/moongraph/grid",
   "moonbitstack/moonrand" @rand,
   "moonbitlang/core/math",

@@ -3,8 +3,8 @@
 /// and the cost-to-go matrix it came with.
 #derive(Debug)
 pub(all) struct Riccati {
-  gain : @linear.Mat
-  cost : @linear.Mat
+  gain : @vec.NDArray
+  cost : @vec.NDArray
 }
 
 ///|
@@ -16,59 +16,62 @@ pub(all) struct Riccati {
 /// does not converge, and the iteration says so with `Refused::Exceeded` rather
 /// than returning a gain that would drive it further away.
 pub fn dare(
-  a~ : @linear.Mat,
-  b~ : @linear.Mat,
-  q~ : @linear.Mat,
-  r~ : @linear.Mat,
+  a~ : @vec.NDArray,
+  b~ : @vec.NDArray,
+  q~ : @vec.NDArray,
+  r~ : @vec.NDArray,
   iterations~ : Int32 = 2000,
   tolerance~ : Double = 1.0e-10,
-) -> Riccati raise @linear.Refused {
-  let n = a.rows
-  if a.rows != a.cols {
-    raise @linear.Refused::Dimension(got=a.cols, want=a.rows)
+) -> Riccati raise @spec.Refused {
+  let n = @spec.mrows(a)
+  if @spec.mrows(a) != @spec.mcols(a) {
+    raise @spec.Refused::Dimension(got=@spec.mcols(a), want=@spec.mrows(a))
   }
-  if b.rows != n {
-    raise @linear.Refused::Dimension(got=b.rows, want=n)
+  if @spec.mrows(b) != n {
+    raise @spec.Refused::Dimension(got=@spec.mrows(b), want=n)
   }
-  if q.rows != n || q.cols != n {
-    raise @linear.Refused::Dimension(got=q.rows, want=n)
+  if @spec.mrows(q) != n || @spec.mcols(q) != n {
+    raise @spec.Refused::Dimension(got=@spec.mrows(q), want=n)
   }
-  if r.rows != b.cols || r.cols != b.cols {
-    raise @linear.Refused::Dimension(got=r.rows, want=b.cols)
+  let m = @spec.mcols(b)
+  if @spec.mrows(r) != m || @spec.mcols(r) != m {
+    raise @spec.Refused::Dimension(got=@spec.mrows(r), want=m)
   }
-  let at = a.transpose()
-  let mut p = q
-  let mut gain = @linear.Mat::zeros(b.cols, n)
+  let at = @spec.mtrans(a)
+  let bt = @spec.mtrans(b)
+  let mut p = @spec.vclone(q)
+  let mut gain = @spec.mzeros(m, n)
   for step in 0..<iterations {
-    let btp = b.transpose().mul(p)
-    let s = r.add(btp.mul(b))
-    let bpa = btp.mul(a)
-    let k = @linear.solve(s, bpa)
-    let next = q.add(at.mul(p).mul(a)).sub(bpa.transpose().mul(k))
+    let btp = @spec.mmul(bt, p)
+    let s = @spec.madd(r, @spec.mmul(btp, b))
+    let bpa = @spec.mmul(btp, a)
+    let k = @spec.msolve(s, bpa)
+    let next = @spec.msub(
+      @spec.madd(q, @spec.mmul(@spec.mmul(at, p), a)),
+      @spec.mmul(@spec.mtrans(bpa), k),
+    )
     let mut delta = 0.0
     let mut scale = 1.0
     for i in 0..<n {
       for j in 0..<n {
-        let d = (next.get(i, j) - p.get(i, j)).abs()
+        let d = (@spec.mget(next, i, j) - @spec.mget(p, i, j)).abs()
         if d > delta {
           delta = d
         }
-        if next.get(i, j).abs() > scale {
-          scale = next.get(i, j).abs()
+        let aij = @spec.mget(next, i, j).abs()
+        if aij > scale {
+          scale = aij
         }
       }
     }
     p = next
     gain = k
-    // Relative to the size of the cost, because an augmented plant with an
-    // integrator reaches entries in the thousands and an absolute test would
-    // never be met.
     if delta <= tolerance * scale {
       return { gain, cost: p, }
     }
     ignore(step)
   }
-  raise @linear.Refused::Exceeded(limit=iterations, got=iterations)
+  raise @spec.Refused::Exceeded(limit=iterations, got=iterations)
 }
 
 ///|

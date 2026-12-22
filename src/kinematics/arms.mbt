@@ -14,13 +14,13 @@ pub(all) struct PlanarArm {
 /// A planar arm with the given link lengths.
 pub fn PlanarArm::new(
   lengths~ : ArrayView[Double],
-) -> PlanarArm raise @linear.Refused {
+) -> PlanarArm raise @spec.Refused {
   if lengths.length() == 0 {
-    raise @linear.Refused::Empty
+    raise @spec.Refused::Empty
   }
   for i in 0..<lengths.length() {
     if lengths[i] <= 0.0 {
-      raise @linear.Refused::Gain(got=lengths[i])
+      raise @spec.Refused::Gain(got=lengths[i])
     }
   }
   let copied = Array::make(lengths.length(), 0.0)
@@ -31,23 +31,23 @@ pub fn PlanarArm::new(
 }
 
 ///|
-pub impl @contract.Kinematics for PlanarArm with fn forward(self, q) {
+pub impl @spec.Kinematics for PlanarArm with fn forward(self, q) {
   let mut x = 0.0
   let mut y = 0.0
   let mut angle = 0.0
   for i in 0..<self.lengths.length() {
-    angle = angle + q.get(i)
+    angle = angle + @spec.vget(q, i)
     x = x + self.lengths[i] * @math.cos(angle)
     y = y + self.lengths[i] * @math.sin(angle)
   }
-  @linear.Vec::of([x, y])
+  @spec.vof([x, y])
 }
 
 ///|
-pub impl @contract.Kinematics for PlanarArm with fn inverse(self, x, seed?) {
+pub impl @spec.Kinematics for PlanarArm with fn inverse(self, x, seed?) {
   let start = match seed {
     Some(value) => value
-    None => @linear.Vec::zeros(self.lengths.length())
+    None => @spec.vzeros(self.lengths.length())
   }
   self.solve(target=x, seed=start)
 }
@@ -62,10 +62,10 @@ pub impl @contract.Kinematics for PlanarArm with fn inverse(self, x, seed?) {
 /// difference; this is the same matrix in closed form.
 pub fn PlanarArm::jacobian_analytic(
   self : PlanarArm,
-  q : @linear.Vec,
-) -> @linear.Mat {
+  q : @vec.NDArray,
+) -> @vec.NDArray {
   let n = self.lengths.length()
-  let jacobian = @linear.Mat::zeros(2, n)
+  let jacobian = @spec.mzeros(2, n)
   for k in 0..<n {
     let mut x = 0.0
     let mut y = 0.0
@@ -73,15 +73,15 @@ pub fn PlanarArm::jacobian_analytic(
     // up to it, including the ones before k.
     let mut angle = 0.0
     for i in 0..<k {
-      angle = angle + q.get(i)
+      angle = angle + @spec.vget(q, i)
     }
     for i in k..<n {
-      angle = angle + q.get(i)
+      angle = angle + @spec.vget(q, i)
       x = x - self.lengths[i] * @math.sin(angle)
       y = y + self.lengths[i] * @math.cos(angle)
     }
-    jacobian.set(0, k, x)
-    jacobian.set(1, k, y)
+    @spec.mset(jacobian, 0, k, x)
+    @spec.mset(jacobian, 1, k, y)
   }
   jacobian
 }
@@ -95,48 +95,49 @@ pub fn PlanarArm::jacobian_analytic(
 /// smallest singular value the solve allows.
 pub fn PlanarArm::solve(
   self : PlanarArm,
-  target~ : @linear.Vec,
-  seed~ : @linear.Vec,
+  target~ : @vec.NDArray,
+  seed~ : @vec.NDArray,
   iterations~ : Int32 = 200,
   damping~ : Double = 0.05,
   tolerance~ : Double = 1.0e-9,
-) -> @linear.Vec raise @linear.Refused {
+) -> @vec.NDArray raise @spec.Refused {
   let n = self.lengths.length()
-  if target.len() != 2 {
-    raise @linear.Refused::Dimension(got=target.len(), want=2)
+  if @spec.vlen(target) != 2 {
+    raise @spec.Refused::Dimension(got=@spec.vlen(target), want=2)
   }
-  if seed.len() != n {
-    raise @linear.Refused::Dimension(got=seed.len(), want=n)
+  if @spec.vlen(seed) != n {
+    raise @spec.Refused::Dimension(got=@spec.vlen(seed), want=n)
   }
-  let joint = seed.clone()
+  let joint = @spec.vclone(seed)
   let squared = damping * damping
   for _ in 0..<iterations {
     let tip = self.forward(joint)
-    let error = target.sub(tip)
-    if error.norm() <= tolerance {
+    let error = @spec.vsub(target, tip)
+    if @spec.vnorm(error) <= tolerance {
       return joint
     }
     let jacobian = self.jacobian_analytic(joint)
-    // dq = j' (j j' + lambda^2 i)^-1 e
-    let system = jacobian
-      .mul(jacobian.transpose())
-      .add(@linear.Mat::identity(2).scale(squared))
-    let step = jacobian.transpose().apply(@linear.solve_vec(system, error)) catch {
-        _ => raise @linear.Refused::Unreachable
-      }
+    let jt = @spec.mtrans(jacobian)
+    let system = @spec.madd(
+      @spec.mmul(jacobian, jt),
+      @spec.mscale(@spec.meye(2), squared),
+    )
+    let step = @spec.mapply(jt, @spec.msolve_vec(system, error)) catch {
+      _ => raise @spec.Refused::Unreachable
+    }
     for i in 0..<n {
-      joint.set(i, joint.get(i) + step.get(i))
+      @spec.vset(joint, i, @spec.vget(joint, i) + @spec.vget(step, i))
     }
   }
-  let error = target.sub(self.forward(joint)).norm()
+  let error = @spec.vnorm(@spec.vsub(target, self.forward(joint)))
   if error > tolerance {
-    raise @linear.Refused::Exceeded(limit=iterations, got=iterations)
+    raise @spec.Refused::Exceeded(limit=iterations, got=iterations)
   }
   joint
 }
 
 ///|
-pub extend PlanarArm with @contract.Kinematics::{forward, inverse, jacobian}
+pub extend PlanarArm with @spec.Kinematics::{forward, inverse, jacobian}
 
 ///|
 /// A SCARA arm: two revolute joints about the vertical axis and one prismatic
@@ -154,38 +155,38 @@ pub fn Scara::new(
   upper_arm~ : Double,
   forearm~ : Double,
   vertical~ : Double,
-) -> Scara raise @linear.Refused {
+) -> Scara raise @spec.Refused {
   if upper_arm <= 0.0 || forearm <= 0.0 {
-    raise @linear.Refused::Gain(got=upper_arm)
+    raise @spec.Refused::Gain(got=upper_arm)
   }
   if vertical <= 0.0 {
-    raise @linear.Refused::Gain(got=vertical)
+    raise @spec.Refused::Gain(got=vertical)
   }
   { upper_arm, forearm, vertical, }
 }
 
 ///|
-pub impl @contract.Kinematics for Scara with fn forward(self, q) {
-  let first = q.get(0)
-  let second = q.get(1)
+pub impl @spec.Kinematics for Scara with fn forward(self, q) {
+  let first = @spec.vget(q, 0)
+  let second = @spec.vget(q, 1)
   let reach = self.upper_arm + self.forearm
   ignore(reach)
-  @linear.Vec::of([
+  @spec.vof([
     self.upper_arm * @math.cos(first) + self.forearm * @math.cos(first + second),
     self.upper_arm * @math.sin(first) + self.forearm * @math.sin(first + second),
-    q.get(2),
+    @spec.vget(q, 2),
   ])
 }
 
 ///|
-pub impl @contract.Kinematics for Scara with fn inverse(self, x, seed?) {
-  let px = x.get(0)
-  let py = x.get(1)
+pub impl @spec.Kinematics for Scara with fn inverse(self, x, seed?) {
+  let px = @spec.vget(x, 0)
+  let py = @spec.vget(x, 1)
   let reach = (px * px + py * py).sqrt()
   let longest = self.upper_arm + self.forearm
   let shortest = (self.upper_arm - self.forearm).abs()
   if reach > longest || reach < shortest {
-    raise @linear.Refused::Unreachable
+    raise @spec.Refused::Unreachable
   }
   let cosine = (
       reach * reach -
@@ -204,7 +205,7 @@ pub impl @contract.Kinematics for Scara with fn inverse(self, x, seed?) {
     // The seed picks the elbow: a positive second joint is one configuration, a
     // negative one the other.
     Some(value) =>
-      if value.len() > 1 && value.get(1) < 0.0 {
+      if @spec.vlen(value) > 1 && @spec.vget(value, 1) < 0.0 {
         -@math.acos(clamped)
       } else {
         @math.acos(clamped)
@@ -216,11 +217,11 @@ pub impl @contract.Kinematics for Scara with fn inverse(self, x, seed?) {
       self.forearm * @math.sin(second),
       self.upper_arm + self.forearm * @math.cos(second),
     )
-  @linear.Vec::of([first, second, x.get(2)])
+  @spec.vof([first, second, @spec.vget(x, 2)])
 }
 
 ///|
-pub extend Scara with @contract.Kinematics::{forward, inverse, jacobian}
+pub extend Scara with @spec.Kinematics::{forward, inverse, jacobian}
 
 ///|
 pub extend PlanarArm with @debug.Debug::{to_repr}

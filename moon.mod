@@ -1,6 +1,6 @@
 name = "moonbitstack/moonmcl"
 
-version = "0.1.8"
+version = "0.2.0"
 
 readme = "README.md"
 
@@ -9,16 +9,17 @@ repository = "https://github.com/moonbitstack/moonmcl"
 license = "Apache-2.0"
 
 keywords = [
-  "moonbit",
   "mcl",
   "motion-control",
   "robotics",
   "control",
+  "control-systems",
   "controller",
   "pid",
   "anti-windup",
   "feedforward",
   "cascade-control",
+  "bode",
   "lqr",
   "dare",
   "ilqr",
@@ -39,12 +40,15 @@ keywords = [
   "state-estimation",
   "state-observer",
   "rts-smoother",
+  "slam",
+  "factor-graph",
   "complementary-filter",
   "alpha-beta-gamma",
   "trajectory",
   "trajectory-generation",
   "s-curve",
   "jerk",
+  "toppra",
   "trapezoidal",
   "polynomial",
   "spline",
@@ -56,6 +60,8 @@ keywords = [
   "rrt-star",
   "rrt-connect",
   "informed-rrt-star",
+  "bit-star",
+  "chomp",
   "prm",
   "dwa",
   "dynamic-window",
@@ -71,6 +77,10 @@ keywords = [
   "inverse-kinematics",
   "jacobian",
   "damped-least-squares",
+  "featherstone",
+  "rnea",
+  "aba",
+  "crba",
   "differential-drive",
   "ackermann",
   "bicycle-model",
@@ -80,10 +90,6 @@ keywords = [
   "scara",
   "gantry",
   "linear-algebra",
-  "matrix",
-  "cholesky",
-  "qr-decomposition",
-  "eigenvalues",
   "state-space",
   "discretisation",
   "robot",
@@ -91,16 +97,16 @@ keywords = [
   "mctl",
 ]
 
-description = "MoonBit Motion Control Library: contracts for models, controllers, estimators, trajectories and planners, with dense linear algebra, PID and LQR/MPC control, Kalman and particle filtering, jerk-limited trajectories, sampling-based planning over user spaces, and robot kinematics."
+description = "MoonBit Motion Control Library: contracts for models, controllers, estimators, trajectories, kinematics, dynamics, and planners backed by moonvec NDArray, moonmath Lie groups, and moonopt QP."
 
 import {
   "moonbitstack/moongraph@0.3.6",
   "moonbitstack/moonstl@0.6.1",
   "moonbitstack/moonrand@0.2.3",
-  "moonbitstack/moonvec@0.2.4",
-  "moonbitstack/moonmath@0.4.2",
-  "moonbitstack/moonopt@0.2.1",
-  "moonbitstack/moonsym@0.1.4",
+  "moonbitstack/moonvec@0.2.5",
+  "moonbitstack/moonmath@0.4.3",
+  "moonbitstack/moonopt@0.2.2",
+  "moonbitstack/moonsym@0.1.5",
 }
 
 source = "src"

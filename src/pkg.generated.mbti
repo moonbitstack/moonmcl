@@ -3,97 +3,188 @@ package "moonbitstack/moonmcl"
 
 import {
   "moonbitstack/moongraph/grid",
-  "moonbitstack/moonmcl/contract",
+  "moonbitstack/moonmath/lie",
   "moonbitstack/moonmcl/control",
+  "moonbitstack/moonmcl/dynamics",
   "moonbitstack/moonmcl/estimation",
   "moonbitstack/moonmcl/kinematics",
-  "moonbitstack/moonmcl/linear",
   "moonbitstack/moonmcl/planning",
   "moonbitstack/moonmcl/trajectory",
+  "moonbitstack/moonsym/codegen",
+  "moonbitstack/moonsym/expr",
+  "moonbitstack/moonvec",
 }
 
 // Values
-pub fn b_spline(control~ : ArrayView[Double], degree? : Int32, duration? : Double) -> @trajectory.BSpline raise @linear.Refused
+pub fn b_spline(control~ : ArrayView[Double], degree? : Int32, duration? : Double) -> @trajectory.BSpline raise @moonbitstack/moonmcl/spec.Refused
 
-pub fn box_qp(h~ : @linear.Mat, f~ : @linear.Vec, lower~ : @linear.Vec, upper~ : @linear.Vec, config? : @control.QpConfig) -> @linear.Vec raise @linear.Refused
+pub fn bode(Array[Double], Array[Double], Array[Double]) -> Array[@control.FreqPoint]
 
-pub let budget : @contract.Budget
+pub fn box_qp(h~ : @moonvec.NDArray, f~ : @moonvec.NDArray, lower~ : @moonvec.NDArray, upper~ : @moonvec.NDArray, config? : @control.QpConfig) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
+
+pub let budget : @moonbitstack/moonmcl/spec.Budget
 
 pub let cbf_config : @control.CbfConfig
 
-pub fn cbf_filter(nominal~ : @linear.Vec, gradient~ : @linear.Vec, drift~ : Double, barrier~ : Double, alpha~ : Double, lower~ : @linear.Vec, upper~ : @linear.Vec, config? : @control.CbfConfig) -> @linear.Vec
+pub fn cbf_filter(nominal~ : @moonvec.NDArray, gradient~ : @moonvec.NDArray, drift~ : Double, barrier~ : Double, alpha~ : Double, lower~ : @moonvec.NDArray, upper~ : @moonvec.NDArray, config? : @control.CbfConfig) -> @moonvec.NDArray
 
-pub fn cholesky(@linear.Mat) -> @linear.Mat raise @linear.Refused
+pub fn chomp(Array[@moonvec.NDArray], (@moonvec.NDArray) -> Double, clearance? : Double, obs_weight? : Double, step_size? : Double, iterations? : Int32) -> Array[@moonvec.NDArray]
 
-pub fn cholesky_solve(@linear.Mat, @linear.Mat) -> @linear.Mat raise @linear.Refused
+pub fn controllability_gramian(@moonvec.NDArray, @moonvec.NDArray, discrete? : Bool) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
 
-pub fn cubic(start~ : Double, end~ : Double, start_velocity~ : Double, end_velocity~ : Double, duration~ : Double) -> @trajectory.Polynomial raise @linear.Refused
+pub fn cross_f(@dynamics.SpatialVec, @dynamics.SpatialVec) -> @dynamics.SpatialVec
 
-pub fn cubic_spline(knots~ : ArrayView[(Double, Double)]) -> @trajectory.CubicSpline raise @linear.Refused
+pub fn cross_m(@dynamics.SpatialVec, @dynamics.SpatialVec) -> @dynamics.SpatialVec
 
-pub fn dare(a~ : @linear.Mat, b~ : @linear.Mat, q~ : @linear.Mat, r~ : @linear.Mat, iterations? : Int32, tolerance? : Double) -> @control.Riccati raise @linear.Refused
+pub fn cubic(start~ : Double, end~ : Double, start_velocity~ : Double, end_velocity~ : Double, duration~ : Double) -> @trajectory.Polynomial raise @moonbitstack/moonmcl/spec.Refused
 
-pub fn det(@linear.Mat) -> Double raise @linear.Refused
+pub fn cubic_spline(knots~ : ArrayView[(Double, Double)]) -> @trajectory.CubicSpline raise @moonbitstack/moonmcl/spec.Refused
 
-pub let dynamic_window : @planning.DynamicWindow
-
-pub fn eigh(@linear.Mat, sweeps? : Int32) -> @linear.Eigh raise @linear.Refused
-
-pub fn expm(@linear.Mat, terms? : Int32) -> @linear.Mat raise @linear.Refused
+pub fn dare(a~ : @moonvec.NDArray, b~ : @moonvec.NDArray, q~ : @moonvec.NDArray, r~ : @moonvec.NDArray, iterations? : Int32, tolerance? : Double) -> @control.Riccati raise @moonbitstack/moonmcl/spec.Refused
 
 pub let feedforward : @control.Feedforward
 
-pub fn grid_path(@grid.Grid, start~ : Int32, goal~ : Int32, search? : @planning.GridSearch) -> Array[Int32] raise @linear.Refused
+pub fn grid_path(@grid.Grid, start~ : Int32, goal~ : Int32, search? : @planning.GridSearch) -> Array[Int32] raise @moonbitstack/moonmcl/spec.Refused
 
-pub fn ilqr(model~ : &@contract.Model, start~ : @linear.Vec, goal~ : @linear.Vec, controls~ : Array[@linear.Vec], dt~ : Double, config? : @control.IlqrConfig) -> Array[@linear.Vec] raise @linear.Refused
+pub fn ilqr(model~ : &@moonbitstack/moonmcl/spec.Model, start~ : @moonvec.NDArray, goal~ : @moonvec.NDArray, controls~ : Array[@moonvec.NDArray], dt~ : Double, config? : @control.IlqrConfig) -> Array[@moonvec.NDArray] raise @moonbitstack/moonmcl/spec.Refused
 
 pub let ilqr_config : @control.IlqrConfig
 
-pub fn integral_lqr(a~ : @linear.Mat, b~ : @linear.Mat, c~ : @linear.Mat, q~ : @linear.Mat, r~ : @linear.Mat, integral_weight~ : @linear.Mat, dt~ : Double, iterations? : Int32, tolerance? : Double) -> @control.IntegralLqr raise @linear.Refused
-
-pub fn inv(@linear.Mat) -> @linear.Mat raise @linear.Refused
+pub fn integral_lqr(a~ : @moonvec.NDArray, b~ : @moonvec.NDArray, c~ : @moonvec.NDArray, q~ : @moonvec.NDArray, r~ : @moonvec.NDArray, integral_weight~ : @moonvec.NDArray, dt~ : Double, iterations? : Int32, tolerance? : Double) -> @control.IntegralLqr raise @moonbitstack/moonmcl/spec.Refused
 
 pub let jacobian_step : Double
 
-pub fn lqr(a~ : @linear.Mat, b~ : @linear.Mat, q~ : @linear.Mat, r~ : @linear.Mat, iterations? : Int32, tolerance? : Double) -> @control.Lqr raise @linear.Refused
+pub fn lqr(a~ : @moonvec.NDArray, b~ : @moonvec.NDArray, q~ : @moonvec.NDArray, r~ : @moonvec.NDArray, iterations? : Int32, tolerance? : Double) -> @control.Lqr raise @moonbitstack/moonmcl/spec.Refused
 
-pub fn lu(@linear.Mat) -> @linear.Lu raise @linear.Refused
+pub fn madd(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn mapply(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn mapprox(@moonvec.NDArray, @moonvec.NDArray, tolerance? : Double) -> Bool
+
+pub fn margin(Array[Double], Array[Double], Array[Double]) -> @control.Margin
+
+pub fn mcholesky(@moonvec.NDArray) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn mcholesky_solve(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn mcols(@moonvec.NDArray) -> Int32
+
+pub fn mdet(@moonvec.NDArray) -> Double raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn meigh(@moonvec.NDArray) -> (@moonvec.NDArray, @moonvec.NDArray) raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn mexpm(@moonvec.NDArray) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn meye(Int32) -> @moonvec.NDArray
+
+pub fn mget(@moonvec.NDArray, Int32, Int32) -> Double
+
+pub fn minv(@moonvec.NDArray) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn mmul(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn mnorm(@moonvec.NDArray) -> Double
+
+pub fn mof(Array[Array[Double]]) -> @moonvec.NDArray
 
 pub let motion_samples : Int32
 
 pub let mpc_config : @control.MpcConfig
 
-pub fn norm(@linear.Mat) -> Double
+pub fn mqr(@moonvec.NDArray) -> (@moonvec.NDArray, @moonvec.NDArray) raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn mrows(@moonvec.NDArray) -> Int32
+
+pub fn mscale(@moonvec.NDArray, Double) -> @moonvec.NDArray
+
+pub fn mschur(@moonvec.NDArray) -> (@moonvec.NDArray, @moonvec.NDArray) raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn mset(@moonvec.NDArray, Int32, Int32, Double) -> Unit
+
+pub fn msolve(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn msolve_lyapunov(@moonvec.NDArray, @moonvec.NDArray, discrete? : Bool) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn msolve_vec(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn msub(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn msvd(@moonvec.NDArray) -> (@moonvec.NDArray, @moonvec.NDArray, @moonvec.NDArray) raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn mtrans(@moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn mzeros(Int32, Int32) -> @moonvec.NDArray
+
+pub fn nyquist(Array[Double], Array[Double], Array[Double]) -> Array[(Double, Double)]
+
+pub fn observability_gramian(@moonvec.NDArray, @moonvec.NDArray, discrete? : Bool) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
 
 pub let output_unbounded : @control.Output
 
 pub let pid_config : @control.PidConfig
 
-pub fn pid_gains(kp~ : Double, ki? : Double, kd? : Double) -> @control.PidConfig raise @linear.Refused
-
-pub let potential_field : @planning.PotentialField
+pub fn pid_gains(kp~ : Double, ki? : Double, kd? : Double) -> @control.PidConfig raise @moonbitstack/moonmcl/spec.Refused
 
 pub let pursuit : @control.Pursuit
 
 pub let qp_config : @control.QpConfig
 
-pub fn qr(@linear.Mat) -> @linear.Qr raise @linear.Refused
+pub fn quintic(start~ : Double, end~ : Double, start_velocity~ : Double, start_acceleration~ : Double, end_velocity~ : Double, end_acceleration~ : Double, duration~ : Double) -> @trajectory.Polynomial raise @moonbitstack/moonmcl/spec.Refused
 
-pub fn quintic(start~ : Double, end~ : Double, start_velocity~ : Double, start_acceleration~ : Double, end_velocity~ : Double, end_acceleration~ : Double, duration~ : Double) -> @trajectory.Polynomial raise @linear.Refused
+pub fn rts(states~ : Array[@moonvec.NDArray], covariances~ : Array[@moonvec.NDArray], transitions~ : Array[@moonvec.NDArray], process~ : @moonvec.NDArray) -> (Array[@moonvec.NDArray], Array[@moonvec.NDArray]) raise @moonbitstack/moonmcl/spec.Refused
 
-pub fn rts(states~ : Array[@linear.Vec], covariances~ : Array[@linear.Mat], transitions~ : Array[@linear.Mat], process~ : @linear.Mat) -> (Array[@linear.Vec], Array[@linear.Mat]) raise @linear.Refused
+pub fn scurve(distance~ : Double, v_max~ : Double, a_max~ : Double, j_max~ : Double, start_velocity? : Double, start_acceleration? : Double, end_velocity? : Double, end_acceleration? : Double) -> @trajectory.Scurve raise @moonbitstack/moonmcl/spec.Refused
 
-pub fn scurve(distance~ : Double, v_max~ : Double, a_max~ : Double, j_max~ : Double, start_velocity? : Double, start_acceleration? : Double, end_velocity? : Double, end_acceleration? : Double) -> @trajectory.Scurve raise @linear.Refused
+pub fn solve_linear_mpc_lp(a~ : @moonvec.NDArray, b~ : @moonvec.NDArray, state~ : @moonvec.NDArray, target~ : @moonvec.NDArray, lower~ : @moonvec.NDArray, upper~ : @moonvec.NDArray, horizon? : Int32) -> (@moonvec.NDArray, @moonbitstack/moonopt/spec.SolveResult) raise @moonbitstack/moonmcl/spec.Refused
 
-pub fn solve(@linear.Mat, @linear.Mat) -> @linear.Mat raise @linear.Refused
+pub fn solve_mpc_qp(h~ : @moonvec.NDArray, f~ : @moonvec.NDArray, lower~ : @moonvec.NDArray, upper~ : @moonvec.NDArray, max_iter? : Int32, tol? : Double, rho? : Double) -> (@moonvec.NDArray, @moonbitstack/moonopt/spec.SolveResult) raise @moonbitstack/moonmcl/spec.Refused
 
-pub fn solve_vec(@linear.Mat, @linear.Vec) -> @linear.Vec raise @linear.Refused
+pub fn solve_se2_graph(Array[@lie.Se2], Array[@estimation.Se2Factor], iterations? : Int32, damping? : Double) -> Array[@lie.Se2] raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn solve_se3_graph(Array[@lie.Se3], Array[@estimation.Se3Factor], iterations? : Int32, damping? : Double) -> Array[@lie.Se3] raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn spatial_inertia(Double, Double, Double, Double, Double, Double, Double) -> @dynamics.SpatialMat
 
 pub let stanley : @control.Stanley
 
-pub fn trapezoid(distance~ : Double, v_max~ : Double, a_max~ : Double, start_velocity? : Double, end_velocity? : Double) -> @trajectory.Trapezoid raise @linear.Refused
+pub fn symbolic_jacobian_eval(@expr.SymArena, Array[@expr.ExprId], Array[String], Array[Double]) -> (@moonvec.NDArray, Array[@codegen.SparseEntry]) raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn toppra(Array[@trajectory.PathBound], sd_start? : Double, sd_end? : Double) -> @trajectory.ToppraProfile raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn trapezoid(distance~ : Double, v_max~ : Double, a_max~ : Double, start_velocity? : Double, end_velocity? : Double) -> @trajectory.Trapezoid raise @moonbitstack/moonmcl/spec.Refused
 
 pub let unscented_config : @estimation.UnscentedConfig
+
+pub fn vadd(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn vapprox(@moonvec.NDArray, @moonvec.NDArray, tolerance? : Double) -> Bool
+
+pub fn vclone(@moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn vdist(@moonvec.NDArray, @moonvec.NDArray) -> Double
+
+pub fn vdot(@moonvec.NDArray, @moonvec.NDArray) -> Double
+
+pub fn vget(@moonvec.NDArray, Int32) -> Double
+
+pub fn vlen(@moonvec.NDArray) -> Int32
+
+pub fn vlerp(@moonvec.NDArray, @moonvec.NDArray, Double) -> @moonvec.NDArray
+
+pub fn vnorm(@moonvec.NDArray) -> Double
+
+pub fn vof(ArrayView[Double]) -> @moonvec.NDArray
+
+pub fn vscale(@moonvec.NDArray, Double) -> @moonvec.NDArray
+
+pub fn vset(@moonvec.NDArray, Int32, Double) -> Unit
+
+pub fn vsub(@moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn vto_string(@moonvec.NDArray) -> String
+
+pub fn vzeros(Int32) -> @moonvec.NDArray
 
 // Errors
 
@@ -110,7 +201,11 @@ pub using @trajectory {type BSpline}
 
 pub using @kinematics {type Bicycle}
 
-pub using @contract {type Budget}
+pub using @planning {type BitStar}
+
+pub using @dynamics {type BodyLink}
+
+pub using @moonbitstack/moonmcl/spec {type Budget}
 
 pub using @control {type Cascade}
 
@@ -124,9 +219,11 @@ pub using @trajectory {type CubicSpline}
 
 pub using @kinematics {type Delta}
 
+pub using @kinematics {type DhParam}
+
 pub using @kinematics {type Differential}
 
-pub using @contract {type Discretize}
+pub using @moonbitstack/moonmcl/spec {type Discretize}
 
 pub using @planning {type Dubins}
 
@@ -136,19 +233,21 @@ pub using @planning {type DubinsWord}
 
 pub using @planning {type DynamicWindow}
 
-pub using @contract {type Dynamics}
-
-pub using @linear {type Eigh}
+pub using @moonbitstack/moonmcl/spec {type Dynamics}
 
 pub using @estimation {type ExtendedKalman}
+
+pub using @dynamics {type FeatherstoneModel}
 
 pub using @control {type Feedforward}
 
 pub using @control {type FeedforwardRunner}
 
-pub using @kinematics {type Gantry}
+pub using @control {type FreqPoint}
 
-pub using @grid {type Grid}
+pub using @control {type GainScheduled}
+
+pub using @kinematics {type Gantry}
 
 pub using @planning {type GridSearch}
 
@@ -162,15 +261,13 @@ pub using @planning {type InformedRrtStar}
 
 pub using @control {type IntegralLqr}
 
-pub using @contract {type Integrator}
+pub using @moonbitstack/moonmcl/spec {type Integrator}
 
 pub using @estimation {type Kalman}
 
 pub using @control {type Lqr}
 
-pub using @linear {type Lu}
-
-pub using @linear {type Mat}
+pub using @control {type Margin}
 
 pub using @kinematics {type Mecanum}
 
@@ -183,6 +280,8 @@ pub using @kinematics {type Omnidirectional}
 pub using @control {type Output}
 
 pub using @estimation {type ParticleFilter}
+
+pub using @trajectory {type PathBound}
 
 pub using @control {type Pid}
 
@@ -202,8 +301,6 @@ pub using @control {type Pursuit}
 
 pub using @control {type QpConfig}
 
-pub using @linear {type Qr}
-
 pub using @control {type RateLimited}
 
 pub using @planning {type ReedsShepp}
@@ -214,7 +311,7 @@ pub using @planning {type ReedsSheppSegment}
 
 pub using @planning {type ReedsSheppWord}
 
-pub using @linear {type Refused}
+pub using @moonbitstack/moonmcl/spec {type Refused}
 
 pub using @control {type Riccati}
 
@@ -224,7 +321,7 @@ pub using @planning {type RrtConnect}
 
 pub using @planning {type RrtStar}
 
-pub using @contract {type Sample}
+pub using @moonbitstack/moonmcl/spec {type Sample}
 
 pub using @control {type Saturating}
 
@@ -232,34 +329,32 @@ pub using @kinematics {type Scara}
 
 pub using @trajectory {type Scurve}
 
+pub using @estimation {type Se2Factor}
+
+pub using @estimation {type Se3Factor}
+
+pub using @kinematics {type SpatialArm}
+
+pub using @kinematics {type SpatialJoint}
+
+pub using @dynamics {type SpatialMat}
+
+pub using @dynamics {type SpatialVec}
+
 pub using @control {type Stanley}
 
-pub using @contract {type StateSpace}
+pub using @moonbitstack/moonmcl/spec {type StateSpace}
 
 pub using @trajectory {type Synced}
+
+pub using @trajectory {type ToppraPoint}
+
+pub using @trajectory {type ToppraProfile}
 
 pub using @trajectory {type Trapezoid}
 
 pub using @estimation {type UnscentedConfig}
 
 pub using @estimation {type UnscentedKalman}
-
-pub using @linear {type Vec}
-
-pub using @contract {trait Controller}
-
-pub using @contract {trait Estimator}
-
-pub using @contract {trait Kinematics}
-
-pub using @contract {trait Model}
-
-pub using @contract {trait Planner}
-
-pub using @contract {trait Space}
-
-pub using @contract {trait Trajectory}
-
-pub using @contract {trait Validity}
 
 // Traits

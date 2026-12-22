@@ -1,0 +1,11 @@
+// Rigid-body tree Featherstone O(N) dynamics: RNEA, CRBA, and ABA.
+
+import {
+  "moonbitstack/moonvec" @vec,
+  "moonbitstack/moonmcl/spec",
+  "moonbitstack/moonmath/lie",
+}
+
+import {
+  "moonbitstack/moonmcl/spec",
+} for "test"

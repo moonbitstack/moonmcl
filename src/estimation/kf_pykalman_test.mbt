@@ -9,14 +9,12 @@
 
 ///|
 /// Build the discrete plant a case runs on.
-fn kf_case_model(
-  case : KfPykalmanCase,
-) -> @contract.StateSpace raise @linear.Refused {
-  @contract.StateSpace::discrete(
+fn kf_case_model(case : KfPykalmanCase) -> @spec.StateSpace raise @spec.Refused {
+  @spec.StateSpace::discrete(
     a=mat_of(case.transition, case.n, case.n),
-    b=@linear.Mat::zeros(case.n, 1),
+    b=@spec.mzeros(case.n, 1),
     c=mat_of(case.observation, case.m, case.n),
-    d=@linear.Mat::zeros(case.m, 1),
+    d=@spec.mzeros(case.m, 1),
     dt=1.0,
   )
 }

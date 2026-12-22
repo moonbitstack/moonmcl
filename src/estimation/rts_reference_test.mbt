@@ -7,7 +7,7 @@
 
 ///|
 /// The transition matrix repeated between every pair of consecutive steps.
-fn rts_transitions(case : RtsCase, steps : Int32) -> Array[@linear.Mat] {
+fn rts_transitions(case : RtsCase, steps : Int32) -> Array[@vec.NDArray] {
   let transitions = []
   for _ in 1..<steps {
     transitions.push(mat_of(case.transition, case.n, case.n))
@@ -86,7 +86,10 @@ test "smoothing never widens a covariance" {
       process=mat_of(case.process, case.n, case.n),
     )
     for k in 0..<steps {
-      assert_eq(smoothed[k].trace() <= covariances[k].trace() + 1.0e-12, true)
+      assert_eq(
+        @spec.mtrace(smoothed[k]) <= @spec.mtrace(covariances[k]) + 1.0e-12,
+        true,
+      )
     }
   }
 }
@@ -100,7 +103,7 @@ test "a record of one step comes back unchanged" {
     states~,
     covariances~,
     transitions=[],
-    process=@linear.Mat::identity(2),
+    process=@spec.meye(2),
   )
   assert_eq(same_vec(smoothed_states[0], [0.5, -1.0], 1.0e-15), true)
   assert_eq(
@@ -116,11 +119,11 @@ test "a record with no steps is refused" {
       states=[],
       covariances=[],
       transitions=[],
-      process=@linear.Mat::identity(2),
+      process=@spec.meye(2),
     )
     false
   } catch {
-    @linear.Refused::Empty => true
+    @spec.Refused::Empty => true
     _ => false
   }
   assert_eq(refused, true)
@@ -131,13 +134,13 @@ test "a record whose covariances do not match its states is refused" {
   let refused = try {
     let _ = @estimation.rts(
       states=[vec_of([0.0, 0.0]), vec_of([1.0, 1.0])],
-      covariances=[@linear.Mat::identity(2)],
-      transitions=[@linear.Mat::identity(2)],
-      process=@linear.Mat::identity(2),
+      covariances=[@spec.meye(2)],
+      transitions=[@spec.meye(2)],
+      process=@spec.meye(2),
     )
     false
   } catch {
-    @linear.Refused::Dimension(_) => true
+    @spec.Refused::Dimension(_) => true
     _ => false
   }
   assert_eq(refused, true)

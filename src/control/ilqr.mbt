@@ -35,27 +35,27 @@ pub let ilqr_config : IlqrConfig = {
 /// uses the model's state Jacobian and a central difference for the input one,
 /// because a plant contract only promises the former.
 pub fn ilqr(
-  model~ : &@contract.Model,
-  start~ : @linear.Vec,
-  goal~ : @linear.Vec,
-  controls~ : Array[@linear.Vec],
+  model~ : &@spec.Model,
+  start~ : @vec.NDArray,
+  goal~ : @vec.NDArray,
+  controls~ : Array[@vec.NDArray],
   dt~ : Double,
   config~ : IlqrConfig = ilqr_config,
-) -> Array[@linear.Vec] raise @linear.Refused {
+) -> Array[@vec.NDArray] raise @spec.Refused {
   let horizon = controls.length()
   if horizon == 0 {
-    raise @linear.Refused::Empty
+    raise @spec.Refused::Empty
   }
-  let n = start.len()
-  if goal.len() != n {
-    raise @linear.Refused::Dimension(got=goal.len(), want=n)
+  let n = @spec.vlen(start)
+  if @spec.vlen(goal) != n {
+    raise @spec.Refused::Dimension(got=@spec.vlen(goal), want=n)
   }
-  let m = controls[0].len()
-  let state_weight = @linear.Mat::identity(n).scale(config.state_weight)
-  let input_weight = @linear.Mat::identity(m).scale(config.input_weight)
-  let mut u = Array::make(horizon, @linear.Vec::zeros(m))
+  let m = @spec.vlen(controls[0])
+  let state_weight = @spec.mscale(@spec.meye(n), config.state_weight)
+  let input_weight = @spec.mscale(@spec.meye(m), config.input_weight)
+  let mut u = Array::make(horizon, @spec.vzeros(m))
   for k in 0..<horizon {
-    u[k] = controls[k].clone()
+    u[k] = @spec.vclone(controls[k])
   }
   let mut x = rollout(model, start, u, dt)
   let mut cost = total_cost(x, u, goal, state_weight, input_weight)
@@ -100,11 +100,11 @@ pub fn ilqr(
 ///|
 /// The states the inputs produce, with the start prepended.
 fn rollout(
-  model : &@contract.Model,
-  start : @linear.Vec,
-  controls : Array[@linear.Vec],
+  model : &@spec.Model,
+  start : @vec.NDArray,
+  controls : Array[@vec.NDArray],
   dt : Double,
-) -> Array[@linear.Vec] {
+) -> Array[@vec.NDArray] {
   let states = Array::make(controls.length() + 1, start)
   states[0] = start
   for k in 0..<controls.length() {
@@ -116,69 +116,72 @@ fn rollout(
 ///|
 /// The quadratic cost of a trajectory.
 fn total_cost(
-  states : Array[@linear.Vec],
-  controls : Array[@linear.Vec],
-  goal : @linear.Vec,
-  state_weight : @linear.Mat,
-  input_weight : @linear.Mat,
+  states : Array[@vec.NDArray],
+  controls : Array[@vec.NDArray],
+  goal : @vec.NDArray,
+  state_weight : @vec.NDArray,
+  input_weight : @vec.NDArray,
 ) -> Double {
   let mut total = 0.0
   for k in 0..<controls.length() {
-    let deviation = states[k].sub(goal)
-    total += 0.5 * deviation.dot(state_weight.apply(deviation))
-    total += 0.5 * controls[k].dot(input_weight.apply(controls[k]))
+    let deviation = @spec.vsub(states[k], goal)
+    total += 0.5 * @spec.vdot(deviation, @spec.mapply(state_weight, deviation))
+    total += 0.5 *
+      @spec.vdot(controls[k], @spec.mapply(input_weight, controls[k]))
   }
-  let last = states[states.length() - 1].sub(goal)
-  total + 0.5 * last.dot(state_weight.apply(last))
+  let last = @spec.vsub(states[states.length() - 1], goal)
+  total + 0.5 * @spec.vdot(last, @spec.mapply(state_weight, last))
 }
 
 ///|
 /// The backward pass: a feedforward term and a feedback gain per period.
 fn backward(
-  model : &@contract.Model,
-  states : Array[@linear.Vec],
-  controls : Array[@linear.Vec],
-  goal : @linear.Vec,
-  state_weight : @linear.Mat,
-  input_weight : @linear.Mat,
+  model : &@spec.Model,
+  states : Array[@vec.NDArray],
+  controls : Array[@vec.NDArray],
+  goal : @vec.NDArray,
+  state_weight : @vec.NDArray,
+  input_weight : @vec.NDArray,
   dt : Double,
   config : IlqrConfig,
-) -> (Array[@linear.Vec], Array[@linear.Mat]) raise @linear.Refused {
+) -> (Array[@vec.NDArray], Array[@vec.NDArray]) raise @spec.Refused {
   let horizon = controls.length()
-  let n = goal.len()
-  let m = controls[0].len()
-  let feedforward = Array::make(horizon, @linear.Vec::zeros(m))
-  let feedback = Array::make(horizon, @linear.Mat::zeros(m, n))
-  let mut vx = state_weight.apply(states[horizon].sub(goal))
+  let n = @spec.vlen(goal)
+  let m = @spec.vlen(controls[0])
+  let feedforward = Array::make(horizon, @spec.vzeros(m))
+  let feedback = Array::make(horizon, @spec.mzeros(m, n))
+  let mut vx = @spec.mapply(state_weight, @spec.vsub(states[horizon], goal))
   let mut vxx = state_weight
   for k in (horizon - 1)>=..0 {
     let a = model.step_jacobian(states[k], controls[k], dt)
     let b = control_jacobian(model, states[k], controls[k], dt)
-    let lx = state_weight.apply(states[k].sub(goal))
-    let lu = input_weight.apply(controls[k])
-    let at_vx = a.transpose().apply(vx)
-    let bt_vx = b.transpose().apply(vx)
-    let qx = lx.add(at_vx)
-    let qu = lu.add(bt_vx)
-    let qxx = state_weight.add(a.transpose().mul(vxx).mul(a))
-    let quu = input_weight
-      .add(b.transpose().mul(vxx).mul(b))
-      .add(@linear.Mat::identity(m).scale(config.regularisation))
-    let qux = b.transpose().mul(vxx).mul(a)
-    let step_term = @linear.solve_vec(quu, qu.scale(-1.0))
-    let gain = @linear.solve(quu, qux.scale(-1.0))
+    let lx = @spec.mapply(state_weight, @spec.vsub(states[k], goal))
+    let lu = @spec.mapply(input_weight, controls[k])
+    let at = @spec.mtrans(a)
+    let bt = @spec.mtrans(b)
+    let qx = @spec.vadd(lx, @spec.mapply(at, vx))
+    let qu = @spec.vadd(lu, @spec.mapply(bt, vx))
+    let qxx = @spec.madd(state_weight, @spec.mmul(@spec.mmul(at, vxx), a))
+    let quu = @spec.madd(
+      @spec.madd(input_weight, @spec.mmul(@spec.mmul(bt, vxx), b)),
+      @spec.mscale(@spec.meye(m), config.regularisation),
+    )
+    let qux = @spec.mmul(@spec.mmul(bt, vxx), a)
+    let step_term = @spec.msolve_vec(quu, @spec.vscale(qu, -1.0))
+    let gain = @spec.msolve(quu, @spec.mscale(qux, -1.0))
     feedforward[k] = step_term
     feedback[k] = gain
-    let kt = gain.transpose()
-    let kt_quu = kt.mul(quu)
-    vx = qx
-      .add(kt_quu.apply(step_term))
-      .add(kt.apply(qu))
-      .add(qux.transpose().apply(step_term))
-    vxx = qxx
-      .add(kt_quu.mul(gain))
-      .add(kt.mul(qux))
-      .add(qux.transpose().mul(gain))
+    let kt = @spec.mtrans(gain)
+    let kt_quu = @spec.mmul(kt, quu)
+    let quxt = @spec.mtrans(qux)
+    vx = @spec.vadd(
+      @spec.vadd(qx, @spec.mapply(kt_quu, step_term)),
+      @spec.vadd(@spec.mapply(kt, qu), @spec.mapply(quxt, step_term)),
+    )
+    vxx = @spec.madd(
+      @spec.madd(qxx, @spec.mmul(kt_quu, gain)),
+      @spec.madd(@spec.mmul(kt, qux), @spec.mmul(quxt, gain)),
+    )
     ignore(n)
   }
   (feedforward, feedback)
@@ -188,29 +191,35 @@ fn backward(
 /// The state trajectory the updated inputs produce, with the feedforward step
 /// scaled by `alpha` and the feedback taken about the previous trajectory.
 fn forward_pass(
-  model : &@contract.Model,
-  states : Array[@linear.Vec],
-  controls : Array[@linear.Vec],
-  feedforward : Array[@linear.Vec],
-  feedback : Array[@linear.Mat],
+  model : &@spec.Model,
+  states : Array[@vec.NDArray],
+  controls : Array[@vec.NDArray],
+  feedforward : Array[@vec.NDArray],
+  feedback : Array[@vec.NDArray],
   alpha : Double,
   dt : Double,
   config : IlqrConfig,
-) -> (Array[@linear.Vec], Array[@linear.Vec]) {
+) -> (Array[@vec.NDArray], Array[@vec.NDArray]) {
   let horizon = controls.length()
   let next_states = Array::make(horizon + 1, states[0])
   next_states[0] = states[0]
   let next_controls = Array::make(horizon, controls[0])
   for k in 0..<horizon {
-    let deviation = next_states[k].sub(states[k])
-    let raw = controls[k]
-      .add(feedforward[k].scale(alpha))
-      .add(feedback[k].apply(deviation))
-    let bounded = @linear.Vec::zeros(raw.len())
-    for i in 0..<raw.len() {
-      bounded.set(
+    let deviation = @spec.vsub(next_states[k], states[k])
+    let raw = @spec.vadd(
+      @spec.vadd(controls[k], @spec.vscale(feedforward[k], alpha)),
+      @spec.mapply(feedback[k], deviation),
+    )
+    let bounded = @spec.vzeros(@spec.vlen(raw))
+    for i in 0..<@spec.vlen(raw) {
+      @spec.vset(
+        bounded,
         i,
-        clamp_scalar(raw.get(i), config.control.low, config.control.high),
+        clamp_scalar(
+          @spec.vget(raw, i),
+          config.control.low,
+          config.control.high,
+        ),
       )
     }
     next_controls[k] = bounded
@@ -223,24 +232,26 @@ fn forward_pass(
 /// `d step / d u` by a central difference, the derivative the contract does not
 /// promise.
 fn control_jacobian(
-  model : &@contract.Model,
-  x : @linear.Vec,
-  u : @linear.Vec,
+  model : &@spec.Model,
+  x : @vec.NDArray,
+  u : @vec.NDArray,
   dt : Double,
-) -> @linear.Mat {
-  let m = u.len()
-  let rows = x.len()
-  let jacobian = @linear.Mat::zeros(rows, m)
+) -> @vec.NDArray {
+  let m = @spec.vlen(u)
+  let rows = @spec.vlen(x)
+  let jacobian = @spec.mzeros(rows, m)
   for j in 0..<m {
-    let bump = @linear.Vec::zeros(m)
-    bump.set(j, @contract.jacobian_step)
-    let plus = model.step(x, u.add(bump), dt)
-    let minus = model.step(x, u.sub(bump), dt)
+    let bump = @spec.vzeros(m)
+    @spec.vset(bump, j, @spec.jacobian_step)
+    let plus = model.step(x, @spec.vadd(u, bump), dt)
+    let minus = model.step(x, @spec.vsub(u, bump), dt)
     for i in 0..<rows {
-      jacobian.set(
+      @spec.mset(
+        jacobian,
         i,
         j,
-        (plus.get(i) - minus.get(i)) / (2.0 * @contract.jacobian_step),
+        (@spec.vget(plus, i) - @spec.vget(minus, i)) /
+        (2.0 * @spec.jacobian_step),
       )
     }
   }

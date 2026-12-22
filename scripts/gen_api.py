@@ -25,51 +25,55 @@ MODULE = "moonbitstack/moonmcl"
 
 PACKAGES = [
     {
-        "key": "linear",
-        "title": "linear",
-        "blurb": "Dense linear algebra on plain arrays: a row-major `Mat`, a flat "
-        "`Vec`, and the factorisations the control solvers are built on.",
-    },
-    {
-        "key": "contract",
-        "title": "contract",
+        "key": "spec",
+        "title": "spec",
         "blurb": "The traits every algorithm is written against — `Model`, "
         "`Controller`, `Estimator`, `Trajectory`, `Kinematics`, `Space`, `Validity` "
-        "and `Planner` — and the shared records that go with them.",
+        "and `Planner` — thin `@moonvec.NDArray` helpers, `@moonvec/linalg` "
+        "delegations, and `Refused`.",
     },
     {
         "key": "control",
         "title": "control",
-        "blurb": "Feedback: the PID family and its combinators, LQR and its integral "
-        "form, the iterative LQR, a box-constrained MPC, the two geometric path "
-        "followers, computed torque, impedance and a barrier filter.",
+        "blurb": "Feedback: the PID family and its combinators, frequency "
+        "response (`bode`, `nyquist`, `margin`, Lyapunov Gramians, gain scheduling), "
+        "LQR and its integral form, the iterative LQR, `@moonopt/qp`-backed MPC, "
+        "the two geometric path followers, computed torque, impedance and a barrier filter.",
     },
     {
         "key": "estimation",
         "title": "estimation",
         "blurb": "State estimation: the linear Kalman filter, its extended and "
         "unscented forms over any plant, a particle filter, the one-dimensional "
-        "trackers and the backward smoothing pass.",
+        "trackers, RTS backward smoothing, and SE(2)/SE(3) Lie-group pose-graph SLAM.",
     },
     {
         "key": "trajectory",
         "title": "trajectory",
-        "blurb": "Single-axis motion: the trapezoid and the jerk-limited profile, "
-        "polynomials, a natural cubic spline, a clamped B-spline, and the "
-        "synchroniser that runs several axes on one clock.",
+        "blurb": "Motion profiles: the trapezoid and jerk-limited S-curve, "
+        "polynomials, natural cubic and clamped B-splines, multi-axis clock "
+        "synchronisation, and TOPP-RA time-optimal path parameterisation.",
     },
     {
         "key": "planning",
         "title": "planning",
-        "blurb": "Motion planning: the sampling planners over any state space, the "
-        "Dubins and Reeds-Shepp car spaces, the two local planners, and the bridge "
-        "to the graph package's grid searches.",
+        "blurb": "Motion planning: sampling planners (`Rrt`, `RrtConnect`, `RrtStar`, "
+        "`InformedRrtStar`, `BitStar`, `Prm`), CHOMP covariant trajectory smoothing, "
+        "Dubins and Reeds-Shepp car spaces, local planners, and the `@moongraph` grid bridge.",
     },
     {
         "key": "kinematics",
         "title": "kinematics",
-        "blurb": "Mechanisms: the wheeled bases and their steering, the n-link "
-        "planar arm with a damped inverse, the delta cell, the SCARA and the gantry.",
+        "blurb": "Mechanisms: wheeled bases and steering, the n-link planar arm, "
+        "delta cell, SCARA, gantry, 3D `Pose3`, and N-DoF spatial serial manipulators "
+        "via PoE and modified DH (`SpatialArm`).",
+    },
+    {
+        "key": "dynamics",
+        "title": "dynamics",
+        "blurb": "Rigid-body tree Featherstone O(N) dynamics: 6D Plucker algebra, "
+        "RNEA inverse dynamics, CRBA inertia matrix, ABA forward dynamics, and "
+        "total mechanical energy.",
     },
     {
         "key": "laws",

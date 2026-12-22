@@ -28,7 +28,7 @@ pub fn grid_path(
   start~ : Int32,
   goal~ : Int32,
   search~ : GridSearch = AStar,
-) -> Array[Int32] raise @linear.Refused {
+) -> Array[Int32] raise @spec.Refused {
   let found = match search {
     Dijkstra => dijkstra_to(grid, start, goal)
     AStar => grid.a_star(start, goal)
@@ -43,7 +43,7 @@ pub fn grid_path(
       }
       out
     }
-    None => raise @linear.Refused::Unreachable
+    None => raise @spec.Refused::Unreachable
   }
 }
 
@@ -98,18 +98,18 @@ pub(all) struct GridSpace {
 pub fn GridSpace::new(
   grid : @graph_grid.Grid,
   resolution~ : Double = 1.0,
-) -> GridSpace raise @linear.Refused {
+) -> GridSpace raise @spec.Refused {
   if resolution <= 0.0 {
-    raise @linear.Refused::Gain(got=resolution)
+    raise @spec.Refused::Gain(got=resolution)
   }
   { grid, resolution, }
 }
 
 ///|
 /// Whether the cell holding `x` is free.
-fn GridSpace::free(self : GridSpace, x : @linear.Vec) -> Bool {
-  let column = (x.get(0) / self.resolution).round().to_int()
-  let row = (x.get(1) / self.resolution).round().to_int()
+fn GridSpace::free(self : GridSpace, x : @vec.NDArray) -> Bool {
+  let column = (@spec.vget(x, 0) / self.resolution).round().to_int()
+  let row = (@spec.vget(x, 1) / self.resolution).round().to_int()
   if column < 0 ||
     row < 0 ||
     column >= self.grid.width() ||
@@ -120,37 +120,37 @@ fn GridSpace::free(self : GridSpace, x : @linear.Vec) -> Bool {
 }
 
 ///|
-pub impl @contract.Space for GridSpace with fn sample(self, rng) {
+pub impl @spec.Space for GridSpace with fn sample(self, rng) {
   let column = (@rand.random(rng) * self.grid.width().to_double()).to_int()
   let row = (@rand.random(rng) * self.grid.height().to_double()).to_int()
-  @linear.Vec::of([
+  @spec.vof([
     column.to_double() * self.resolution,
     row.to_double() * self.resolution,
   ])
 }
 
 ///|
-pub impl @contract.Space for GridSpace with fn distance(self, a, b) {
+pub impl @spec.Space for GridSpace with fn distance(self, a, b) {
   ignore(self)
-  a.sub(b).norm()
+  @spec.vdist(a, b)
 }
 
 ///|
-pub impl @contract.Space for GridSpace with fn interpolate(self, a, b, t) {
+pub impl @spec.Space for GridSpace with fn interpolate(self, a, b, t) {
   ignore(self)
-  a.add(b.sub(a).scale(t))
+  @spec.vlerp(a, b, t)
 }
 
 ///|
-pub impl @contract.Validity for GridSpace with fn valid(self, x) {
+pub impl @spec.Validity for GridSpace with fn valid(self, x) {
   self.free(x)
 }
 
 ///|
-pub extend GridSpace with @contract.Space::{sample, distance, interpolate}
+pub extend GridSpace with @spec.Space::{sample, distance, interpolate}
 
 ///|
-pub extend GridSpace with @contract.Validity::{valid, motion}
+pub extend GridSpace with @spec.Validity::{valid, motion}
 
 ///|
 pub extend GridSearch with @debug.Debug::{to_repr}

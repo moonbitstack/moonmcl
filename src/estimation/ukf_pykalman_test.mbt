@@ -45,7 +45,7 @@ test "the unscented filter follows a second implementation" {
       filter.correct(vec_of([value])) catch {
         _ => abort("the reference accepted this measurement")
       }
-      states.push(filter.state().to_array())
+      states.push(@spec.vto_array(filter.state()))
     }
     assert_eq(states.length(), case.states.length())
     for k in 0..<states.length() {

@@ -9,17 +9,17 @@
 /// `t * duration_i / duration`, and its velocity and acceleration are scaled by
 /// the same factor and its square. The path is preserved, the timing is not.
 pub(all) struct Synced {
-  axes : Array[&@contract.Trajectory]
+  axes : Array[&@spec.Trajectory]
   duration : Double
 }
 
 ///|
 /// A synchronised set from axes that already have a duration.
 pub fn Synced::new(
-  axes~ : Array[&@contract.Trajectory],
-) -> Synced raise @linear.Refused {
+  axes~ : Array[&@spec.Trajectory],
+) -> Synced raise @spec.Refused {
   if axes.length() == 0 {
-    raise @linear.Refused::Empty
+    raise @spec.Refused::Empty
   }
   let mut longest = 0.0
   for i in 0..<axes.length() {
@@ -29,7 +29,7 @@ pub fn Synced::new(
     }
   }
   if longest <= 0.0 {
-    raise @linear.Refused::Unreachable
+    raise @spec.Refused::Unreachable
   }
   { axes, duration: longest, }
 }
@@ -47,10 +47,10 @@ pub fn Synced::axis_sample(
   self : Synced,
   index : Int32,
   t : Double,
-) -> @contract.Sample {
+) -> @spec.Sample {
   let factor = self.stretch(index)
   let sample = self.axes[index].sample(t * factor)
-  @contract.Sample::new(
+  @spec.Sample::new(
     position=sample.position,
     velocity=sample.velocity * factor,
     acceleration=sample.acceleration * factor * factor,
@@ -60,8 +60,8 @@ pub fn Synced::axis_sample(
 
 ///|
 /// Every axis sampled at the same instant.
-pub fn Synced::sample_all(self : Synced, t : Double) -> Array[@contract.Sample] {
-  let out = Array::make(self.axes.length(), @contract.Sample::still(0.0))
+pub fn Synced::sample_all(self : Synced, t : Double) -> Array[@spec.Sample] {
+  let out = Array::make(self.axes.length(), @spec.Sample::still(0.0))
   for i in 0..<self.axes.length() {
     out[i] = self.axis_sample(i, t)
   }
@@ -69,19 +69,19 @@ pub fn Synced::sample_all(self : Synced, t : Double) -> Array[@contract.Sample] 
 }
 
 ///|
-pub impl @contract.Trajectory for Synced with fn duration(self) {
+pub impl @spec.Trajectory for Synced with fn duration(self) {
   self.duration
 }
 
 ///|
-pub impl @contract.Trajectory for Synced with fn sample(self, t) {
+pub impl @spec.Trajectory for Synced with fn sample(self, t) {
   // A synchronised set is not a single axis; the first axis is the one a caller
   // that treats it as one gets, and `sample_all` is the honest interface.
   self.axis_sample(0, t)
 }
 
 ///|
-pub extend Synced with @contract.Trajectory::{duration, sample}
+pub extend Synced with @spec.Trajectory::{duration, sample}
 
 ///|
 impl @debug.Debug for Synced with fn to_repr(self) {

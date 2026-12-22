@@ -47,34 +47,36 @@ pub let dynamic_window : DynamicWindow = {
 /// `obstacles`, which are points.
 pub fn DynamicWindow::command(
   self : DynamicWindow,
-  pose~ : @linear.Vec,
-  velocity~ : @linear.Vec,
-  goal~ : @linear.Vec,
-  obstacles~ : ArrayView[@linear.Vec],
+  pose~ : @vec.NDArray,
+  velocity~ : @vec.NDArray,
+  goal~ : @vec.NDArray,
+  obstacles~ : ArrayView[@vec.NDArray],
   dt~ : Double = 0.1,
-) -> @linear.Vec raise @linear.Refused {
-  if pose.len() < 3 || velocity.len() < 2 || goal.len() < 2 {
-    raise @linear.Refused::Dimension(got=pose.len(), want=3)
+) -> @vec.NDArray raise @spec.Refused {
+  if @spec.vlen(pose) < 3 || @spec.vlen(velocity) < 2 || @spec.vlen(goal) < 2 {
+    raise @spec.Refused::Dimension(got=@spec.vlen(pose), want=3)
   }
   if self.resolution_velocity <= 0.0 || self.resolution_rotation <= 0.0 {
-    raise @linear.Refused::Gain(got=self.resolution_velocity)
+    raise @spec.Refused::Gain(got=self.resolution_velocity)
   }
   // The window: what the drives can reach from the current velocity in one
   // period, cut by the absolute limits.
-  let low_velocity = if velocity.get(0) - self.max_acceleration * dt >
+  let low_velocity = if @spec.vget(velocity, 0) - self.max_acceleration * dt >
     self.min_velocity {
-    velocity.get(0) - self.max_acceleration * dt
+    @spec.vget(velocity, 0) - self.max_acceleration * dt
   } else {
     self.min_velocity
   }
-  let high_velocity = if velocity.get(0) + self.max_acceleration * dt <
+  let high_velocity = if @spec.vget(velocity, 0) + self.max_acceleration * dt <
     self.max_velocity {
-    velocity.get(0) + self.max_acceleration * dt
+    @spec.vget(velocity, 0) + self.max_acceleration * dt
   } else {
     self.max_velocity
   }
-  let low_rotation = velocity.get(1) - self.max_rotation_acceleration * dt
-  let high_rotation = velocity.get(1) + self.max_rotation_acceleration * dt
+  let low_rotation = @spec.vget(velocity, 1) -
+    self.max_rotation_acceleration * dt
+  let high_rotation = @spec.vget(velocity, 1) +
+    self.max_rotation_acceleration * dt
   let mut best_velocity = 0.0
   let mut best_rotation = 0.0
   let mut best_score = -1.0e30
@@ -104,7 +106,7 @@ pub fn DynamicWindow::command(
     }
     v = v + self.resolution_velocity
   }
-  @linear.Vec::of([best_velocity, best_rotation])
+  @spec.vof([best_velocity, best_rotation])
 }
 
 ///|
@@ -113,15 +115,15 @@ pub fn DynamicWindow::command(
 /// comes closer than the margin scores below every admissible one.
 fn DynamicWindow::evaluate(
   self : DynamicWindow,
-  pose : @linear.Vec,
-  goal : @linear.Vec,
-  obstacles : ArrayView[@linear.Vec],
+  pose : @vec.NDArray,
+  goal : @vec.NDArray,
+  obstacles : ArrayView[@vec.NDArray],
   velocity : Double,
   rotation : Double,
 ) -> (Double, Double) {
-  let mut x = pose.get(0)
-  let mut y = pose.get(1)
-  let mut heading = pose.get(2)
+  let mut x = @spec.vget(pose, 0)
+  let mut y = @spec.vget(pose, 1)
+  let mut heading = @spec.vget(pose, 2)
   let steps = 16
   let step = self.predict / steps.to_double()
   let mut clearance = 1.0e30
@@ -139,8 +141,8 @@ fn DynamicWindow::evaluate(
         y,
         next_x,
         next_y,
-        obstacles[i].get(0),
-        obstacles[i].get(1),
+        @spec.vget(obstacles[i], 0),
+        @spec.vget(obstacles[i], 1),
       )
       if distance < clearance {
         clearance = distance
@@ -150,7 +152,7 @@ fn DynamicWindow::evaluate(
     y = next_y
     heading = heading + rotation * step
   }
-  let to_goal = @math.atan2(goal.get(1) - y, goal.get(0) - x)
+  let to_goal = @math.atan2(@spec.vget(goal, 1) - y, @spec.vget(goal, 0) - x)
   let alignment = @math.cos(to_goal - heading)
   let room = if clearance < self.clearance {
     clearance / self.clearance
@@ -223,15 +225,15 @@ pub let potential_field : PotentialField = {
 /// The velocity command for this step, as a two-dimensional motion.
 pub fn PotentialField::command(
   self : PotentialField,
-  position~ : @linear.Vec,
-  goal~ : @linear.Vec,
-  obstacles~ : ArrayView[@linear.Vec],
-) -> @linear.Vec {
-  let n = position.len()
-  let mut force = goal.sub(position).scale(self.attraction)
+  position~ : @vec.NDArray,
+  goal~ : @vec.NDArray,
+  obstacles~ : ArrayView[@vec.NDArray],
+) -> @vec.NDArray {
+  let n = @spec.vlen(position)
+  let mut force = @spec.vscale(@spec.vsub(goal, position), self.attraction)
   for i in 0..<obstacles.length() {
-    let away = position.sub(obstacles[i])
-    let distance = away.norm()
+    let away = @spec.vsub(position, obstacles[i])
+    let distance = @spec.vnorm(away)
     if distance <= 0.0 || distance >= self.influence {
       continue
     }
@@ -240,13 +242,13 @@ pub fn PotentialField::command(
     let magnitude = self.repulsion *
       (1.0 / distance - 1.0 / self.influence) /
       (distance * distance)
-    force = force.add(away.scale(magnitude / distance))
+    force = @spec.vadd(force, @spec.vscale(away, magnitude / distance))
   }
-  let norm = force.norm()
+  let norm = @spec.vnorm(force)
   if norm == 0.0 {
-    return @linear.Vec::zeros(n)
+    return @spec.vzeros(n)
   }
-  force.scale(self.step / norm)
+  @spec.vscale(force, self.step / norm)
 }
 
 ///|

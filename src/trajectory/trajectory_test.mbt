@@ -4,7 +4,7 @@
 // they promise, and the splines against the knots they pass through.
 
 ///|
-fn refused(f : () -> Unit raise @linear.Refused) -> @linear.Refused? {
+fn refused(f : () -> Unit raise @spec.Refused) -> @spec.Refused? {
   try {
     f()
     None
@@ -152,7 +152,7 @@ test "scurve runs backwards for a negative distance" {
 ///|
 test "scurve refuses a boundary acceleration outside the limit" {
   match
-    refused(fn() raise @linear.Refused {
+    refused(fn() raise @spec.Refused {
       ignore(
         @trajectory.scurve(
           distance=1.0,
@@ -163,7 +163,7 @@ test "scurve refuses a boundary acceleration outside the limit" {
         ),
       )
     }) {
-    Some(@linear.Refused::Unreachable) => ()
+    Some(@spec.Refused::Unreachable) => ()
     _ => abort("expected Unreachable")
   }
 }
@@ -171,7 +171,7 @@ test "scurve refuses a boundary acceleration outside the limit" {
 ///|
 test "scurve refuses a boundary velocity against the direction of travel" {
   match
-    refused(fn() raise @linear.Refused {
+    refused(fn() raise @spec.Refused {
       ignore(
         @trajectory.scurve(
           distance=1.0,
@@ -182,7 +182,7 @@ test "scurve refuses a boundary velocity against the direction of travel" {
         ),
       )
     }) {
-    Some(@linear.Refused::Unreachable) => ()
+    Some(@spec.Refused::Unreachable) => ()
     _ => abort("expected Unreachable")
   }
 }

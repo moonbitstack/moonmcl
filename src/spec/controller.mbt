@@ -9,10 +9,10 @@ pub(open) trait Controller {
   /// The input for one control period of `dt` seconds.
   fn update(
     Self,
-    reference : @linear.Vec,
-    measurement : @linear.Vec,
+    reference : @vec.NDArray,
+    measurement : @vec.NDArray,
     dt : Double,
-  ) -> @linear.Vec
+  ) -> @vec.NDArray
 
   ///|
   /// Drop the accumulated state (an integrator, a stored derivative) and start

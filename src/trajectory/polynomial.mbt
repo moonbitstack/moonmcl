@@ -45,21 +45,26 @@ pub fn cubic(
   start_velocity~ : Double,
   end_velocity~ : Double,
   duration~ : Double,
-) -> Polynomial raise @linear.Refused {
+) -> Polynomial raise @spec.Refused {
   if duration <= 0.0 {
-    raise @linear.Refused::Range(got=duration, low=1.0e-12, high=1.0e12)
+    raise @spec.Refused::Range(got=duration, low=1.0e-12, high=1.0e12)
   }
   let t = duration
   // Solve for the two higher coefficients; the first two come from the boundary
   // position and velocity.
-  let matrix = @linear.Mat::of([[t * t, t * t * t], [2.0 * t, 3.0 * t * t]])
-  let right = @linear.Mat::of([
+  let matrix = @spec.mof([[t * t, t * t * t], [2.0 * t, 3.0 * t * t]])
+  let right = @spec.mof([
     [end - start - start_velocity * t],
     [end_velocity - start_velocity],
   ])
-  let solved = @linear.solve(matrix, right)
+  let solved = @spec.msolve(matrix, right)
   {
-    coefficients: [start, start_velocity, solved.get(0, 0), solved.get(1, 0)],
+    coefficients: [
+      start,
+      start_velocity,
+      @spec.mget(solved, 0, 0),
+      @spec.mget(solved, 1, 0),
+    ],
     duration,
   }
 }
@@ -77,49 +82,49 @@ pub fn quintic(
   end_velocity~ : Double,
   end_acceleration~ : Double,
   duration~ : Double,
-) -> Polynomial raise @linear.Refused {
+) -> Polynomial raise @spec.Refused {
   if duration <= 0.0 {
-    raise @linear.Refused::Range(got=duration, low=1.0e-12, high=1.0e12)
+    raise @spec.Refused::Range(got=duration, low=1.0e-12, high=1.0e12)
   }
   let t = duration
   let quadratic = 0.5 * start_acceleration
-  let matrix = @linear.Mat::of([
+  let matrix = @spec.mof([
     [t * t * t, t * t * t * t, t * t * t * t * t],
     [3.0 * t * t, 4.0 * t * t * t, 5.0 * t * t * t * t],
     [6.0 * t, 12.0 * t * t, 20.0 * t * t * t],
   ])
-  let right = @linear.Mat::of([
+  let right = @spec.mof([
     [end - start - start_velocity * t - quadratic * t * t],
     [end_velocity - start_velocity - 2.0 * quadratic * t],
     [end_acceleration - 2.0 * quadratic],
   ])
-  let solved = @linear.solve(matrix, right)
+  let solved = @spec.msolve(matrix, right)
   {
     coefficients: [
       start,
       start_velocity,
       quadratic,
-      solved.get(0, 0),
-      solved.get(1, 0),
-      solved.get(2, 0),
+      @spec.mget(solved, 0, 0),
+      @spec.mget(solved, 1, 0),
+      @spec.mget(solved, 2, 0),
     ],
     duration,
   }
 }
 
 ///|
-pub impl @contract.Trajectory for Polynomial with fn duration(self) {
+pub impl @spec.Trajectory for Polynomial with fn duration(self) {
   self.duration
 }
 
 ///|
-pub impl @contract.Trajectory for Polynomial with fn sample(self, t) {
+pub impl @spec.Trajectory for Polynomial with fn sample(self, t) {
   let (position, velocity, acceleration, jerk) = self.evaluate(t)
-  @contract.Sample::new(position~, velocity~, acceleration~, jerk~)
+  @spec.Sample::new(position~, velocity~, acceleration~, jerk~)
 }
 
 ///|
-pub extend Polynomial with @contract.Trajectory::{duration, sample}
+pub extend Polynomial with @spec.Trajectory::{duration, sample}
 
 ///|
 pub extend Polynomial with @debug.Debug::{to_repr}

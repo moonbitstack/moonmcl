@@ -72,7 +72,7 @@ pub(all) struct DubinsPath {
   word : DubinsWord
   lengths : (Double, Double, Double)
   length : Double
-  origin : @linear.Vec
+  origin : @vec.NDArray
   radius : Double
 }
 
@@ -90,12 +90,12 @@ pub(all) struct Dubins {
 pub fn Dubins::new(
   turning_radius~ : Double,
   extent~ : Double = 1.0,
-) -> Dubins raise @linear.Refused {
+) -> Dubins raise @spec.Refused {
   if turning_radius <= 0.0 {
-    raise @linear.Refused::Gain(got=turning_radius)
+    raise @spec.Refused::Gain(got=turning_radius)
   }
   if extent <= 0.0 {
-    raise @linear.Refused::Gain(got=extent)
+    raise @spec.Refused::Gain(got=extent)
   }
   { turning_radius, extent, }
 }
@@ -197,26 +197,26 @@ fn word_lengths(
 /// that only want to drive one take `path`.
 pub fn Dubins::paths(
   self : Dubins,
-  start~ : @linear.Vec,
-  goal~ : @linear.Vec,
-) -> Array[DubinsPath] raise @linear.Refused {
-  if start.len() < 3 || goal.len() < 3 {
-    raise @linear.Refused::Dimension(got=start.len(), want=3)
+  start~ : @vec.NDArray,
+  goal~ : @vec.NDArray,
+) -> Array[DubinsPath] raise @spec.Refused {
+  if @spec.vlen(start) < 3 || @spec.vlen(goal) < 3 {
+    raise @spec.Refused::Dimension(got=@spec.vlen(start), want=3)
   }
   let radius = self.turning_radius
   // The words are written for a car at the origin facing along the x axis, so the
   // goal goes into that frame first; the path then runs back out through the
   // start pose's heading.
-  let offset_x = goal.get(0) - start.get(0)
-  let offset_y = goal.get(1) - start.get(1)
-  let cosine = @math.cos(start.get(2))
-  let sine = @math.sin(start.get(2))
+  let offset_x = @spec.vget(goal, 0) - @spec.vget(start, 0)
+  let offset_y = @spec.vget(goal, 1) - @spec.vget(start, 1)
+  let cosine = @math.cos(@spec.vget(start, 2))
+  let sine = @math.sin(@spec.vget(start, 2))
   let dx = (offset_x * cosine + offset_y * sine) / radius
   let dy = (-offset_x * sine + offset_y * cosine) / radius
   let distance = (dx * dx + dy * dy).sqrt()
   let heading = @math.atan2(dy, dx)
   let alpha = mod_two_pi(-heading)
-  let beta = mod_two_pi(goal.get(2) - start.get(2) - heading)
+  let beta = mod_two_pi(@spec.vget(goal, 2) - @spec.vget(start, 2) - heading)
   let words = [
     DubinsWord::Lsl,
     DubinsWord::Rsr,
@@ -249,26 +249,26 @@ pub fn Dubins::paths(
 /// The shortest Dubins path between two `(x, y, heading)` poses.
 pub fn Dubins::path(
   self : Dubins,
-  start~ : @linear.Vec,
-  goal~ : @linear.Vec,
-) -> DubinsPath raise @linear.Refused {
-  if start.len() < 3 || goal.len() < 3 {
-    raise @linear.Refused::Dimension(got=start.len(), want=3)
+  start~ : @vec.NDArray,
+  goal~ : @vec.NDArray,
+) -> DubinsPath raise @spec.Refused {
+  if @spec.vlen(start) < 3 || @spec.vlen(goal) < 3 {
+    raise @spec.Refused::Dimension(got=@spec.vlen(start), want=3)
   }
   let radius = self.turning_radius
   // The words are written for a car at the origin facing along the x axis, so the
   // goal goes into that frame first; the path then runs back out through the
   // start pose's heading.
-  let offset_x = goal.get(0) - start.get(0)
-  let offset_y = goal.get(1) - start.get(1)
-  let cosine = @math.cos(start.get(2))
-  let sine = @math.sin(start.get(2))
+  let offset_x = @spec.vget(goal, 0) - @spec.vget(start, 0)
+  let offset_y = @spec.vget(goal, 1) - @spec.vget(start, 1)
+  let cosine = @math.cos(@spec.vget(start, 2))
+  let sine = @math.sin(@spec.vget(start, 2))
   let dx = (offset_x * cosine + offset_y * sine) / radius
   let dy = (-offset_x * sine + offset_y * cosine) / radius
   let distance = (dx * dx + dy * dy).sqrt()
   let heading = @math.atan2(dy, dx)
   let alpha = mod_two_pi(-heading)
-  let beta = mod_two_pi(goal.get(2) - start.get(2) - heading)
+  let beta = mod_two_pi(@spec.vget(goal, 2) - @spec.vget(start, 2) - heading)
   let words = [
     DubinsWord::Lsl,
     DubinsWord::Rsr,
@@ -313,13 +313,13 @@ pub fn Dubins::path(
   }
   match best {
     Some(path) => path
-    None => raise @linear.Refused::Unreachable
+    None => raise @spec.Refused::Unreachable
   }
 }
 
 ///|
 /// The pose at `distance` travelled along the path.
-pub fn DubinsPath::at(self : DubinsPath, distance : Double) -> @linear.Vec {
+pub fn DubinsPath::at(self : DubinsPath, distance : Double) -> @vec.NDArray {
   let (first, second, third) = self.lengths
   let radius = self.radius
   // Which piece the distance falls in, and how far into it.
@@ -329,9 +329,9 @@ pub fn DubinsPath::at(self : DubinsPath, distance : Double) -> @linear.Vec {
     (piece_of(self.word, 1), second),
     (piece_of(self.word, 2), third),
   ]
-  let mut x = self.origin.get(0)
-  let mut y = self.origin.get(1)
-  let mut heading = self.origin.get(2)
+  let mut x = @spec.vget(self.origin, 0)
+  let mut y = @spec.vget(self.origin, 1)
+  let mut heading = @spec.vget(self.origin, 2)
   for i in 0..<3 {
     let (turn, length) = pieces[i]
     let travelled = if remaining > length { length } else { remaining }
@@ -356,7 +356,7 @@ pub fn DubinsPath::at(self : DubinsPath, distance : Double) -> @linear.Vec {
       break
     }
   }
-  @linear.Vec::of([x, y, mod_two_pi(heading)])
+  @spec.vof([x, y, mod_two_pi(heading)])
 }
 
 ///|
@@ -373,43 +373,43 @@ fn piece_of(word : DubinsWord, index : Int32) -> Double {
 }
 
 ///|
-pub impl @contract.Space for Dubins with fn sample(self, rng) {
+pub impl @spec.Space for Dubins with fn sample(self, rng) {
   let x = (@rand.random(rng) * 2.0 - 1.0) * self.extent
   let y = (@rand.random(rng) * 2.0 - 1.0) * self.extent
   let heading = @rand.random(rng) * full_turn - half_turn
-  @linear.Vec::of([x, y, heading])
+  @spec.vof([x, y, heading])
 }
 
 ///|
-pub impl @contract.Space for Dubins with fn distance(self, a, b) {
+pub impl @spec.Space for Dubins with fn distance(self, a, b) {
   // A pose that is not three numbers has no Dubins path; the straight-line
   // distance keeps the planner moving rather than failing the whole search.
   self.path(start=a, goal=b).length catch {
     _ => {
-      let dx = b.get(0) - a.get(0)
-      let dy = b.get(1) - a.get(1)
+      let dx = @spec.vget(b, 0) - @spec.vget(a, 0)
+      let dy = @spec.vget(b, 1) - @spec.vget(a, 1)
       (dx * dx + dy * dy).sqrt()
     }
   }
 }
 
 ///|
-pub impl @contract.Space for Dubins with fn interpolate(self, a, b, t) {
+pub impl @spec.Space for Dubins with fn interpolate(self, a, b, t) {
   try {
     let path = self.path(start=a, goal=b)
     path.at(path.length * t)
   } catch {
     _ =>
-      @linear.Vec::of([
-        a.get(0) + t * (b.get(0) - a.get(0)),
-        a.get(1) + t * (b.get(1) - a.get(1)),
-        a.get(2) + t * (b.get(2) - a.get(2)),
+      @spec.vof([
+        @spec.vget(a, 0) + t * (@spec.vget(b, 0) - @spec.vget(a, 0)),
+        @spec.vget(a, 1) + t * (@spec.vget(b, 1) - @spec.vget(a, 1)),
+        @spec.vget(a, 2) + t * (@spec.vget(b, 2) - @spec.vget(a, 2)),
       ])
   }
 }
 
 ///|
-pub extend Dubins with @contract.Space::{sample, distance, interpolate}
+pub extend Dubins with @spec.Space::{sample, distance, interpolate}
 
 ///|
 pub extend DubinsWord with @debug.Debug::{to_repr}
