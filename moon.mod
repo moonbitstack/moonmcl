@@ -1,6 +1,6 @@
 name = "moonbitstack/moonmcl"
 
-version = "0.2.1"
+version = "0.2.2"
 
 readme = "README.md"
 
@@ -100,13 +100,13 @@ keywords = [
 description = "MoonBit Motion Control Library: contracts for models, controllers, estimators, trajectories, kinematics, dynamics, and planners backed by moonvec NDArray, moonmath Lie groups, and moonopt QP."
 
 import {
-  "moonbitstack/moongraph@0.4.1",
-  "moonbitstack/moonstl@0.7.1",
-  "moonbitstack/moonrand@0.3.1",
-  "moonbitstack/moonvec@0.2.6",
-  "moonbitstack/moonmath@0.5.0",
-  "moonbitstack/moonopt@0.2.3",
-  "moonbitstack/moonsym@0.1.6",
+  "moonbitstack/moongraph@0.4.2",
+  "moonbitstack/moonstl@0.7.2",
+  "moonbitstack/moonrand@0.4.0",
+  "moonbitstack/moonvec@0.2.7",
+  "moonbitstack/moonmath@0.5.1",
+  "moonbitstack/moonopt@0.2.4",
+  "moonbitstack/moonsym@0.1.7",
 }
 
 source = "src"
