@@ -11,6 +11,8 @@ pub fn bode(Array[Double], Array[Double], Array[Double]) -> Array[FreqPoint]
 
 pub fn box_qp(h~ : @moonvec.NDArray, f~ : @moonvec.NDArray, lower~ : @moonvec.NDArray, upper~ : @moonvec.NDArray, config? : QpConfig) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
 
+pub fn care(a~ : @moonvec.NDArray, b~ : @moonvec.NDArray, q~ : @moonvec.NDArray, r~ : @moonvec.NDArray, initial_gain? : @moonvec.NDArray, iterations? : Int32, tolerance? : Double) -> Riccati raise @moonbitstack/moonmcl/spec.Refused
+
 pub let cbf_config : CbfConfig
 
 pub fn cbf_filter(nominal~ : @moonvec.NDArray, gradient~ : @moonvec.NDArray, drift~ : Double, barrier~ : Double, alpha~ : Double, lower~ : @moonvec.NDArray, upper~ : @moonvec.NDArray, config? : CbfConfig) -> @moonvec.NDArray
@@ -23,6 +25,8 @@ pub fn dare(a~ : @moonvec.NDArray, b~ : @moonvec.NDArray, q~ : @moonvec.NDArray,
 
 pub let feedforward : Feedforward
 
+pub fn hocbf_clf_filter(nominal~ : @moonvec.NDArray, constraints~ : Array[CbfConstraint], lower~ : @moonvec.NDArray, upper~ : @moonvec.NDArray, clf_grad? : @moonvec.NDArray, clf_drift? : Double, clf_value? : Double, clf_rate? : Double, slack_weight? : Double, config? : CbfConfig) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
+
 pub fn ilqr(model~ : &@moonbitstack/moonmcl/spec.Model, start~ : @moonvec.NDArray, goal~ : @moonvec.NDArray, controls~ : Array[@moonvec.NDArray], dt~ : Double, config? : IlqrConfig) -> Array[@moonvec.NDArray] raise @moonbitstack/moonmcl/spec.Refused
 
 pub let ilqr_config : IlqrConfig
@@ -34,6 +38,8 @@ pub fn lqr(a~ : @moonvec.NDArray, b~ : @moonvec.NDArray, q~ : @moonvec.NDArray, 
 pub fn margin(Array[Double], Array[Double], Array[Double]) -> Margin
 
 pub let mpc_config : MpcConfig
+
+pub let nmpc_config : NmpcConfig
 
 pub fn nyquist(Array[Double], Array[Double], Array[Double]) -> Array[(Double, Double)]
 
@@ -80,6 +86,15 @@ pub(all) struct CbfConfig {
   tolerance : Double
 }
 pub fn CbfConfig::to_repr(Self) -> @debug.Repr
+
+#derive(@debug.Debug)
+pub(all) struct CbfConstraint {
+  gradient : @moonvec.NDArray
+  drift : Double
+  barrier : Double
+  alpha : Double
+}
+pub fn CbfConstraint::to_repr(Self) -> @debug.Repr
 
 pub(all) struct ComputedTorque {
   inertia : (@moonvec.NDArray) -> @moonvec.NDArray
@@ -204,6 +219,28 @@ pub(all) struct MpcConfig {
   rate : Output
 }
 pub fn MpcConfig::to_repr(Self) -> @debug.Repr
+
+pub struct Nmpc {
+  model : &@moonbitstack/moonmcl/spec.Model
+  state_weight : @moonvec.NDArray
+  terminal_weight : @moonvec.NDArray
+  input_weight : @moonvec.NDArray
+  config : NmpcConfig
+  warm_inputs : Array[@moonvec.NDArray]
+}
+pub fn Nmpc::control(Self, state~ : @moonvec.NDArray, target~ : @moonvec.NDArray) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
+pub fn Nmpc::new(model~ : &@moonbitstack/moonmcl/spec.Model, state_weight~ : @moonvec.NDArray, input_weight~ : @moonvec.NDArray, terminal_weight? : @moonvec.NDArray, config? : NmpcConfig) -> Self raise @moonbitstack/moonmcl/spec.Refused
+pub fn Nmpc::shift_warm_start(Self) -> Unit
+
+#derive(@debug.Debug)
+pub(all) struct NmpcConfig {
+  horizon : Int32
+  dt : Double
+  iterations : Int32
+  input : Output
+  tolerance : Double
+}
+pub fn NmpcConfig::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
 pub(all) struct Output {

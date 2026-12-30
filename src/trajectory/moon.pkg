@@ -1,7 +1,10 @@
-// Single-axis motion profiles and path-constrained TOPP-RA time scaling.
+// Single-axis motion profiles, path-constrained TOPP-RA time scaling, and
+// MINCO / corridor B-spline trajectory generation over `moonpath/octree`.
 
 import {
   "moonbitstack/moonmcl/spec",
+  "moonbitstack/moonpath/octree",
+  "moonbitstack/moonopt/qp",
   "moonbitlang/core/debug",
 }
 

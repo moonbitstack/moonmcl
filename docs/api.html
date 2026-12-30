@@ -52,7 +52,7 @@
   <p class="tag">API reference</p>
   <h1>Every public item</h1>
   <p class="lede">
-    468 types, methods and values across 8 packages. The surface is
+    563 types, methods and values across 8 packages. The surface is
     read from <code>pkg.generated.mbti</code> and the notes from the source comments;
     the page is generated, so it cannot drift from the code.
   </p>
@@ -70,6 +70,7 @@
 <a href="#spec.Discretize">Discretize</a>
 <a href="#spec.Dynamics">Dynamics</a>
 <a href="#spec.Integrator">Integrator</a>
+<a href="#spec.MclConfig">MclConfig</a>
 <a href="#spec.Sample">Sample</a>
 <a href="#spec.StateSpace">StateSpace</a>
 <a href="#spec.Controller">Controller</a>
@@ -154,6 +155,7 @@
 <a href="#control.AntiWindup">AntiWindup</a>
 <a href="#control.Cascade">Cascade</a>
 <a href="#control.CbfConfig">CbfConfig</a>
+<a href="#control.CbfConstraint">CbfConstraint</a>
 <a href="#control.ComputedTorque">ComputedTorque</a>
 <a href="#control.Feedforward">Feedforward</a>
 <a href="#control.FeedforwardRunner">FeedforwardRunner</a>
@@ -166,6 +168,8 @@
 <a href="#control.Margin">Margin</a>
 <a href="#control.Mpc">Mpc</a>
 <a href="#control.MpcConfig">MpcConfig</a>
+<a href="#control.Nmpc">Nmpc</a>
+<a href="#control.NmpcConfig">NmpcConfig</a>
 <a href="#control.Output">Output</a>
 <a href="#control.Pid">Pid</a>
 <a href="#control.PidConfig">PidConfig</a>
@@ -177,10 +181,12 @@
 <a href="#control.Stanley">Stanley</a>
 <a href="#control.bode">bode</a>
 <a href="#control.box_qp">box_qp</a>
+<a href="#control.care">care</a>
 <a href="#control.cbf_filter">cbf_filter</a>
 <a href="#control.clamp_scalar">clamp_scalar</a>
 <a href="#control.controllability_gramian">controllability_gramian</a>
 <a href="#control.dare">dare</a>
+<a href="#control.hocbf_clf_filter">hocbf_clf_filter</a>
 <a href="#control.ilqr">ilqr</a>
 <a href="#control.integral_lqr">integral_lqr</a>
 <a href="#control.lqr">lqr</a>
@@ -193,27 +199,44 @@
 <a class="top" href="#estimation">estimation</a>
 <a href="#estimation.AlphaBetaGamma">AlphaBetaGamma</a>
 <a href="#estimation.Complementary">Complementary</a>
+<a href="#estimation.EsdfMap">EsdfMap</a>
+<a href="#estimation.Eskf">Eskf</a>
 <a href="#estimation.ExtendedKalman">ExtendedKalman</a>
+<a href="#estimation.ImuPreintegrator">ImuPreintegrator</a>
+<a href="#estimation.Isam2">Isam2</a>
+<a href="#estimation.IsamConfig">IsamConfig</a>
 <a href="#estimation.Kalman">Kalman</a>
+<a href="#estimation.MultiTargetTracker">MultiTargetTracker</a>
+<a href="#estimation.OccupancyGrid2D">OccupancyGrid2D</a>
 <a href="#estimation.ParticleFilter">ParticleFilter</a>
+<a href="#estimation.Rls">Rls</a>
+<a href="#estimation.RobustKernel">RobustKernel</a>
 <a href="#estimation.Se2Factor">Se2Factor</a>
 <a href="#estimation.Se3Factor">Se3Factor</a>
+<a href="#estimation.SrUkf">SrUkf</a>
+<a href="#estimation.TeaserResult">TeaserResult</a>
+<a href="#estimation.Track">Track</a>
 <a href="#estimation.UnscentedConfig">UnscentedConfig</a>
 <a href="#estimation.UnscentedKalman">UnscentedKalman</a>
+<a href="#estimation.icp_point_to_plane">icp_point_to_plane</a>
 <a href="#estimation.rts">rts</a>
 <a href="#estimation.solve_se2_graph">solve_se2_graph</a>
 <a href="#estimation.solve_se3_graph">solve_se3_graph</a>
+<a href="#estimation.teaser_register">teaser_register</a>
 <a class="top" href="#trajectory">trajectory</a>
 <a href="#trajectory.BSpline">BSpline</a>
 <a href="#trajectory.CubicSpline">CubicSpline</a>
+<a href="#trajectory.MincoTrajectory">MincoTrajectory</a>
 <a href="#trajectory.PathBound">PathBound</a>
 <a href="#trajectory.Polynomial">Polynomial</a>
 <a href="#trajectory.Scurve">Scurve</a>
 <a href="#trajectory.Synced">Synced</a>
 <a href="#trajectory.ToppraPoint">ToppraPoint</a>
 <a href="#trajectory.ToppraProfile">ToppraProfile</a>
+<a href="#trajectory.ToppraTrajectory">ToppraTrajectory</a>
 <a href="#trajectory.Trapezoid">Trapezoid</a>
 <a href="#trajectory.b_spline">b_spline</a>
+<a href="#trajectory.corridor_minco">corridor_minco</a>
 <a href="#trajectory.cubic">cubic</a>
 <a href="#trajectory.cubic_spline">cubic_spline</a>
 <a href="#trajectory.quintic">quintic</a>
@@ -222,6 +245,7 @@
 <a href="#trajectory.trapezoid">trapezoid</a>
 <a class="top" href="#planning">planning</a>
 <a href="#planning.BitStar">BitStar</a>
+<a href="#planning.Clothoid">Clothoid</a>
 <a href="#planning.Dubins">Dubins</a>
 <a href="#planning.DubinsPath">DubinsPath</a>
 <a href="#planning.DubinsWord">DubinsWord</a>
@@ -255,8 +279,20 @@
 <a href="#kinematics.Scara">Scara</a>
 <a href="#kinematics.SpatialArm">SpatialArm</a>
 <a href="#kinematics.SpatialJoint">SpatialJoint</a>
+<a href="#kinematics.WbikConfig">WbikConfig</a>
+<a href="#kinematics.WbikTask">WbikTask</a>
+<a href="#kinematics.Manifold">Manifold</a>
 <a href="#kinematics.planar_2link_symbolic">planar_2link_symbolic</a>
+<a href="#kinematics.propagate_covariance">propagate_covariance</a>
+<a href="#kinematics.se3_act_jac">se3_act_jac</a>
+<a href="#kinematics.se3_compose_jac">se3_compose_jac</a>
+<a href="#kinematics.se3_inverse_jac">se3_inverse_jac</a>
+<a href="#kinematics.so3_left_jac">so3_left_jac</a>
+<a href="#kinematics.so3_left_jac_inv">so3_left_jac_inv</a>
+<a href="#kinematics.so3_right_jac">so3_right_jac</a>
+<a href="#kinematics.so3_right_jac_inv">so3_right_jac_inv</a>
 <a href="#kinematics.symbolic_jacobian_eval">symbolic_jacobian_eval</a>
+<a href="#kinematics.wbik_solve">wbik_solve</a>
 <a class="top" href="#dynamics">dynamics</a>
 <a href="#dynamics.BodyLink">BodyLink</a>
 <a href="#dynamics.FeatherstoneModel">FeatherstoneModel</a>
@@ -266,10 +302,20 @@
 <a href="#dynamics.cross_m">cross_m</a>
 <a href="#dynamics.spatial_inertia">spatial_inertia</a>
 <a class="top" href="#laws">laws</a>
+<a href="#laws.amcl_kld_count_bounded">amcl_kld_count_bounded</a>
+<a href="#laws.cbf_discrete_safe">cbf_discrete_safe</a>
+<a href="#laws.featherstone_parent_precedes_child">featherstone_parent_precedes_child</a>
+<a href="#laws.grid_index_in_bounds">grid_index_in_bounds</a>
+<a href="#laws.isam2_se2_dim_valid">isam2_se2_dim_valid</a>
+<a href="#laws.isam2_se3_offset_in_bounds">isam2_se3_offset_in_bounds</a>
 <a href="#laws.kalman_state_dim_matches_cov">kalman_state_dim_matches_cov</a>
+<a href="#laws.mpc_decision_dim_positive">mpc_decision_dim_positive</a>
+<a href="#laws.occupancy_log_odds_clamped">occupancy_log_odds_clamped</a>
 <a href="#laws.pid_output_clamped">pid_output_clamped</a>
 <a href="#laws.scurve_segment_sum_conserved">scurve_segment_sum_conserved</a>
+<a href="#laws.teaser_inliers_bounded">teaser_inliers_bounded</a>
 <a href="#laws.timestep_positive">timestep_positive</a>
+<a href="#laws.toppra_interval_ordered">toppra_interval_ordered</a>
 </nav>
 <div class="api-main">
 
@@ -385,6 +431,47 @@
   <div class="sig">pub fn Integrator::to_repr(self) -&gt; @debug.Repr</div>
   <div class="doc">
 <p>The <code>@debug.Debug</code> representation of this value.</p>
+  </div>
+</article>
+<article class="api-entry" id="spec.MclConfig">
+  <h3><span class="kind">struct</span><span>MclConfig</span><a href="#spec.MclConfig" aria-label="Link to MclConfig">#</a></h3>
+  <div class="sig">pub struct MclConfig {
+  tol : Double
+  max_iter : Int32
+  fd_step : Double
+  damping : Double
+}</div>
+  <dl class="fields">
+    <div><dt>tol</dt><dd>Double<span class="fd">/ Default stopping tolerance for iterative solvers.</span></dd></div>
+    <div><dt>max_iter</dt><dd>Int32<span class="fd">/ Default maximum iteration count for iterative solvers.</span></dd></div>
+    <div><dt>fd_step</dt><dd>Double<span class="fd">/ Finite-difference perturbation step size.</span></dd></div>
+    <div><dt>damping</dt><dd>Double<span class="fd">/ Regularization damping added to near-singular normal equations.</span></dd></div>
+  </dl>
+  <div class="doc">
+<p>Shared solver and numerical tolerances across <code>moonmcl</code> algorithms.</p>
+  </div>
+</article>
+<article class="api-entry" id="spec.MclConfig.default">
+  <h3><span class="kind">fn</span><span>MclConfig::default</span><a href="#spec.MclConfig.default" aria-label="Link to MclConfig::default">#</a></h3>
+  <div class="sig">pub fn MclConfig::default() -&gt; MclConfig</div>
+  <div class="doc">
+<p>Default <a href="#spec.MclConfig"><code>MclConfig</code></a> preset for double-precision deterministic control.</p>
+  </div>
+</article>
+<article class="api-entry" id="spec.MclConfig.resolve">
+  <h3><span class="kind">fn</span><span>MclConfig::resolve</span><a href="#spec.MclConfig.resolve" aria-label="Link to MclConfig::resolve">#</a></h3>
+  <div class="sig">pub fn MclConfig::resolve(
+  base? : MclConfig,
+  tol? : Double,
+  max_iter? : Int32,
+  fd_step? : Double,
+  damping? : Double,
+  wins? : @knob.Wins,
+  clash? : @knob.OnClash[MclConfig],
+  loc? : SourceLoc,
+) -&gt; MclConfig</div>
+  <div class="doc">
+<p>Resolves <a href="#spec.MclConfig"><code>MclConfig</code></a> using <code>@moonknob.Merge</code> (<code>Preset &lt; Config &lt; Flat</code>).</p>
   </div>
 </article>
 <article class="api-entry" id="spec.Sample">
@@ -1250,6 +1337,31 @@
 <p>The <code>@debug.Debug</code> representation of this value.</p>
   </div>
 </article>
+<article class="api-entry" id="control.CbfConstraint">
+  <h3><span class="kind">struct</span><span>CbfConstraint</span><a href="#control.CbfConstraint" aria-label="Link to CbfConstraint">#</a></h3>
+  <div class="sig">pub struct CbfConstraint {
+  gradient : @moonvec.NDArray
+  drift : Double
+  barrier : Double
+  alpha : Double
+}</div>
+  <dl class="fields">
+    <div><dt>gradient</dt><dd>@vec.NDArray<span class="fd">/ Gradient <code>dh / du</code> (or Lie derivative <code>L_g h</code>).</span></dd></div>
+    <div><dt>drift</dt><dd>Double<span class="fd">/ Drift term <code>L_f h</code>.</span></dd></div>
+    <div><dt>barrier</dt><dd>Double<span class="fd">/ Current barrier value <code>h(x)</code>.</span></dd></div>
+    <div><dt>alpha</dt><dd>Double<span class="fd">/ Class-K gain <code>alpha &gt; 0</code>.</span></dd></div>
+  </dl>
+  <div class="doc">
+<p>A single linearised control barrier constraint <code>gradient^T u + drift + alpha * barrier &gt;= 0</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="control.CbfConstraint.to_repr">
+  <h3><span class="kind">fn</span><span>CbfConstraint::to_repr</span><a href="#control.CbfConstraint.to_repr" aria-label="Link to CbfConstraint::to_repr">#</a></h3>
+  <div class="sig">pub fn CbfConstraint::to_repr(self) -&gt; @debug.Repr</div>
+  <div class="doc">
+<p>The <code>@debug.Debug</code> representation of this value.</p>
+  </div>
+</article>
 <article class="api-entry" id="control.ComputedTorque">
   <h3><span class="kind">struct</span><span>ComputedTorque</span><a href="#control.ComputedTorque" aria-label="Link to ComputedTorque">#</a></h3>
   <div class="sig">pub struct ComputedTorque {
@@ -1689,6 +1801,86 @@
 <p>The <code>@debug.Debug</code> representation of this value.</p>
   </div>
 </article>
+<article class="api-entry" id="control.Nmpc">
+  <h3><span class="kind">struct</span><span>Nmpc</span><a href="#control.Nmpc" aria-label="Link to Nmpc">#</a></h3>
+  <div class="sig">pub struct Nmpc {
+  model : &amp;@moonbitstack/moonmcl/spec.Model
+  state_weight : @moonvec.NDArray
+  terminal_weight : @moonvec.NDArray
+  input_weight : @moonvec.NDArray
+  config : NmpcConfig
+  warm_inputs : Array[@moonvec.NDArray]
+}</div>
+  <dl class="fields">
+    <div><dt>model</dt><dd>&amp;@spec.Model</dd></div>
+    <div><dt>state_weight</dt><dd>@vec.NDArray</dd></div>
+    <div><dt>terminal_weight</dt><dd>@vec.NDArray</dd></div>
+    <div><dt>input_weight</dt><dd>@vec.NDArray</dd></div>
+    <div><dt>config</dt><dd>NmpcConfig</dd></div>
+    <div><dt>warm_inputs</dt><dd>Array[@vec.NDArray]</dd></div>
+  </dl>
+  <div class="doc">
+<p>Real-time iteration nonlinear MPC (<code>RTI-SQP</code>) backed by <code>@moonopt/qp</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="control.Nmpc.control">
+  <h3><span class="kind">fn</span><span>Nmpc::control</span><a href="#control.Nmpc.control" aria-label="Link to Nmpc::control">#</a></h3>
+  <div class="sig">pub fn Nmpc::control(
+  self : Nmpc,
+  state? : @vec.NDArray,
+  target? : @vec.NDArray,
+) -&gt; @vec.NDArray raise @spec.Refused</div>
+  <div class="doc">
+<p>Executes one RTI-SQP iteration around the warm-started nominal trajectory and returns the first optimal input <code>u_0</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="control.Nmpc.new">
+  <h3><span class="kind">fn</span><span>Nmpc::new</span><a href="#control.Nmpc.new" aria-label="Link to Nmpc::new">#</a></h3>
+  <div class="sig">pub fn Nmpc::new(
+  model? : &amp;@spec.Model,
+  state_weight? : @vec.NDArray,
+  input_weight? : @vec.NDArray,
+  terminal_weight? : @vec.NDArray,
+  config? : NmpcConfig,
+) -&gt; Nmpc raise @spec.Refused</div>
+  <div class="doc">
+<p>Constructs an <a href="#control.Nmpc"><code>Nmpc</code></a> controller for any <code>&amp;@spec.Model</code> plant.</p>
+  </div>
+</article>
+<article class="api-entry" id="control.Nmpc.shift_warm_start">
+  <h3><span class="kind">fn</span><span>Nmpc::shift_warm_start</span><a href="#control.Nmpc.shift_warm_start" aria-label="Link to Nmpc::shift_warm_start">#</a></h3>
+  <div class="sig">pub fn Nmpc::shift_warm_start(self : Nmpc) -&gt; Unit</div>
+  <div class="doc">
+<p>Shifts the stored input trajectory forward by one step for hot-starting.</p>
+  </div>
+</article>
+<article class="api-entry" id="control.NmpcConfig">
+  <h3><span class="kind">struct</span><span>NmpcConfig</span><a href="#control.NmpcConfig" aria-label="Link to NmpcConfig">#</a></h3>
+  <div class="sig">pub struct NmpcConfig {
+  horizon : Int32
+  dt : Double
+  iterations : Int32
+  input : Output
+  tolerance : Double
+}</div>
+  <dl class="fields">
+    <div><dt>horizon</dt><dd>Int32<span class="fd">/ Prediction horizon steps <code>N</code>.</span></dd></div>
+    <div><dt>dt</dt><dd>Double<span class="fd">/ Discretisation step duration <code>dt</code>.</span></dd></div>
+    <div><dt>iterations</dt><dd>Int32<span class="fd">/ Maximum QP iterations per control tick.</span></dd></div>
+    <div><dt>input</dt><dd>Output<span class="fd">/ Input lower/upper bounds (same box for every input channel).</span></dd></div>
+    <div><dt>tolerance</dt><dd>Double<span class="fd">/ Solver stopping tolerance.</span></dd></div>
+  </dl>
+  <div class="doc">
+<p>Configuration for the <a href="#control.Nmpc"><code>Nmpc</code></a> real-time iteration controller.</p>
+  </div>
+</article>
+<article class="api-entry" id="control.NmpcConfig.to_repr">
+  <h3><span class="kind">fn</span><span>NmpcConfig::to_repr</span><a href="#control.NmpcConfig.to_repr" aria-label="Link to NmpcConfig::to_repr">#</a></h3>
+  <div class="sig">pub fn NmpcConfig::to_repr(self) -&gt; @debug.Repr</div>
+  <div class="doc">
+<p>The <code>@debug.Debug</code> representation of this value.</p>
+  </div>
+</article>
 <article class="api-entry" id="control.Output">
   <h3><span class="kind">struct</span><span>Output</span><a href="#control.Output" aria-label="Link to Output">#</a></h3>
   <div class="sig">pub struct Output {
@@ -2010,6 +2202,21 @@
 <p>Minimizer of <code>0.5 z' H z + f' z</code> inside box <code>[lower, upper]</code> delegated to <code>@qp.solve_qp_prox</code>.</p>
   </div>
 </article>
+<article class="api-entry" id="control.care">
+  <h3><span class="kind">fn</span><span>care</span><a href="#control.care" aria-label="Link to care">#</a></h3>
+  <div class="sig">pub fn care(
+  a? : @vec.NDArray,
+  b? : @vec.NDArray,
+  q? : @vec.NDArray,
+  r? : @vec.NDArray,
+  initial_gain? : @vec.NDArray,
+  iterations? : Int32,
+  tolerance? : Double,
+) -&gt; Riccati raise @spec.Refused</div>
+  <div class="doc">
+<p>Solves the continuous algebraic Riccati equation <code>A^T P + P A - P B R^{-1} B^T P + Q = 0</code> using the Kleinman-Newton method (via <code>@moonvec/linalg.solve_lyapunov</code>) with an initial stabilising gain <code>k0</code> (or <code>0</code> when <code>A</code> is already Hurwitz).</p>
+  </div>
+</article>
 <article class="api-entry" id="control.cbf_filter">
   <h3><span class="kind">fn</span><span>cbf_filter</span><a href="#control.cbf_filter" aria-label="Link to cbf_filter">#</a></h3>
   <div class="sig">pub fn cbf_filter(
@@ -2059,6 +2266,25 @@
   <div class="doc">
 <p>Solve the discrete algebraic Riccati equation for <code>(a, b)</code> at the weights <code>(q, r)</code> by iterating the Riccati recursion to a fixed point.</p>
 <p>The recursion is monotone from <code>p = q</code>, so it converges to the stabilising solution without a Schur decomposition. A system that cannot be stabilised does not converge, and the iteration says so with <code>Refused::Exceeded</code> rather than returning a gain that would drive it further away.</p>
+  </div>
+</article>
+<article class="api-entry" id="control.hocbf_clf_filter">
+  <h3><span class="kind">fn</span><span>hocbf_clf_filter</span><a href="#control.hocbf_clf_filter" aria-label="Link to hocbf_clf_filter">#</a></h3>
+  <div class="sig">pub fn hocbf_clf_filter(
+  nominal? : @vec.NDArray,
+  constraints? : Array[CbfConstraint],
+  lower? : @vec.NDArray,
+  upper? : @vec.NDArray,
+  clf_grad? : @vec.NDArray,
+  clf_drift? : Double,
+  clf_value? : Double,
+  clf_rate? : Double,
+  slack_weight? : Double,
+  config? : CbfConfig,
+) -&gt; @vec.NDArray raise @spec.Refused</div>
+  <div class="doc">
+<p>Multi-obstacle HOCBF-CLF-QP safety filter backed by <code>@moonopt/qp</code>.</p>
+<p>Minimises <code>||u - nominal||^2 + slack_weight * delta^2</code> subject to <code>lower &lt;= u &lt;= upper</code>, every CBF constraint <code>c.gradient^T u + c.drift + c.alpha * c.barrier &gt;= 0</code>, and optional CLF stability constraint <code>clf_grad^T u + clf_drift + clf_rate * clf_value &lt;= delta</code>.</p>
   </div>
 </article>
 <article class="api-entry" id="control.ilqr">
@@ -2290,6 +2516,130 @@
 <p>The corrected angle after one period.</p>
   </div>
 </article>
+<article class="api-entry" id="estimation.EsdfMap">
+  <h3><span class="kind">struct</span><span>EsdfMap</span><a href="#estimation.EsdfMap" aria-label="Link to EsdfMap">#</a></h3>
+  <div class="sig">pub struct EsdfMap {
+  voxel_size : Double
+  nx : Int32
+  ny : Int32
+  nz : Int32
+  obstacles : Array[(Int32, Int32, Int32)]
+}</div>
+  <dl class="fields">
+    <div><dt>voxel_size</dt><dd>Double</dd></div>
+    <div><dt>nx</dt><dd>Int32</dd></div>
+    <div><dt>ny</dt><dd>Int32</dd></div>
+    <div><dt>nz</dt><dd>Int32</dd></div>
+    <div><dt>obstacles</dt><dd>Array[(Int32, Int32, Int32)]</dd></div>
+  </dl>
+  <div class="doc">
+<p>3D spatially-hashed Euclidean Signed Distance Field (<a href="#estimation.EsdfMap"><code>EsdfMap</code></a>) backed by obstacle voxel coordinates and convertible to <code>@moonpath/octree.OctreeNav</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.EsdfMap.add_obstacle">
+  <h3><span class="kind">fn</span><span>EsdfMap::add_obstacle</span><a href="#estimation.EsdfMap.add_obstacle" aria-label="Link to EsdfMap::add_obstacle">#</a></h3>
+  <div class="sig">pub fn EsdfMap::add_obstacle(
+  self : EsdfMap,
+  ix : Int32,
+  iy : Int32,
+  iz : Int32,
+) -&gt; Unit</div>
+  <div class="doc">
+<p>Marks voxel <code>(ix, iy, iz)</code> as occupied.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.EsdfMap.distance">
+  <h3><span class="kind">fn</span><span>EsdfMap::distance</span><a href="#estimation.EsdfMap.distance" aria-label="Link to EsdfMap::distance">#</a></h3>
+  <div class="sig">pub fn EsdfMap::distance(
+  self : EsdfMap,
+  x : Double,
+  y : Double,
+  z : Double,
+) -&gt; Double</div>
+  <div class="doc">
+<p>Computes the Euclidean distance from world point <code>(x, y, z)</code> to the nearest occupied obstacle voxel centre.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.EsdfMap.gradient">
+  <h3><span class="kind">fn</span><span>EsdfMap::gradient</span><a href="#estimation.EsdfMap.gradient" aria-label="Link to EsdfMap::gradient">#</a></h3>
+  <div class="sig">pub fn EsdfMap::gradient(
+  self : EsdfMap,
+  x : Double,
+  y : Double,
+  z : Double,
+  ) -&gt; (Double,
+  Double,
+  Double,
+) -&gt; Unit</div>
+  <div class="doc">
+<p>Computes the central-difference ESDF gradient <code>(gx, gy, gz)</code> pointing away from the nearest obstacle (suitable for CHOMP / trajectory smoothing).</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.EsdfMap.new">
+  <h3><span class="kind">fn</span><span>EsdfMap::new</span><a href="#estimation.EsdfMap.new" aria-label="Link to EsdfMap::new">#</a></h3>
+  <div class="sig">pub fn EsdfMap::new(
+  nx : Int32,
+  ny : Int32,
+  nz : Int32,
+  voxel_size? : Double,
+) -&gt; EsdfMap</div>
+  <div class="doc">
+<p>Creates an empty 3D <a href="#estimation.EsdfMap"><code>EsdfMap</code></a> with voxel edge length <code>voxel_size</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.EsdfMap.to_octree_nav">
+  <h3><span class="kind">fn</span><span>EsdfMap::to_octree_nav</span><a href="#estimation.EsdfMap.to_octree_nav" aria-label="Link to EsdfMap::to_octree_nav">#</a></h3>
+  <div class="sig">pub fn EsdfMap::to_octree_nav(self : EsdfMap) -&gt; @octree.OctreeNav</div>
+  <div class="doc">
+<p>Exports this <a href="#estimation.EsdfMap"><code>EsdfMap</code></a> directly into a <code>@moonpath/octree.OctreeNav</code> for 3D safe-corridor planning (<code>find_corridor</code>).</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Eskf">
+  <h3><span class="kind">struct</span><span>Eskf</span><a href="#estimation.Eskf" aria-label="Link to Eskf">#</a></h3>
+  <div class="sig">pub struct Eskf {
+  mut pose : @lie.Se3
+  mut cov : @moonvec.NDArray
+}</div>
+  <div class="doc">
+<p>6-DoF Error-State Kalman Filter (<code>ESKF</code>) on <code>SE(3)</code> tangent space.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Eskf.correct_pose">
+  <h3><span class="kind">fn</span><span>Eskf::correct_pose</span><a href="#estimation.Eskf.correct_pose" aria-label="Link to Eskf::correct_pose">#</a></h3>
+  <div class="sig">pub fn Eskf::correct_pose(
+  self : Eskf,
+  z_pose : @lie.Se3,
+  r_noise : @vec.NDArray,
+) -&gt; Unit raise @spec.Refused</div>
+  <div class="doc">
+<p>Applies a direct <code>SE(3)</code> pose measurement <code>z_pose</code> with 6x6 noise <code>r_noise</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Eskf.inject">
+  <h3><span class="kind">fn</span><span>Eskf::inject</span><a href="#estimation.Eskf.inject" aria-label="Link to Eskf::inject">#</a></h3>
+  <div class="sig">pub fn Eskf::inject(self : Eskf, delta : @vec.NDArray) -&gt; Unit</div>
+  <div class="doc">
+<p>Injects a 6D tangent error correction <code>delta = [rho, phi]</code> into the nominal <code>SE(3)</code> pose and resets the covariance with the right-Jacobian correction <code>G</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Eskf.new">
+  <h3><span class="kind">fn</span><span>Eskf::new</span><a href="#estimation.Eskf.new" aria-label="Link to Eskf::new">#</a></h3>
+  <div class="sig">pub fn Eskf::new(pose : @lie.Se3, cov : @vec.NDArray) -&gt; Eskf</div>
+  <div class="doc">
+<p>Creates an <a href="#estimation.Eskf"><code>Eskf</code></a> initialized at <code>pose</code> with 6x6 covariance <code>cov</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Eskf.predict">
+  <h3><span class="kind">fn</span><span>Eskf::predict</span><a href="#estimation.Eskf.predict" aria-label="Link to Eskf::predict">#</a></h3>
+  <div class="sig">pub fn Eskf::predict(
+  self : Eskf,
+  twist_dt : @vec.NDArray,
+  q_noise : @vec.NDArray,
+) -&gt; Unit</div>
+  <div class="doc">
+<p>Propagates the nominal pose by a twist increment <code>xi</code> and updates <code>cov</code>.</p>
+  </div>
+</article>
 <article class="api-entry" id="estimation.ExtendedKalman">
   <h3><span class="kind">struct</span><span>ExtendedKalman</span><a href="#estimation.ExtendedKalman" aria-label="Link to ExtendedKalman">#</a></h3>
   <div class="sig">pub struct ExtendedKalman {
@@ -2344,6 +2694,143 @@
 <p>The <code>@debug.Debug</code> representation of this value.</p>
   </div>
 </article>
+<article class="api-entry" id="estimation.ImuPreintegrator">
+  <h3><span class="kind">struct</span><span>ImuPreintegrator</span><a href="#estimation.ImuPreintegrator" aria-label="Link to ImuPreintegrator">#</a></h3>
+  <div class="sig">pub struct ImuPreintegrator {
+  mut delta_r : @lie.So3
+  mut delta_v : (Double, Double, Double)
+  mut delta_p : (Double, Double, Double)
+  mut dt_sum : Double
+  bg_lin : (Double, Double, Double)
+  ba_lin : (Double, Double, Double)
+  mut j_r_bg : @moonvec.NDArray
+  mut j_v_bg : @moonvec.NDArray
+  mut j_v_ba : @moonvec.NDArray
+  mut j_p_bg : @moonvec.NDArray
+  mut j_p_ba : @moonvec.NDArray
+}</div>
+  <dl class="fields">
+    <div><dt>bg_lin</dt><dd>(Double, Double, Double)<span class="fd">/ Bias-linearization point for gyroscope.</span></dd></div>
+    <div><dt>ba_lin</dt><dd>(Double, Double, Double)<span class="fd">/ Bias-linearization point for accelerometer.</span></dd></div>
+  </dl>
+  <div class="doc">
+<p>Preintegrated IMU measurements between two keyframes (Forster et al., IEEE TRO 2017) with first-order Jacobians w.r.t. gyro and accelerometer biases.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.ImuPreintegrator.corrected">
+  <h3><span class="kind">fn</span><span>ImuPreintegrator::corrected</span><a href="#estimation.ImuPreintegrator.corrected" aria-label="Link to ImuPreintegrator::corrected">#</a></h3>
+  <div class="sig">pub fn ImuPreintegrator::corrected(
+  self : ImuPreintegrator,
+  bg : (Double, Double, Double),
+  ba : (Double, Double, Double),
+  ) -&gt; (@lie.So3,
+  (Double, Double, Double),
+  (Double, Double, Double),
+) -&gt; Unit</div>
+  <div class="doc">
+<p>Bias-corrected <code>(Delta R, Delta v, Delta p)</code> at updated bias <code>(bg, ba)</code> using first-order Taylor expansion without re-integrating raw IMU frames.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.ImuPreintegrator.integrate">
+  <h3><span class="kind">fn</span><span>ImuPreintegrator::integrate</span><a href="#estimation.ImuPreintegrator.integrate" aria-label="Link to ImuPreintegrator::integrate">#</a></h3>
+  <div class="sig">pub fn ImuPreintegrator::integrate(
+  self : ImuPreintegrator,
+  gyro : (Double, Double, Double),
+  accel : (Double, Double, Double),
+  dt : Double,
+) -&gt; Unit</div>
+  <div class="doc">
+<p>Integrates one raw IMU sample <code>(gyro, accel, dt)</code> into the preintegrated deltas and propagates first-order bias Jacobians.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.ImuPreintegrator.new">
+  <h3><span class="kind">fn</span><span>ImuPreintegrator::new</span><a href="#estimation.ImuPreintegrator.new" aria-label="Link to ImuPreintegrator::new">#</a></h3>
+  <div class="sig">pub fn ImuPreintegrator::new(
+  bg? : (Double, Double, Double),
+  ba? : (Double, Double, Double),
+) -&gt; ImuPreintegrator</div>
+  <div class="doc">
+<p>Constructs a fresh <a href="#estimation.ImuPreintegrator"><code>ImuPreintegrator</code></a> anchored at bias <code>(bg, ba)</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Isam2">
+  <h3><span class="kind">struct</span><span>Isam2</span><a href="#estimation.Isam2" aria-label="Link to Isam2">#</a></h3>
+  <div class="sig">pub struct Isam2 {
+  poses : Array[@lie.Se2]
+  factors : Array[(Se2Factor, RobustKernel)]
+  config : IsamConfig
+  mut dirty : Bool
+}</div>
+  <dl class="fields">
+    <div><dt>poses</dt><dd>Array[@lie.Se2]</dd></div>
+    <div><dt>factors</dt><dd>Array[(Se2Factor, RobustKernel)]</dd></div>
+    <div><dt>config</dt><dd>IsamConfig</dd></div>
+  </dl>
+  <div class="doc">
+<p>Incremental <code>SE(2)</code> pose-graph SLAM engine backed by <code>@moonvec/sparse</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Isam2.add_factor">
+  <h3><span class="kind">fn</span><span>Isam2::add_factor</span><a href="#estimation.Isam2.add_factor" aria-label="Link to Isam2::add_factor">#</a></h3>
+  <div class="sig">pub fn Isam2::add_factor(
+  self : Isam2,
+  factor : Se2Factor,
+  kernel? : RobustKernel,
+) -&gt; Unit</div>
+  <div class="doc">
+<p>Appends a new <code>SE(2)</code> odometry or loop-closure factor with optional robust kernel.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Isam2.estimate">
+  <h3><span class="kind">fn</span><span>Isam2::estimate</span><a href="#estimation.Isam2.estimate" aria-label="Link to Isam2::estimate">#</a></h3>
+  <div class="sig">pub fn Isam2::estimate(self : Isam2, idx : Int32) -&gt; @lie.Se2</div>
+  <div class="doc">
+<p>Returns the optimized pose estimate at index <code>idx</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Isam2.marginal_covariance">
+  <h3><span class="kind">fn</span><span>Isam2::marginal_covariance</span><a href="#estimation.Isam2.marginal_covariance" aria-label="Link to Isam2::marginal_covariance">#</a></h3>
+  <div class="sig">pub fn Isam2::marginal_covariance(
+  self : Isam2,
+  idx : Int32,
+) -&gt; @vec.NDArray raise @spec.Refused</div>
+  <div class="doc">
+<p>Recovers the 3x3 marginal covariance block for pose <code>idx</code> by solving three sparse unit-vector right-hand sides through <code>@moonvec/sparse</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Isam2.new">
+  <h3><span class="kind">fn</span><span>Isam2::new</span><a href="#estimation.Isam2.new" aria-label="Link to Isam2::new">#</a></h3>
+  <div class="sig">pub fn Isam2::new(
+  initial_poses : Array[@lie.Se2],
+  config? : IsamConfig,
+) -&gt; Isam2</div>
+  <div class="doc">
+<p>Creates an empty <a href="#estimation.Isam2"><code>Isam2</code></a> optimizer with optional <a href="#estimation.IsamConfig"><code>IsamConfig</code></a>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Isam2.update">
+  <h3><span class="kind">fn</span><span>Isam2::update</span><a href="#estimation.Isam2.update" aria-label="Link to Isam2::update">#</a></h3>
+  <div class="sig">pub fn Isam2::update(self : Isam2) -&gt; Int32 raise @spec.Refused</div>
+  <div class="doc">
+<p>Runs incremental sparse Gauss-Newton updates using <code>@moonvec/sparse</code> <code>COLAMD</code>/<code>AMD</code> symbolic analysis and numeric factorization. Returns the number of iterations performed.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.IsamConfig">
+  <h3><span class="kind">struct</span><span>IsamConfig</span><a href="#estimation.IsamConfig" aria-label="Link to IsamConfig">#</a></h3>
+  <div class="sig">pub struct IsamConfig {
+  relinearize_threshold : Double
+  max_iterations : Int32
+  damping : Double
+}</div>
+  <dl class="fields">
+    <div><dt>relinearize_threshold</dt><dd>Double<span class="fd">/ Re-linearize when maximum tangent step exceeds this threshold.</span></dd></div>
+    <div><dt>max_iterations</dt><dd>Int32<span class="fd">/ Maximum Gauss-Newton iterations per relinearization pass.</span></dd></div>
+    <div><dt>damping</dt><dd>Double<span class="fd">/ Diagonal Levenberg-Marquardt damping for gauge regularization.</span></dd></div>
+  </dl>
+  <div class="doc">
+<p>Configuration for <a href="#estimation.Isam2"><code>Isam2</code></a>.</p>
+  </div>
+</article>
 <article class="api-entry" id="estimation.Kalman">
   <h3><span class="kind">struct</span><span>Kalman</span><a href="#estimation.Kalman" aria-label="Link to Kalman">#</a></h3>
   <div class="sig">pub struct Kalman {
@@ -2390,6 +2877,109 @@
 <article class="api-entry" id="estimation.Kalman.state">
   <h3><span class="kind">fn</span><span>Kalman::state</span><a href="#estimation.Kalman.state" aria-label="Link to Kalman::state">#</a></h3>
   <div class="sig">pub fn Kalman::state(Self) -&gt; @moonvec.NDArray</div>
+</article>
+<article class="api-entry" id="estimation.MultiTargetTracker">
+  <h3><span class="kind">struct</span><span>MultiTargetTracker</span><a href="#estimation.MultiTargetTracker" aria-label="Link to MultiTargetTracker">#</a></h3>
+  <div class="sig">pub struct MultiTargetTracker {
+  tracks : Array[Track]
+  mut next_id : Int32
+  gate : Double
+  max_misses : Int32
+}</div>
+  <dl class="fields">
+    <div><dt>tracks</dt><dd>Array[Track]</dd></div>
+    <div><dt>gate</dt><dd>Double</dd></div>
+    <div><dt>max_misses</dt><dd>Int32</dd></div>
+  </dl>
+  <div class="doc">
+<p>Multi-target tracker with Euclidean/Mahalanobis gating and Hungarian global data association delegated to <code>@moongraph/matching.kuhn_munkres</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.MultiTargetTracker.new">
+  <h3><span class="kind">fn</span><span>MultiTargetTracker::new</span><a href="#estimation.MultiTargetTracker.new" aria-label="Link to MultiTargetTracker::new">#</a></h3>
+  <div class="sig">pub fn MultiTargetTracker::new(
+  gate? : Double,
+  max_misses? : Int32,
+) -&gt; MultiTargetTracker</div>
+  <div class="doc">
+<p>Creates an empty <a href="#estimation.MultiTargetTracker"><code>MultiTargetTracker</code></a> with gating radius <code>gate</code> and track deletion threshold <code>max_misses</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.MultiTargetTracker.step">
+  <h3><span class="kind">fn</span><span>MultiTargetTracker::step</span><a href="#estimation.MultiTargetTracker.step" aria-label="Link to MultiTargetTracker::step">#</a></h3>
+  <div class="sig">pub fn MultiTargetTracker::step(
+  self : MultiTargetTracker,
+  detections : Array[(Double, Double)],
+  dt : Double,
+) -&gt; Array[Track]</div>
+  <div class="doc">
+<p>Predicts and associates 2D detections <code>[(x, y), ...]</code> over step <code>dt</code>, returning the list of active tracks.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.OccupancyGrid2D">
+  <h3><span class="kind">struct</span><span>OccupancyGrid2D</span><a href="#estimation.OccupancyGrid2D" aria-label="Link to OccupancyGrid2D">#</a></h3>
+  <div class="sig">pub struct OccupancyGrid2D {
+  width : Int32
+  height : Int32
+  resolution : Double
+  l_min : Double
+  l_max : Double
+  l_occ : Double
+  l_free : Double
+  cells : Array[Double]
+}</div>
+  <dl class="fields">
+    <div><dt>width</dt><dd>Int32</dd></div>
+    <div><dt>height</dt><dd>Int32</dd></div>
+    <div><dt>resolution</dt><dd>Double</dd></div>
+    <div><dt>l_min</dt><dd>Double</dd></div>
+    <div><dt>l_max</dt><dd>Double</dd></div>
+    <div><dt>l_occ</dt><dd>Double</dd></div>
+    <div><dt>l_free</dt><dd>Double</dd></div>
+    <div><dt>cells</dt><dd>Array[Double]</dd></div>
+  </dl>
+  <div class="doc">
+<p>2D probabilistic occupancy grid using clamped Bresenham ray log-odds updates.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.OccupancyGrid2D.new">
+  <h3><span class="kind">fn</span><span>OccupancyGrid2D::new</span><a href="#estimation.OccupancyGrid2D.new" aria-label="Link to OccupancyGrid2D::new">#</a></h3>
+  <div class="sig">pub fn OccupancyGrid2D::new(
+  width : Int32,
+  height : Int32,
+  resolution? : Double,
+  l_min? : Double,
+  l_max? : Double,
+  l_occ? : Double,
+  l_free? : Double,
+) -&gt; OccupancyGrid2D</div>
+  <div class="doc">
+<p>Creates an empty 2D occupancy grid initialized to unknown log-odds <code>0.0</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.OccupancyGrid2D.probability">
+  <h3><span class="kind">fn</span><span>OccupancyGrid2D::probability</span><a href="#estimation.OccupancyGrid2D.probability" aria-label="Link to OccupancyGrid2D::probability">#</a></h3>
+  <div class="sig">pub fn OccupancyGrid2D::probability(
+  self : OccupancyGrid2D,
+  x : Int32,
+  y : Int32,
+) -&gt; Double</div>
+  <div class="doc">
+<p>Returns the occupancy probability <code>p = 1 / (1 + exp(-l))</code> at grid cell <code>(x, y)</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.OccupancyGrid2D.update_ray">
+  <h3><span class="kind">fn</span><span>OccupancyGrid2D::update_ray</span><a href="#estimation.OccupancyGrid2D.update_ray" aria-label="Link to OccupancyGrid2D::update_ray">#</a></h3>
+  <div class="sig">pub fn OccupancyGrid2D::update_ray(
+  self : OccupancyGrid2D,
+  x0 : Int32,
+  y0 : Int32,
+  x1 : Int32,
+  y1 : Int32,
+) -&gt; Unit</div>
+  <div class="doc">
+<p>Updates cells along a Bresenham ray from <code>(x0, y0)</code> (sensor) to <code>(x1, y1)</code> (hit).</p>
+  </div>
 </article>
 <article class="api-entry" id="estimation.ParticleFilter">
   <h3><span class="kind">struct</span><span>ParticleFilter</span><a href="#estimation.ParticleFilter" aria-label="Link to ParticleFilter">#</a></h3>
@@ -2463,6 +3053,64 @@
 <p>The weight of each particle.</p>
   </div>
 </article>
+<article class="api-entry" id="estimation.Rls">
+  <h3><span class="kind">struct</span><span>Rls</span><a href="#estimation.Rls" aria-label="Link to Rls">#</a></h3>
+  <div class="sig">pub struct Rls {
+  mut theta : @moonvec.NDArray
+  mut cov : @moonvec.NDArray
+  forgetting : Double
+}</div>
+  <dl class="fields">
+    <div><dt>forgetting</dt><dd>Double<span class="fd">/ Exponential forgetting factor <code>lambda</code>.</span></dd></div>
+  </dl>
+  <div class="doc">
+<p>Recursive Least Squares (<code>RLS</code>) online parameter estimator with exponential forgetting factor <code>lambda in (0, 1]</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Rls.new">
+  <h3><span class="kind">fn</span><span>Rls::new</span><a href="#estimation.Rls.new" aria-label="Link to Rls::new">#</a></h3>
+  <div class="sig">pub fn Rls::new(
+  dim : Int32,
+  forgetting? : Double,
+  initial_cov? : Double,
+) -&gt; Rls raise @spec.Refused</div>
+  <div class="doc">
+<p>Constructs an <a href="#estimation.Rls"><code>Rls</code></a> estimator of dimension <code>dim</code> with forgetting factor <code>forgetting</code> and initial diagonal covariance <code>initial_cov</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Rls.params">
+  <h3><span class="kind">fn</span><span>Rls::params</span><a href="#estimation.Rls.params" aria-label="Link to Rls::params">#</a></h3>
+  <div class="sig">pub fn Rls::params(self : Rls) -&gt; @vec.NDArray</div>
+  <div class="doc">
+<p>Current parameter estimate vector <code>theta</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Rls.update">
+  <h3><span class="kind">fn</span><span>Rls::update</span><a href="#estimation.Rls.update" aria-label="Link to Rls::update">#</a></h3>
+  <div class="sig">pub fn Rls::update(self : Rls, phi : @vec.NDArray, y : Double) -&gt; Double</div>
+  <div class="doc">
+<p>Updates the parameter estimate from regressor <code>phi</code> and scalar target <code>y</code>. Returns the a-priori prediction error <code>e = y - phi^T theta</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.RobustKernel">
+  <h3><span class="kind">enum</span><span>RobustKernel</span><a href="#estimation.RobustKernel" aria-label="Link to RobustKernel">#</a></h3>
+  <div class="sig">pub enum RobustKernel {
+  None
+  Huber(Double)
+  Cauchy(Double)
+  Dcs(Double)
+}</div>
+  <div class="doc">
+<p>Robust loss kernel weighting a factor residual norm <code>r</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.RobustKernel.weight">
+  <h3><span class="kind">fn</span><span>RobustKernel::weight</span><a href="#estimation.RobustKernel.weight" aria-label="Link to RobustKernel::weight">#</a></h3>
+  <div class="sig">pub fn RobustKernel::weight(self : RobustKernel, r_norm : Double) -&gt; Double</div>
+  <div class="doc">
+<p>Evaluates the iteratively reweighted least-squares scalar weight <code>w(r)</code>.</p>
+  </div>
+</article>
 <article class="api-entry" id="estimation.Se2Factor">
   <h3><span class="kind">struct</span><span>Se2Factor</span><a href="#estimation.Se2Factor" aria-label="Link to Se2Factor">#</a></h3>
   <div class="sig">pub struct Se2Factor {
@@ -2497,6 +3145,115 @@
   </dl>
   <div class="doc">
 <p>Relative pose constraint between pose node <code>i</code> and node <code>j</code> on <code>SE(3)</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.SrUkf">
+  <h3><span class="kind">struct</span><span>SrUkf</span><a href="#estimation.SrUkf" aria-label="Link to SrUkf">#</a></h3>
+  <div class="sig">pub struct SrUkf {
+  model : &amp;@spec.Model
+  process_sqrt : @moonvec.NDArray
+  meas_sqrt : @moonvec.NDArray
+  config : UnscentedConfig
+  mut state : @moonvec.NDArray
+  mut cov_sqrt : @moonvec.NDArray
+}</div>
+  <dl class="fields">
+    <div><dt>model</dt><dd>&amp;@spec.Model</dd></div>
+    <div><dt>process_sqrt</dt><dd>@vec.NDArray</dd></div>
+    <div><dt>meas_sqrt</dt><dd>@vec.NDArray</dd></div>
+    <div><dt>config</dt><dd>UnscentedConfig</dd></div>
+  </dl>
+  <div class="doc">
+<p>Square-root Unscented Kalman Filter for any <code>&amp;@spec.Model</code> plant.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.SrUkf.correct">
+  <h3><span class="kind">fn</span><span>SrUkf::correct</span><a href="#estimation.SrUkf.correct" aria-label="Link to SrUkf::correct">#</a></h3>
+  <div class="sig">pub fn SrUkf::correct(
+  self : SrUkf,
+  z : @vec.NDArray,
+) -&gt; Unit raise @spec.Refused</div>
+  <div class="doc">
+<p>Corrects the state and square-root covariance with measurement <code>z</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.SrUkf.covariance">
+  <h3><span class="kind">fn</span><span>SrUkf::covariance</span><a href="#estimation.SrUkf.covariance" aria-label="Link to SrUkf::covariance">#</a></h3>
+  <div class="sig">pub fn SrUkf::covariance(self : SrUkf) -&gt; @vec.NDArray</div>
+  <div class="doc">
+<p>Current covariance <code>P = S S^T</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.SrUkf.new">
+  <h3><span class="kind">fn</span><span>SrUkf::new</span><a href="#estimation.SrUkf.new" aria-label="Link to SrUkf::new">#</a></h3>
+  <div class="sig">pub fn SrUkf::new(
+  model? : &amp;@spec.Model,
+  process? : @vec.NDArray,
+  measurement? : @vec.NDArray,
+  state? : @vec.NDArray,
+  covariance? : @vec.NDArray,
+  config? : UnscentedConfig,
+) -&gt; SrUkf raise @spec.Refused</div>
+  <div class="doc">
+<p>Constructs an <a href="#estimation.SrUkf"><code>SrUkf</code></a> from initial state, covariance, process and measurement noise covariances (Cholesky-factored internally).</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.SrUkf.predict">
+  <h3><span class="kind">fn</span><span>SrUkf::predict</span><a href="#estimation.SrUkf.predict" aria-label="Link to SrUkf::predict">#</a></h3>
+  <div class="sig">pub fn SrUkf::predict(
+  self : SrUkf,
+  control : @vec.NDArray,
+  dt : Double,
+) -&gt; Unit raise @spec.Refused</div>
+  <div class="doc">
+<p>Predicts the state and square-root covariance forward by <code>dt</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.SrUkf.state">
+  <h3><span class="kind">fn</span><span>SrUkf::state</span><a href="#estimation.SrUkf.state" aria-label="Link to SrUkf::state">#</a></h3>
+  <div class="sig">pub fn SrUkf::state(self : SrUkf) -&gt; @vec.NDArray</div>
+  <div class="doc">
+<p>Current state estimate.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.TeaserResult">
+  <h3><span class="kind">struct</span><span>TeaserResult</span><a href="#estimation.TeaserResult" aria-label="Link to TeaserResult">#</a></h3>
+  <div class="sig">pub struct TeaserResult {
+  pose : @lie.Se3
+  inliers : Array[Int32]
+  inlier_ratio : Double
+  max_residual : Double
+}</div>
+  <dl class="fields">
+    <div><dt>pose</dt><dd>@lie.Se3<span class="fd">/ Estimated rigid transformation mapping <code>source</code> into <code>target</code>.</span></dd></div>
+    <div><dt>inliers</dt><dd>Array[Int32]<span class="fd">/ Indices of surviving inlier correspondences after max-clique &amp; GNC-TLS.</span></dd></div>
+    <div><dt>inlier_ratio</dt><dd>Double<span class="fd">/ Fraction of correspondences accepted as inliers <code>[0, 1]</code>.</span></dd></div>
+    <div><dt>max_residual</dt><dd>Double<span class="fd">/ Maximum translation residual across surviving inliers.</span></dd></div>
+  </dl>
+  <div class="doc">
+<p>Result of <code>teaser_register</code> with rotation/inlier certificate.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Track">
+  <h3><span class="kind">struct</span><span>Track</span><a href="#estimation.Track" aria-label="Link to Track">#</a></h3>
+  <div class="sig">pub struct Track {
+  id : Int32
+  mut pos : (Double, Double)
+  mut vel : (Double, Double)
+  mut misses : Int32
+}</div>
+  <dl class="fields">
+    <div><dt>id</dt><dd>Int32<span class="fd">/ Unique track identifier.</span></dd></div>
+  </dl>
+  <div class="doc">
+<p>Single tracked target in <a href="#estimation.MultiTargetTracker"><code>MultiTargetTracker</code></a>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Track.to_repr">
+  <h3><span class="kind">fn</span><span>Track::to_repr</span><a href="#estimation.Track.to_repr" aria-label="Link to Track::to_repr">#</a></h3>
+  <div class="sig">pub fn Track::to_repr(self) -&gt; @debug.Repr</div>
+  <div class="doc">
+<p>The <code>@debug.Debug</code> representation of this value.</p>
   </div>
 </article>
 <article class="api-entry" id="estimation.UnscentedConfig">
@@ -2580,6 +3337,20 @@
   </div>
 </article>
   <p class="api-group">Values</p>
+<article class="api-entry" id="estimation.icp_point_to_plane">
+  <h3><span class="kind">fn</span><span>icp_point_to_plane</span><a href="#estimation.icp_point_to_plane" aria-label="Link to icp_point_to_plane">#</a></h3>
+  <div class="sig">pub fn icp_point_to_plane(
+  source : Array[(Double, Double, Double)],
+  target : Array[(Double, Double, Double)],
+  normals : Array[(Double, Double, Double)],
+  initial? : @lie.Se3,
+  max_iter? : Int32,
+  tolerance? : Double,
+) -&gt; @lie.Se3 raise @spec.Refused</div>
+  <div class="doc">
+<p><code>Bvh3</code>-accelerated Point-to-Plane ICP fine registration on <code>SE(3)</code>.</p>
+  </div>
+</article>
 <article class="api-entry" id="estimation.rts">
   <h3><span class="kind">fn</span><span>rts</span><a href="#estimation.rts" aria-label="Link to rts">#</a></h3>
   <div class="sig">pub fn rts(
@@ -2614,6 +3385,17 @@
 ) -&gt; Array[@lie.Se3] raise @spec.Refused</div>
   <div class="doc">
 <p>Solves an <code>SE(3)</code> pose graph with node <code>0</code> anchored by damped Gauss-Newton optimization on the <code>se(3)</code> tangent space.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.teaser_register">
+  <h3><span class="kind">fn</span><span>teaser_register</span><a href="#estimation.teaser_register" aria-label="Link to teaser_register">#</a></h3>
+  <div class="sig">pub fn teaser_register(
+  source : Array[(Double, Double, Double)],
+  target : Array[(Double, Double, Double)],
+  noise_bound? : Double,
+) -&gt; TeaserResult raise @spec.Refused</div>
+  <div class="doc">
+<p>Certifiable outlier-robust 3D registration (<code>TEASER++</code> style): 1. Builds the TIM norm-consistency graph over correspondences. 2. Extracts the maximum clique via <code>@moongraph/clique.maximal_cliques</code>. 3. Runs GNC-TLS rotation estimation (<code>kabsch_so3</code>) on surviving pairs. 4. Recovers translation via component-wise median voting.</p>
   </div>
 </article>
 </section>
@@ -2688,6 +3470,58 @@
   <div class="sig">pub fn CubicSpline::to_repr(self) -&gt; @debug.Repr</div>
   <div class="doc">
 <p>The <code>@debug.Debug</code> representation of this value.</p>
+  </div>
+</article>
+<article class="api-entry" id="trajectory.MincoTrajectory">
+  <h3><span class="kind">struct</span><span>MincoTrajectory</span><a href="#trajectory.MincoTrajectory" aria-label="Link to MincoTrajectory">#</a></h3>
+  <div class="sig">pub struct MincoTrajectory {
+  durations : Array[Double]
+  coeffs_x : Array[FixedArray[Double]]
+  coeffs_y : Array[FixedArray[Double]]
+  coeffs_z : Array[FixedArray[Double]]
+  total : Double
+}</div>
+  <dl class="fields">
+    <div><dt>durations</dt><dd>Array[Double]<span class="fd">/ Segment durations <code>T_0, ..., T_{M-1}</code>.</span></dd></div>
+    <div><dt>coeffs_x</dt><dd>Array[FixedArray[Double]]<span class="fd">/ Per-segment coefficients for X, Y, Z (each length 6: c0..c5).</span></dd></div>
+    <div><dt>coeffs_y</dt><dd>Array[FixedArray[Double]]</dd></div>
+    <div><dt>coeffs_z</dt><dd>Array[FixedArray[Double]]</dd></div>
+    <div><dt>total</dt><dd>Double<span class="fd">/ Total trajectory duration.</span></dd></div>
+  </dl>
+  <div class="doc">
+<p>A 3D piecewise minimum-jerk quintic polynomial trajectory connecting a sequence of waypoints with prescribed segment durations.</p>
+  </div>
+</article>
+<article class="api-entry" id="trajectory.MincoTrajectory.duration">
+  <h3><span class="kind">fn</span><span>MincoTrajectory::duration</span><a href="#trajectory.MincoTrajectory.duration" aria-label="Link to MincoTrajectory::duration">#</a></h3>
+  <div class="sig">pub fn MincoTrajectory::duration(self : MincoTrajectory) -&gt; Double</div>
+  <div class="doc">
+<p>Total duration of the <a href="#trajectory.MincoTrajectory"><code>MincoTrajectory</code></a>.</p>
+  </div>
+</article>
+<article class="api-entry" id="trajectory.MincoTrajectory.new">
+  <h3><span class="kind">fn</span><span>MincoTrajectory::new</span><a href="#trajectory.MincoTrajectory.new" aria-label="Link to MincoTrajectory::new">#</a></h3>
+  <div class="sig">pub fn MincoTrajectory::new(
+  waypoints : Array[(Double, Double, Double)],
+  durations : Array[Double],
+  v_start? : (Double, Double, Double),
+  v_end? : (Double, Double, Double),
+) -&gt; MincoTrajectory raise @spec.Refused</div>
+  <div class="doc">
+<p>Builds a <a href="#trajectory.MincoTrajectory"><code>MincoTrajectory</code></a> through 3D <code>waypoints</code> with positive segment <code>durations</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="trajectory.MincoTrajectory.position">
+  <h3><span class="kind">fn</span><span>MincoTrajectory::position</span><a href="#trajectory.MincoTrajectory.position" aria-label="Link to MincoTrajectory::position">#</a></h3>
+  <div class="sig">pub fn MincoTrajectory::position(
+  self : MincoTrajectory,
+  t : Double,
+  ) -&gt; (Double,
+  Double,
+  Double,
+) -&gt; Unit</div>
+  <div class="doc">
+<p>Evaluates the 3D position <code>(x, y, z)</code> at time <code>t</code>.</p>
   </div>
 </article>
 <article class="api-entry" id="trajectory.PathBound">
@@ -2859,6 +3693,33 @@
 <p>Result of time-optimal path parameterization along <code>s in [0, 1]</code>.</p>
   </div>
 </article>
+<article class="api-entry" id="trajectory.ToppraTrajectory">
+  <h3><span class="kind">struct</span><span>ToppraTrajectory</span><a href="#trajectory.ToppraTrajectory" aria-label="Link to ToppraTrajectory">#</a></h3>
+  <div class="sig">pub struct ToppraTrajectory {
+  profile : ToppraProfile
+}</div>
+  <dl class="fields">
+    <div><dt>profile</dt><dd>ToppraProfile</dd></div>
+  </dl>
+  <div class="doc">
+<p>Wraps a solved <a href="#trajectory.ToppraProfile"><code>ToppraProfile</code></a> as a continuous <code>@spec.Trajectory</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="trajectory.ToppraTrajectory.duration">
+  <h3><span class="kind">fn</span><span>ToppraTrajectory::duration</span><a href="#trajectory.ToppraTrajectory.duration" aria-label="Link to ToppraTrajectory::duration">#</a></h3>
+  <div class="sig">pub fn ToppraTrajectory::duration(Self) -&gt; Double</div>
+</article>
+<article class="api-entry" id="trajectory.ToppraTrajectory.new">
+  <h3><span class="kind">fn</span><span>ToppraTrajectory::new</span><a href="#trajectory.ToppraTrajectory.new" aria-label="Link to ToppraTrajectory::new">#</a></h3>
+  <div class="sig">pub fn ToppraTrajectory::new(profile : ToppraProfile) -&gt; ToppraTrajectory</div>
+  <div class="doc">
+<p>Creates a <a href="#trajectory.ToppraTrajectory"><code>ToppraTrajectory</code></a> from a discrete <a href="#trajectory.ToppraProfile"><code>ToppraProfile</code></a>.</p>
+  </div>
+</article>
+<article class="api-entry" id="trajectory.ToppraTrajectory.sample">
+  <h3><span class="kind">fn</span><span>ToppraTrajectory::sample</span><a href="#trajectory.ToppraTrajectory.sample" aria-label="Link to ToppraTrajectory::sample">#</a></h3>
+  <div class="sig">pub fn ToppraTrajectory::sample(Self, Double) -&gt; @spec.Sample</div>
+</article>
 <article class="api-entry" id="trajectory.Trapezoid">
   <h3><span class="kind">struct</span><span>Trapezoid</span><a href="#trajectory.Trapezoid" aria-label="Link to Trapezoid">#</a></h3>
   <div class="sig">pub struct Trapezoid {
@@ -2917,6 +3778,18 @@
 <p>A clamped B-spline of <code>degree</code> over <code>control</code>, running for <code>duration</code> seconds.</p>
   </div>
 </article>
+<article class="api-entry" id="trajectory.corridor_minco">
+  <h3><span class="kind">fn</span><span>corridor_minco</span><a href="#trajectory.corridor_minco" aria-label="Link to corridor_minco">#</a></h3>
+  <div class="sig">pub fn corridor_minco(
+  corridor : @octree.SafeCorridor3D,
+  start : (Double, Double, Double),
+  goal : (Double, Double, Double),
+  segment_time? : Double,
+) -&gt; MincoTrajectory raise @spec.Refused</div>
+  <div class="doc">
+<p>Optimises 3D waypoints strictly inside a <code>@moonpath/octree.SafeCorridor3D</code> box sequence via <code>@moonopt/qp</code> (minimising second-difference smoothness energy) and returns the resulting <a href="#trajectory.MincoTrajectory"><code>MincoTrajectory</code></a>.</p>
+  </div>
+</article>
 <article class="api-entry" id="trajectory.cubic">
   <h3><span class="kind">fn</span><span>cubic</span><a href="#trajectory.cubic" aria-label="Link to cubic">#</a></h3>
   <div class="sig">pub fn cubic(
@@ -2970,7 +3843,6 @@
 ) -&gt; Scurve raise @spec.Refused</div>
   <div class="doc">
 <p>An S-curve over <code>distance</code> with the given limits and boundary conditions.</p>
-<p>The start and end accelerations are folded into the first and last ramp, so a motion that is already accelerating keeps its acceleration instead of spending time on coming back to zero. A boundary acceleration outside the limit is refused, and so is a boundary velocity against the direction of travel or above the velocity limit: none of those has a jerk-limited profile that starts from it.</p>
   </div>
 </article>
 <article class="api-entry" id="trajectory.toppra">
@@ -3043,6 +3915,50 @@
 <article class="api-entry" id="planning.BitStar.plan">
   <h3><span class="kind">fn</span><span>BitStar::plan</span><a href="#planning.BitStar.plan" aria-label="Link to BitStar::plan">#</a></h3>
   <div class="sig">pub fn BitStar::plan(Self, @moonvec.NDArray, @moonvec.NDArray, @spec.Budget) -&gt; Array[@moonvec.NDArray] raise @spec.Refused</div>
+</article>
+<article class="api-entry" id="planning.Clothoid">
+  <h3><span class="kind">struct</span><span>Clothoid</span><a href="#planning.Clothoid" aria-label="Link to Clothoid">#</a></h3>
+  <div class="sig">pub struct Clothoid {
+  x0 : Double
+  y0 : Double
+  theta0 : Double
+  kappa0 : Double
+  dk : Double
+  length : Double
+}</div>
+  <dl class="fields">
+    <div><dt>x0</dt><dd>Double<span class="fd">/ Initial position X.</span></dd></div>
+    <div><dt>y0</dt><dd>Double<span class="fd">/ Initial position Y.</span></dd></div>
+    <div><dt>theta0</dt><dd>Double<span class="fd">/ Initial heading angle (rad).</span></dd></div>
+    <div><dt>kappa0</dt><dd>Double<span class="fd">/ Initial curvature (1/m).</span></dd></div>
+    <div><dt>dk</dt><dd>Double<span class="fd">/ Curvature rate (1/m^2).</span></dd></div>
+    <div><dt>length</dt><dd>Double<span class="fd">/ Total arc length (m).</span></dd></div>
+  </dl>
+  <div class="doc">
+<p>Continuous-curvature Euler spiral (Clothoid) segment with linear curvature <code>kappa(s) = kappa0 + dk * s</code> over arc length <code>s in [0, length]</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="planning.Clothoid.at">
+  <h3><span class="kind">fn</span><span>Clothoid::at</span><a href="#planning.Clothoid.at" aria-label="Link to Clothoid::at">#</a></h3>
+  <div class="sig">pub fn Clothoid::at(
+  self : Clothoid,
+  s : Double,
+  steps? : Int32,
+  ) -&gt; (Double,
+  Double,
+  Double,
+  Double,
+) -&gt; Unit</div>
+  <div class="doc">
+<p>Evaluates <code>(x, y, heading, curvature)</code> along the clothoid at arc length <code>s</code> using composite Simpson quadrature over <code>steps</code> sub-intervals.</p>
+  </div>
+</article>
+<article class="api-entry" id="planning.Clothoid.curvature">
+  <h3><span class="kind">fn</span><span>Clothoid::curvature</span><a href="#planning.Clothoid.curvature" aria-label="Link to Clothoid::curvature">#</a></h3>
+  <div class="sig">pub fn Clothoid::curvature(self : Clothoid, s : Double) -&gt; Double</div>
+  <div class="doc">
+<p>Curvature at arc length <code>s</code>.</p>
+  </div>
 </article>
 <article class="api-entry" id="planning.Dubins">
   <h3><span class="kind">struct</span><span>Dubins</span><a href="#planning.Dubins" aria-label="Link to Dubins">#</a></h3>
@@ -3304,7 +4220,7 @@
     <div><dt>rng</dt><dd>&amp;@rand_contract.Rng</dd></div>
   </dl>
   <div class="doc">
-<p>An RRT* that only samples where a path shorter than the best one could still run: the ellipse whose foci are the start and the goal.</p>
+<p>An informed RRT* sampling inside the best-cost prolate hyperellipsoid.</p>
   </div>
 </article>
 <article class="api-entry" id="planning.InformedRrtStar.new">
@@ -3424,8 +4340,7 @@
   goal? : @vec.NDArray,
 ) -&gt; Array[ReedsSheppPath] raise @spec.Refused</div>
   <div class="doc">
-<p>Every word that joins the two poses, shortest first.</p>
-<p>A word that cannot reach the goal returns no parameters at all, so the list holds only the ones that do; the shortest of them shares its length with any other candidate of the same total.</p>
+<p>Every word that joins the two poses.</p>
   </div>
 </article>
 <article class="api-entry" id="planning.ReedsShepp.distance">
@@ -3478,9 +4393,9 @@
   radius : Double
 }</div>
   <dl class="fields">
-    <div><dt>word</dt><dd>ReedsSheppWord<span class="fd">/ / The word the path spells.</span></dd></div>
-    <div><dt>segments</dt><dd>Array[ReedsSheppSegment]<span class="fd">/ / The pieces, in the order the car drives them.</span></dd></div>
-    <div><dt>length</dt><dd>Double<span class="fd">/ / The total length, in metres.</span></dd></div>
+    <div><dt>word</dt><dd>ReedsSheppWord<span class="fd">/ The word the path spells.</span></dd></div>
+    <div><dt>segments</dt><dd>Array[ReedsSheppSegment]<span class="fd">/ The pieces, in the order the car drives them.</span></dd></div>
+    <div><dt>length</dt><dd>Double<span class="fd">/ The total length, in metres.</span></dd></div>
     <div><dt>origin</dt><dd>@vec.NDArray</dd></div>
     <div><dt>radius</dt><dd>Double</dd></div>
   </dl>
@@ -3495,7 +4410,7 @@
   distance : Double,
 ) -&gt; @vec.NDArray</div>
   <div class="doc">
-<p>The pose at <code>distance</code> travelled along the path: an arc turns around its own centre, a straight runs along the heading, and backing up moves the car the other way without changing which way it faces.</p>
+<p>The pose at <code>distance</code> travelled along the path.</p>
   </div>
 </article>
 <article class="api-entry" id="planning.ReedsSheppPath.cusps">
@@ -3520,9 +4435,9 @@
   length : Double
 }</div>
   <dl class="fields">
-    <div><dt>turn</dt><dd>Double<span class="fd">/ / <code>1</code> for a left arc, <code>-1</code> for a right one, <code>0</code> for a straight.</span></dd></div>
-    <div><dt>forward</dt><dd>Double<span class="fd">/ / <code>1</code> when the car drives forward along the piece, <code>-1</code> when it backs up.</span></dd></div>
-    <div><dt>length</dt><dd>Double<span class="fd">/ / The length of the piece, in metres.</span></dd></div>
+    <div><dt>turn</dt><dd>Double<span class="fd">/ <code>1</code> for a left arc, <code>-1</code> for a right one, <code>0</code> for a straight.</span></dd></div>
+    <div><dt>forward</dt><dd>Double<span class="fd">/ <code>1</code> when the car drives forward along the piece, <code>-1</code> when it backs up.</span></dd></div>
+    <div><dt>length</dt><dd>Double<span class="fd">/ The length of the piece, in metres.</span></dd></div>
   </dl>
   <div class="doc">
 <p>One straight or curved piece of a Reeds-Shepp path.</p>
@@ -4529,6 +5444,57 @@
 <p>Revolute joint passing through point <code>p = (px, py, pz)</code> along unit axis <code>w = (wx, wy, wz)</code> in base frame at zero configuration.</p>
   </div>
 </article>
+<article class="api-entry" id="kinematics.WbikConfig">
+  <h3><span class="kind">struct</span><span>WbikConfig</span><a href="#kinematics.WbikConfig" aria-label="Link to WbikConfig">#</a></h3>
+  <div class="sig">pub struct WbikConfig {
+  dof : Int32
+  qd_min : @moonvec.NDArray
+  qd_max : @moonvec.NDArray
+  damping : Double
+}</div>
+  <dl class="fields">
+    <div><dt>dof</dt><dd>Int32<span class="fd">/ Number of joint degrees of freedom.</span></dd></div>
+    <div><dt>qd_min</dt><dd>@vec.NDArray<span class="fd">/ Lower joint velocity bounds <code>qd_min</code> (length <code>dof</code>).</span></dd></div>
+    <div><dt>qd_max</dt><dd>@vec.NDArray<span class="fd">/ Upper joint velocity bounds <code>qd_max</code> (length <code>dof</code>).</span></dd></div>
+    <div><dt>damping</dt><dd>Double<span class="fd">/ Tikhonov damping weight preventing singular blow-up.</span></dd></div>
+  </dl>
+  <div class="doc">
+<p>Configuration for <code>WbikQp</code> whole-body differential inverse kinematics.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.WbikTask">
+  <h3><span class="kind">struct</span><span>WbikTask</span><a href="#kinematics.WbikTask" aria-label="Link to WbikTask">#</a></h3>
+  <div class="sig">pub struct WbikTask {
+  jacobian : @moonvec.NDArray
+  desired : @moonvec.NDArray
+  weight : Double
+}</div>
+  <dl class="fields">
+    <div><dt>jacobian</dt><dd>@vec.NDArray<span class="fd">/ Task Jacobian <code>m x n</code>.</span></dd></div>
+    <div><dt>desired</dt><dd>@vec.NDArray<span class="fd">/ Desired task velocity <code>m</code>.</span></dd></div>
+    <div><dt>weight</dt><dd>Double<span class="fd">/ Scalar task weight <code>w &gt; 0</code>.</span></dd></div>
+  </dl>
+  <div class="doc">
+<p>Single task-space velocity objective <code>min || J qd - v_des ||_W^2</code>.</p>
+  </div>
+</article>
+  <p class="api-group">Traits</p>
+<article class="api-entry" id="kinematics.Manifold">
+  <h3><span class="kind">trait</span><span>Manifold</span><a href="#kinematics.Manifold" aria-label="Link to Manifold">#</a></h3>
+  <div class="sig">pub(open) trait Manifold {
+  fn tangent_dim(Self) -&gt; Int32
+  fn boxplus(Self, @moonvec.NDArray) -&gt; Self
+  fn boxminus(Self, Self) -&gt; @moonvec.NDArray
+}</div>
+  <dl class="fields">
+    <div><dt>tangent_dim</dt><dd>fn tangent_dim(Self) -&gt; Int32<span class="fd">Dimension of the local tangent vector space.</span></dd></div>
+    <div><dt>boxplus</dt><dd>fn boxplus(Self, @vec.NDArray) -&gt; Self<span class="fd">Right-plus retraction <code>X (+) delta</code>.</span></dd></div>
+    <div><dt>boxminus</dt><dd>fn boxminus(Self, Self) -&gt; @vec.NDArray<span class="fd">Right-minus local difference <code>Y (-) X</code>.</span></dd></div>
+  </dl>
+  <div class="doc">
+<p>Open manifold contract for tangent-space optimization and ESKF estimation.</p>
+  </div>
+</article>
   <p class="api-group">Values</p>
 <article class="api-entry" id="kinematics.planar_2link_symbolic">
   <h3><span class="kind">fn</span><span>planar_2link_symbolic</span><a href="#kinematics.planar_2link_symbolic" aria-label="Link to planar_2link_symbolic">#</a></h3>
@@ -4543,6 +5509,75 @@
 <p>Builds exact rationalized symbolic forward kinematics for a planar 2-link manipulator <code>(x, y) = (l1 cos(q1) + l2 cos(q1 + q2), l1 sin(q1) + l2 sin(q1 + q2))</code> in <code>moonsym/expr::SymArena</code> and runs <code>moonsym/codegen::cse</code>.</p>
   </div>
 </article>
+<article class="api-entry" id="kinematics.propagate_covariance">
+  <h3><span class="kind">fn</span><span>propagate_covariance</span><a href="#kinematics.propagate_covariance" aria-label="Link to propagate_covariance">#</a></h3>
+  <div class="sig">pub fn propagate_covariance(
+  jac : @vec.NDArray,
+  cov_in : @vec.NDArray,
+  process_cov : @vec.NDArray,
+) -&gt; @vec.NDArray</div>
+  <div class="doc">
+<p>Propagates tangent-space covariance through a linearized map <code>J</code>: <code>cov_out = J * cov_in * J^T + process_cov</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.se3_act_jac">
+  <h3><span class="kind">fn</span><span>se3_act_jac</span><a href="#kinematics.se3_act_jac" aria-label="Link to se3_act_jac">#</a></h3>
+  <div class="sig">pub fn se3_act_jac(x : @lie.Se3, p : (Double, Double, Double)) -&gt; @vec.NDArray</div>
+  <div class="doc">
+<p>Analytical Jacobian of <code>SE(3)</code> point action <code>q = X * p</code> with respect to right-perturbation tangent <code>delta = [rho, phi]</code> (3x6 matrix <code>[R, -R [p]_x]</code>).</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.se3_compose_jac">
+  <h3><span class="kind">fn</span><span>se3_compose_jac</span><a href="#kinematics.se3_compose_jac" aria-label="Link to se3_compose_jac">#</a></h3>
+  <div class="sig">pub fn se3_compose_jac(
+  _x : @lie.Se3,
+  y : @lie.Se3,
+  ) -&gt; (@vec.NDArray,
+  @vec.NDArray,
+) -&gt; Unit</div>
+  <div class="doc">
+<p>Analytical right Jacobian of <code>SE(3)</code> composition <code>Z = X * Y</code>: returns <code>(dZ/dX, dZ/dY)</code> each of size <code>6x6</code>, where <code>dZ/dX = Ad(Y^{-1})</code> and <code>dZ/dY = I</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.se3_inverse_jac">
+  <h3><span class="kind">fn</span><span>se3_inverse_jac</span><a href="#kinematics.se3_inverse_jac" aria-label="Link to se3_inverse_jac">#</a></h3>
+  <div class="sig">pub fn se3_inverse_jac(x : @lie.Se3) -&gt; @vec.NDArray</div>
+  <div class="doc">
+<p>Analytical right Jacobian of <code>SE(3)</code> inversion <code>Y = X^{-1}</code>: <code>dY/dX = -Ad(X)</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.so3_left_jac">
+  <h3><span class="kind">fn</span><span>so3_left_jac</span><a href="#kinematics.so3_left_jac" aria-label="Link to so3_left_jac">#</a></h3>
+  <div class="sig">pub fn so3_left_jac(wx : Double, wy : Double, wz : Double) -&gt; @vec.NDArray</div>
+  <div class="doc">
+<p>Closed-form left Jacobian <code>J_l(w)</code> on <code>SO(3)</code> as a 3x3 <code>@vec.NDArray</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.so3_left_jac_inv">
+  <h3><span class="kind">fn</span><span>so3_left_jac_inv</span><a href="#kinematics.so3_left_jac_inv" aria-label="Link to so3_left_jac_inv">#</a></h3>
+  <div class="sig">pub fn so3_left_jac_inv(wx : Double, wy : Double, wz : Double) -&gt; @vec.NDArray</div>
+  <div class="doc">
+<p>Closed-form inverse left Jacobian <code>J_l^{-1}(w)</code> on <code>SO(3)</code>. Uses a second-order Taylor series near <code>||w|| == 0</code> to avoid <code>0/0</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.so3_right_jac">
+  <h3><span class="kind">fn</span><span>so3_right_jac</span><a href="#kinematics.so3_right_jac" aria-label="Link to so3_right_jac">#</a></h3>
+  <div class="sig">pub fn so3_right_jac(wx : Double, wy : Double, wz : Double) -&gt; @vec.NDArray</div>
+  <div class="doc">
+<p>Closed-form right Jacobian <code>J_r(w)</code> on <code>SO(3)</code> as a 3x3 <code>@vec.NDArray</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.so3_right_jac_inv">
+  <h3><span class="kind">fn</span><span>so3_right_jac_inv</span><a href="#kinematics.so3_right_jac_inv" aria-label="Link to so3_right_jac_inv">#</a></h3>
+  <div class="sig">pub fn so3_right_jac_inv(
+  wx : Double,
+  wy : Double,
+  wz : Double,
+) -&gt; @vec.NDArray</div>
+  <div class="doc">
+<p>Closed-form inverse right Jacobian <code>J_r^{-1}(w) = J_l^{-1}(-w)</code> on <code>SO(3)</code>.</p>
+  </div>
+</article>
 <article class="api-entry" id="kinematics.symbolic_jacobian_eval">
   <h3><span class="kind">fn</span><span>symbolic_jacobian_eval</span><a href="#kinematics.symbolic_jacobian_eval" aria-label="Link to symbolic_jacobian_eval">#</a></h3>
   <div class="sig">pub fn symbolic_jacobian_eval(
@@ -4553,6 +5588,16 @@
 ) -&gt; (@vec.NDArray, Array[@symcode.SparseEntry]) raise @spec.Refused</div>
   <div class="doc">
 <p>Computes the symbolic sparse Jacobian via <code>moonsym/codegen::sparse_jacobian</code> and evaluates it numerically at <code>vars -&gt; q</code> into a dense <code>@vec.NDArray</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.wbik_solve">
+  <h3><span class="kind">fn</span><span>wbik_solve</span><a href="#kinematics.wbik_solve" aria-label="Link to wbik_solve">#</a></h3>
+  <div class="sig">pub fn wbik_solve(
+  tasks : Array[WbikTask],
+  config : WbikConfig,
+) -&gt; @vec.NDArray raise @spec.Refused</div>
+  <div class="doc">
+<p>Solves the weighted whole-body inverse kinematics QP: <code>min_{qd} sum_k w_k || J_k qd - v_k ||^2 + damping || qd ||^2</code> subject to <code>qd_min &lt;= qd &lt;= qd_max</code>.</p>
   </div>
 </article>
 </section>
@@ -4606,6 +5651,31 @@
 ) -&gt; Array[Double]</div>
   <div class="doc">
 <p>Articulated-Body Algorithm (<code>ABA</code>, <code>O(N)</code> forward dynamics): computes joint accelerations <code>qdd</code> resulting from applied joint torques <code>tau</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="dynamics.FeatherstoneModel.body_jacobian">
+  <h3><span class="kind">fn</span><span>FeatherstoneModel::body_jacobian</span><a href="#dynamics.FeatherstoneModel.body_jacobian" aria-label="Link to FeatherstoneModel::body_jacobian">#</a></h3>
+  <div class="sig">pub fn FeatherstoneModel::body_jacobian(
+  self : FeatherstoneModel,
+  q : Array[Double],
+  target_link : Int32,
+) -&gt; @vec.NDArray</div>
+  <div class="doc">
+<p>Computes the 6xN body-frame spatial Jacobian for <code>target_link</code> at <code>q</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="dynamics.FeatherstoneModel.centroidal_momentum">
+  <h3><span class="kind">fn</span><span>FeatherstoneModel::centroidal_momentum</span><a href="#dynamics.FeatherstoneModel.centroidal_momentum" aria-label="Link to FeatherstoneModel::centroidal_momentum">#</a></h3>
+  <div class="sig">pub fn FeatherstoneModel::centroidal_momentum(
+  self : FeatherstoneModel,
+  q : Array[Double],
+  qd : Array[Double],
+  ) -&gt; (Double,
+  (Double, Double, Double),
+  SpatialVec,
+) -&gt; Unit</div>
+  <div class="doc">
+<p>Computes the total mass, world-frame centre of mass <code>(x, y, z)</code>, and the world-frame spatial momentum <code>(hx, hy, hz, px, py, pz)</code> about the origin.</p>
   </div>
 </article>
 <article class="api-entry" id="dynamics.FeatherstoneModel.crba">
@@ -4805,11 +5875,87 @@
   </header>
   <p>Formally proved control, sampling-period, covariance and trajectory invariants.</p>
   <p class="api-group">Values</p>
+<article class="api-entry" id="laws.amcl_kld_count_bounded">
+  <h3><span class="kind">fn</span><span>amcl_kld_count_bounded</span><a href="#laws.amcl_kld_count_bounded" aria-label="Link to amcl_kld_count_bounded">#</a></h3>
+  <div class="sig">pub fn amcl_kld_count_bounded(
+  proposed : Int32,
+  p_min : Int32,
+  p_max : Int32,
+) -&gt; Int32 where</div>
+  <div class="doc">
+<p>Ensures KLD-adaptive AMCL particle count stays clamped inside <code>[p_min, p_max]</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="laws.cbf_discrete_safe">
+  <h3><span class="kind">fn</span><span>cbf_discrete_safe</span><a href="#laws.cbf_discrete_safe" aria-label="Link to cbf_discrete_safe">#</a></h3>
+  <div class="sig">pub fn cbf_discrete_safe(h : Int32, drop : Int32) -&gt; Int32 where</div>
+  <div class="doc">
+<p>Discrete-time CBF one-step safety invariance: if <code>h &gt;= 0</code> and <code>h_next &gt;= h - drop</code> where <code>drop &lt;= h</code>, then <code>h_next &gt;= 0</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="laws.featherstone_parent_precedes_child">
+  <h3><span class="kind">fn</span><span>featherstone_parent_precedes_child</span><a href="#laws.featherstone_parent_precedes_child" aria-label="Link to featherstone_parent_precedes_child">#</a></h3>
+  <div class="sig">pub fn featherstone_parent_precedes_child(
+  child : Int32,
+  parent : Int32,
+) -&gt; Int32 where</div>
+  <div class="doc">
+<p>Verifies a parent link index in a Featherstone tree strictly precedes its child.</p>
+  </div>
+</article>
+<article class="api-entry" id="laws.grid_index_in_bounds">
+  <h3><span class="kind">fn</span><span>grid_index_in_bounds</span><a href="#laws.grid_index_in_bounds" aria-label="Link to grid_index_in_bounds">#</a></h3>
+  <div class="sig">pub fn grid_index_in_bounds(
+  width : Int32,
+  height : Int32,
+  x : Int32,
+  y : Int32,
+) -&gt; Int32 where</div>
+  <div class="doc">
+<p>Verifies flat index <code>row * cols + col</code> for a 2D occupancy grid stays in bounds.</p>
+  </div>
+</article>
+<article class="api-entry" id="laws.isam2_se2_dim_valid">
+  <h3><span class="kind">fn</span><span>isam2_se2_dim_valid</span><a href="#laws.isam2_se2_dim_valid" aria-label="Link to isam2_se2_dim_valid">#</a></h3>
+  <div class="sig">pub fn isam2_se2_dim_valid(poses : Int32) -&gt; Int32 where</div>
+  <div class="doc">
+<p>Verifies <code>SE(2)</code> pose-graph normal-equation matrix dimension is strictly positive and a multiple of <code>3</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="laws.isam2_se3_offset_in_bounds">
+  <h3><span class="kind">fn</span><span>isam2_se3_offset_in_bounds</span><a href="#laws.isam2_se3_offset_in_bounds" aria-label="Link to isam2_se3_offset_in_bounds">#</a></h3>
+  <div class="sig">pub fn isam2_se3_offset_in_bounds(poses : Int32, idx : Int32) -&gt; Int32 where</div>
+  <div class="doc">
+<p>Verifies <code>SE(3)</code> pose-graph normal-equation offset <code>6 * idx</code> stays in bounds.</p>
+  </div>
+</article>
 <article class="api-entry" id="laws.kalman_state_dim_matches_cov">
   <h3><span class="kind">fn</span><span>kalman_state_dim_matches_cov</span><a href="#laws.kalman_state_dim_matches_cov" aria-label="Link to kalman_state_dim_matches_cov">#</a></h3>
   <div class="sig">pub fn kalman_state_dim_matches_cov(n : Int32) -&gt; Int32 where</div>
   <div class="doc">
 <p>Returns the element count <code>n * n</code> of an <code>n x n</code> state covariance matrix.</p>
+  </div>
+</article>
+<article class="api-entry" id="laws.mpc_decision_dim_positive">
+  <h3><span class="kind">fn</span><span>mpc_decision_dim_positive</span><a href="#laws.mpc_decision_dim_positive" aria-label="Link to mpc_decision_dim_positive">#</a></h3>
+  <div class="sig">pub fn mpc_decision_dim_positive(
+  horizon : Int32,
+  inputs : Int32,
+) -&gt; Int32 where</div>
+  <div class="doc">
+<p>Verifies <code>MPC</code> decision vector length <code>horizon * inputs</code> is strictly positive.</p>
+  </div>
+</article>
+<article class="api-entry" id="laws.occupancy_log_odds_clamped">
+  <h3><span class="kind">fn</span><span>occupancy_log_odds_clamped</span><a href="#laws.occupancy_log_odds_clamped" aria-label="Link to occupancy_log_odds_clamped">#</a></h3>
+  <div class="sig">pub fn occupancy_log_odds_clamped(
+  current : Int32,
+  delta : Int32,
+  l_min : Int32,
+  l_max : Int32,
+) -&gt; Int32 where</div>
+  <div class="doc">
+<p>Clamps a log-odds occupancy cell update into <code>[l_min, l_max]</code> without overflow.</p>
   </div>
 </article>
 <article class="api-entry" id="laws.pid_output_clamped">
@@ -4830,11 +5976,25 @@
 <p>Sums non-negative acceleration, cruise and deceleration segment durations.</p>
   </div>
 </article>
+<article class="api-entry" id="laws.teaser_inliers_bounded">
+  <h3><span class="kind">fn</span><span>teaser_inliers_bounded</span><a href="#laws.teaser_inliers_bounded" aria-label="Link to teaser_inliers_bounded">#</a></h3>
+  <div class="sig">pub fn teaser_inliers_bounded(total : Int32, inliers : Int32) -&gt; Int32 where</div>
+  <div class="doc">
+<p>Verifies <code>TEASER++</code> inlier count never exceeds total correspondence count.</p>
+  </div>
+</article>
 <article class="api-entry" id="laws.timestep_positive">
   <h3><span class="kind">fn</span><span>timestep_positive</span><a href="#laws.timestep_positive" aria-label="Link to timestep_positive">#</a></h3>
   <div class="sig">pub fn timestep_positive(step : Int32, dt_us : Int32) -&gt; Int32 where</div>
   <div class="doc">
 <p>Advances a discrete step counter by a positive microsecond period <code>dt_us</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="laws.toppra_interval_ordered">
+  <h3><span class="kind">fn</span><span>toppra_interval_ordered</span><a href="#laws.toppra_interval_ordered" aria-label="Link to toppra_interval_ordered">#</a></h3>
+  <div class="sig">pub fn toppra_interval_ordered(lo : Int32, hi : Int32) -&gt; Int32 where</div>
+  <div class="doc">
+<p>Verifies TOPP-RA velocity-squared interval <code>[lo, hi]</code> collapses safely when inverted.</p>
   </div>
 </article>
 </section>

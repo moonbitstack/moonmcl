@@ -4,10 +4,13 @@ package "moonbitstack/moonmcl/trajectory"
 import {
   "moonbitlang/core/debug",
   "moonbitstack/moonmcl/spec",
+  "moonbitstack/moonpath/octree",
 }
 
 // Values
 pub fn b_spline(control~ : ArrayView[Double], degree? : Int32, duration? : Double) -> BSpline raise @spec.Refused
+
+pub fn corridor_minco(@octree.SafeCorridor3D, (Double, Double, Double), (Double, Double, Double), segment_time? : Double) -> MincoTrajectory raise @spec.Refused
 
 pub fn cubic(start~ : Double, end~ : Double, start_velocity~ : Double, end_velocity~ : Double, duration~ : Double) -> Polynomial raise @spec.Refused
 
@@ -46,6 +49,18 @@ pub fn CubicSpline::duration(Self) -> Double
 pub fn CubicSpline::sample(Self, Double) -> @spec.Sample
 pub fn CubicSpline::to_repr(Self) -> @debug.Repr
 pub impl @spec.Trajectory for CubicSpline
+
+#derive(@debug.Debug)
+pub struct MincoTrajectory {
+  durations : Array[Double]
+  coeffs_x : Array[FixedArray[Double]]
+  coeffs_y : Array[FixedArray[Double]]
+  coeffs_z : Array[FixedArray[Double]]
+  total : Double
+}
+pub fn MincoTrajectory::duration(Self) -> Double
+pub fn MincoTrajectory::new(Array[(Double, Double, Double)], Array[Double], v_start? : (Double, Double, Double), v_end? : (Double, Double, Double)) -> Self raise @spec.Refused
+pub fn MincoTrajectory::position(Self, Double) -> (Double, Double, Double)
 
 #derive(@debug.Debug)
 pub(all) struct PathBound {
@@ -103,6 +118,14 @@ pub(all) struct ToppraProfile {
   duration : Double
   points : Array[ToppraPoint]
 }
+
+pub struct ToppraTrajectory {
+  profile : ToppraProfile
+}
+pub fn ToppraTrajectory::duration(Self) -> Double
+pub fn ToppraTrajectory::new(ToppraProfile) -> Self
+pub fn ToppraTrajectory::sample(Self, Double) -> @spec.Sample
+pub impl @spec.Trajectory for ToppraTrajectory
 
 #derive(@debug.Debug)
 pub(all) struct Trapezoid {

@@ -82,4 +82,107 @@ pub fn cbf_filter(
 }
 
 ///|
+/// A single linearised control barrier constraint `gradient^T u + drift + alpha * barrier >= 0`.
+#derive(Debug)
+pub(all) struct CbfConstraint {
+  /// Gradient `dh / du` (or Lie derivative `L_g h`).
+  gradient : @vec.NDArray
+  /// Drift term `L_f h`.
+  drift : Double
+  /// Current barrier value `h(x)`.
+  barrier : Double
+  /// Class-K gain `alpha > 0`.
+  alpha : Double
+}
+
+///|
+/// Multi-obstacle HOCBF-CLF-QP safety filter backed by `@moonopt/qp`.
+///
+/// Minimises `||u - nominal||^2 + slack_weight * delta^2` subject to
+/// `lower <= u <= upper`, every CBF constraint
+/// `c.gradient^T u + c.drift + c.alpha * c.barrier >= 0`, and optional CLF
+/// stability constraint `clf_grad^T u + clf_drift + clf_rate * clf_value <= delta`.
+pub fn hocbf_clf_filter(
+  nominal~ : @vec.NDArray,
+  constraints~ : Array[CbfConstraint],
+  lower~ : @vec.NDArray,
+  upper~ : @vec.NDArray,
+  clf_grad? : @vec.NDArray,
+  clf_drift~ : Double = 0.0,
+  clf_value~ : Double = 0.0,
+  clf_rate~ : Double = 1.0,
+  slack_weight~ : Double = 100.0,
+  config~ : CbfConfig = cbf_config,
+) -> @vec.NDArray raise @spec.Refused {
+  let nu = @spec.vlen(nominal)
+  if nu <= 0 {
+    raise @spec.Refused::Empty
+  }
+  let has_clf = match clf_grad {
+    Some(_) => true
+    None => false
+  }
+  let n = if has_clf { nu + 1 } else { nu }
+  let m = 2 * nu + constraints.length() + (if has_clf { 1 } else { 0 })
+  let p = Array::makei(n, fn(_) { Array::make(n, 0.0) })
+  let q = Array::make(n, 0.0)
+  for i in 0..<nu {
+    p[i][i] = 2.0
+    q[i] = -2.0 * @spec.vget(nominal, i)
+  }
+  if has_clf {
+    p[nu][nu] = 2.0 * slack_weight
+  }
+  let a = Array::makei(m, fn(_) { Array::make(n, 0.0) })
+  let lo = Array::make(m, -1.0e30)
+  let hi = Array::make(m, 0.0)
+  let mut row = 0
+  for i in 0..<nu {
+    a[row][i] = 1.0
+    hi[row] = @spec.vget(upper, i)
+    row = row + 1
+  }
+  for i in 0..<nu {
+    a[row][i] = -1.0
+    hi[row] = -@spec.vget(lower, i)
+    row = row + 1
+  }
+  for c in constraints {
+    for i in 0..<nu {
+      a[row][i] = -@spec.vget(c.gradient, i)
+    }
+    hi[row] = c.drift + c.alpha * c.barrier
+    row = row + 1
+  }
+  match clf_grad {
+    Some(g) => {
+      for i in 0..<nu {
+        a[row][i] = @spec.vget(g, i)
+      }
+      a[row][nu] = -1.0
+      hi[row] = -(clf_drift + clf_rate * clf_value)
+      row = row + 1
+    }
+    None => ()
+  }
+  let res = @qp.solve_qp_prox(
+    p,
+    q,
+    a,
+    lo,
+    hi,
+    tol=config.tolerance,
+    max_iter=if config.iterations < 200 { 400 } else { config.iterations },
+  )
+  let out = @spec.vzeros(nu)
+  for i in 0..<nu {
+    @spec.vset(out, i, res.x[i])
+  }
+  out
+}
+
+///|
 pub extend CbfConfig with @debug.Debug::{to_repr}
+
+///|
+pub extend CbfConstraint with @debug.Debug::{to_repr}

@@ -5,16 +5,23 @@ import {
   "moonbitlang/core/debug",
   "moonbitstack/moonmath/lie",
   "moonbitstack/moonmcl/spec",
+  "moonbitstack/moonpath/octree",
   "moonbitstack/moonrand/contract",
   "moonbitstack/moonvec",
 }
 
 // Values
+pub fn icp_point_to_plane(Array[(Double, Double, Double)], Array[(Double, Double, Double)], Array[(Double, Double, Double)], initial? : @lie.Se3, max_iter? : Int32, tolerance? : Double) -> @lie.Se3 raise @spec.Refused
+
+pub let isam_config : IsamConfig
+
 pub fn rts(states~ : Array[@moonvec.NDArray], covariances~ : Array[@moonvec.NDArray], transitions~ : Array[@moonvec.NDArray], process~ : @moonvec.NDArray) -> (Array[@moonvec.NDArray], Array[@moonvec.NDArray]) raise @spec.Refused
 
 pub fn solve_se2_graph(Array[@lie.Se2], Array[Se2Factor], iterations? : Int32, damping? : Double) -> Array[@lie.Se2] raise @spec.Refused
 
 pub fn solve_se3_graph(Array[@lie.Se3], Array[Se3Factor], iterations? : Int32, damping? : Double) -> Array[@lie.Se3] raise @spec.Refused
+
+pub fn teaser_register(Array[(Double, Double, Double)], Array[(Double, Double, Double)], noise_bound? : Double) -> TeaserResult raise @spec.Refused
 
 pub let unscented_config : UnscentedConfig
 
@@ -44,6 +51,28 @@ pub fn Complementary::new(alpha? : Double, angle? : Double) -> Self raise @spec.
 pub fn Complementary::to_repr(Self) -> @debug.Repr
 pub fn Complementary::update(Self, rate~ : Double, measurement~ : Double, dt~ : Double) -> Double
 
+pub struct EsdfMap {
+  voxel_size : Double
+  nx : Int32
+  ny : Int32
+  nz : Int32
+  obstacles : Array[(Int32, Int32, Int32)]
+}
+pub fn EsdfMap::add_obstacle(Self, Int32, Int32, Int32) -> Unit
+pub fn EsdfMap::distance(Self, Double, Double, Double) -> Double
+pub fn EsdfMap::gradient(Self, Double, Double, Double) -> (Double, Double, Double)
+pub fn EsdfMap::new(Int32, Int32, Int32, voxel_size? : Double) -> Self
+pub fn EsdfMap::to_octree_nav(Self) -> @octree.OctreeNav
+
+pub struct Eskf {
+  mut pose : @lie.Se3
+  mut cov : @moonvec.NDArray
+}
+pub fn Eskf::correct_pose(Self, @lie.Se3, @moonvec.NDArray) -> Unit raise @spec.Refused
+pub fn Eskf::inject(Self, @moonvec.NDArray) -> Unit
+pub fn Eskf::new(@lie.Se3, @moonvec.NDArray) -> Self
+pub fn Eskf::predict(Self, @moonvec.NDArray, @moonvec.NDArray) -> Unit
+
 pub(all) struct ExtendedKalman {
   model : &@spec.Model
   process : @moonvec.NDArray
@@ -59,6 +88,43 @@ pub fn ExtendedKalman::state(Self) -> @moonvec.NDArray
 pub fn ExtendedKalman::to_repr(Self) -> @debug.Repr
 pub impl @spec.Estimator for ExtendedKalman
 
+#derive(@debug.Debug)
+pub struct ImuPreintegrator {
+  mut delta_r : @lie.So3
+  mut delta_v : (Double, Double, Double)
+  mut delta_p : (Double, Double, Double)
+  mut dt_sum : Double
+  bg_lin : (Double, Double, Double)
+  ba_lin : (Double, Double, Double)
+  mut j_r_bg : @moonvec.NDArray
+  mut j_v_bg : @moonvec.NDArray
+  mut j_v_ba : @moonvec.NDArray
+  mut j_p_bg : @moonvec.NDArray
+  mut j_p_ba : @moonvec.NDArray
+}
+pub fn ImuPreintegrator::corrected(Self, (Double, Double, Double), (Double, Double, Double)) -> (@lie.So3, (Double, Double, Double), (Double, Double, Double))
+pub fn ImuPreintegrator::integrate(Self, (Double, Double, Double), (Double, Double, Double), Double) -> Unit
+pub fn ImuPreintegrator::new(bg? : (Double, Double, Double), ba? : (Double, Double, Double)) -> Self
+
+pub struct Isam2 {
+  poses : Array[@lie.Se2]
+  factors : Array[(Se2Factor, RobustKernel)]
+  config : IsamConfig
+  mut dirty : Bool
+}
+pub fn Isam2::add_factor(Self, Se2Factor, kernel? : RobustKernel) -> Unit
+pub fn Isam2::estimate(Self, Int32) -> @lie.Se2
+pub fn Isam2::marginal_covariance(Self, Int32) -> @moonvec.NDArray raise @spec.Refused
+pub fn Isam2::new(Array[@lie.Se2], config? : IsamConfig) -> Self
+pub fn Isam2::update(Self) -> Int32 raise @spec.Refused
+
+#derive(@debug.Debug)
+pub(all) struct IsamConfig {
+  relinearize_threshold : Double
+  max_iterations : Int32
+  damping : Double
+}
+
 pub(all) struct Kalman {
   model : @spec.StateSpace
   process : @moonvec.NDArray
@@ -72,6 +138,29 @@ pub fn Kalman::new(model~ : @spec.StateSpace, process~ : @moonvec.NDArray, measu
 pub fn Kalman::predict(Self, @moonvec.NDArray, Double) -> Unit
 pub fn Kalman::state(Self) -> @moonvec.NDArray
 pub impl @spec.Estimator for Kalman
+
+pub struct MultiTargetTracker {
+  tracks : Array[Track]
+  mut next_id : Int32
+  gate : Double
+  max_misses : Int32
+}
+pub fn MultiTargetTracker::new(gate? : Double, max_misses? : Int32) -> Self
+pub fn MultiTargetTracker::step(Self, Array[(Double, Double)], Double) -> Array[Track]
+
+pub struct OccupancyGrid2D {
+  width : Int32
+  height : Int32
+  resolution : Double
+  l_min : Double
+  l_max : Double
+  l_occ : Double
+  l_free : Double
+  cells : Array[Double]
+}
+pub fn OccupancyGrid2D::new(Int32, Int32, resolution? : Double, l_min? : Double, l_max? : Double, l_occ? : Double, l_free? : Double) -> Self
+pub fn OccupancyGrid2D::probability(Self, Int32, Int32) -> Double
+pub fn OccupancyGrid2D::update_ray(Self, Int32, Int32, Int32, Int32) -> Unit
 
 pub(all) struct ParticleFilter {
   model : &@spec.Model
@@ -91,6 +180,24 @@ pub fn ParticleFilter::to_repr(Self) -> @debug.Repr
 pub fn ParticleFilter::weights(Self) -> Array[Double]
 pub impl @spec.Estimator for ParticleFilter
 
+pub struct Rls {
+  mut theta : @moonvec.NDArray
+  mut cov : @moonvec.NDArray
+  forgetting : Double
+}
+pub fn Rls::new(Int32, forgetting? : Double, initial_cov? : Double) -> Self raise @spec.Refused
+pub fn Rls::params(Self) -> @moonvec.NDArray
+pub fn Rls::update(Self, @moonvec.NDArray, Double) -> Double
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RobustKernel {
+  None
+  Huber(Double)
+  Cauchy(Double)
+  Dcs(Double)
+}
+pub fn RobustKernel::weight(Self, Double) -> Double
+
 pub(all) struct Se2Factor {
   from : Int32
   to : Int32
@@ -104,6 +211,37 @@ pub(all) struct Se3Factor {
   measurement : @lie.Se3
   weight : Double
 }
+
+pub struct SrUkf {
+  model : &@spec.Model
+  process_sqrt : @moonvec.NDArray
+  meas_sqrt : @moonvec.NDArray
+  config : UnscentedConfig
+  mut state : @moonvec.NDArray
+  mut cov_sqrt : @moonvec.NDArray
+}
+pub fn SrUkf::correct(Self, @moonvec.NDArray) -> Unit raise @spec.Refused
+pub fn SrUkf::covariance(Self) -> @moonvec.NDArray
+pub fn SrUkf::new(model~ : &@spec.Model, process~ : @moonvec.NDArray, measurement~ : @moonvec.NDArray, state~ : @moonvec.NDArray, covariance~ : @moonvec.NDArray, config? : UnscentedConfig) -> Self raise @spec.Refused
+pub fn SrUkf::predict(Self, @moonvec.NDArray, Double) -> Unit raise @spec.Refused
+pub fn SrUkf::state(Self) -> @moonvec.NDArray
+
+#derive(@debug.Debug)
+pub(all) struct TeaserResult {
+  pose : @lie.Se3
+  inliers : Array[Int32]
+  inlier_ratio : Double
+  max_residual : Double
+}
+
+#derive(@debug.Debug)
+pub(all) struct Track {
+  id : Int32
+  mut pos : (Double, Double)
+  mut vel : (Double, Double)
+  mut misses : Int32
+}
+pub fn Track::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
 pub(all) struct UnscentedConfig {

@@ -28,6 +28,8 @@ pub(all) struct FeatherstoneModel {
   gravity : (Double, Double, Double)
 }
 pub fn FeatherstoneModel::aba(Self, Array[Double], Array[Double], Array[Double]) -> Array[Double]
+pub fn FeatherstoneModel::body_jacobian(Self, Array[Double], Int32) -> @moonvec.NDArray
+pub fn FeatherstoneModel::centroidal_momentum(Self, Array[Double], Array[Double]) -> (Double, (Double, Double, Double), SpatialVec)
 pub fn FeatherstoneModel::crba(Self, Array[Double]) -> @moonvec.NDArray
 pub fn FeatherstoneModel::energy(Self, Array[Double], Array[Double]) -> Double
 pub fn FeatherstoneModel::new(Array[BodyLink], gravity? : (Double, Double, Double)) -> Self

@@ -5,6 +5,8 @@ import {
   "moonbitstack/moonvec" @vec,
   "moonbitstack/moonvec/linalg",
   "moonbitstack/moonrand/contract" @rand,
+  "moonbitstack/moonknob" @knob,
+  "moonbitstack/moonward" @ward,
   "moonbitlang/core/debug",
 }
 

@@ -14,7 +14,25 @@ import {
 // Values
 pub fn planar_2link_symbolic(Double, Double) -> (@expr.SymArena, Array[@expr.ExprId], @codegen.CseProgram)
 
+pub fn propagate_covariance(@moonvec.NDArray, @moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray
+
+pub fn se3_act_jac(@lie.Se3, (Double, Double, Double)) -> @moonvec.NDArray
+
+pub fn se3_compose_jac(@lie.Se3, @lie.Se3) -> (@moonvec.NDArray, @moonvec.NDArray)
+
+pub fn se3_inverse_jac(@lie.Se3) -> @moonvec.NDArray
+
+pub fn so3_left_jac(Double, Double, Double) -> @moonvec.NDArray
+
+pub fn so3_left_jac_inv(Double, Double, Double) -> @moonvec.NDArray
+
+pub fn so3_right_jac(Double, Double, Double) -> @moonvec.NDArray
+
+pub fn so3_right_jac_inv(Double, Double, Double) -> @moonvec.NDArray
+
 pub fn symbolic_jacobian_eval(@expr.SymArena, Array[@expr.ExprId], Array[String], Array[Double]) -> (@moonvec.NDArray, Array[@codegen.SparseEntry]) raise @spec.Refused
+
+pub fn wbik_solve(Array[WbikTask], WbikConfig) -> @moonvec.NDArray raise @spec.Refused
 
 // Errors
 
@@ -197,6 +215,28 @@ pub(all) struct SpatialJoint {
 pub fn SpatialJoint::prismatic((Double, Double, Double), q_min? : Double, q_max? : Double) -> Self
 pub fn SpatialJoint::revolute((Double, Double, Double), (Double, Double, Double), q_min? : Double, q_max? : Double) -> Self
 
+pub(all) struct WbikConfig {
+  dof : Int32
+  qd_min : @moonvec.NDArray
+  qd_max : @moonvec.NDArray
+  damping : Double
+}
+
+pub(all) struct WbikTask {
+  jacobian : @moonvec.NDArray
+  desired : @moonvec.NDArray
+  weight : Double
+}
+
 // Type aliases
 
 // Traits
+pub(open) trait Manifold {
+  fn tangent_dim(Self) -> Int32
+  fn boxplus(Self, @moonvec.NDArray) -> Self
+  fn boxminus(Self, Self) -> @moonvec.NDArray
+}
+pub impl Manifold for @lie.Se2
+pub impl Manifold for @lie.Se3
+pub impl Manifold for @lie.So2
+pub impl Manifold for @lie.So3

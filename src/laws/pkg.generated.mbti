@@ -2,13 +2,33 @@
 package "moonbitstack/moonmcl/laws"
 
 // Values
+pub fn amcl_kld_count_bounded(Int32, Int32, Int32) -> Int32
+
+pub fn cbf_discrete_safe(Int32, Int32) -> Int32
+
+pub fn featherstone_parent_precedes_child(Int32, Int32) -> Int32
+
+pub fn grid_index_in_bounds(Int32, Int32, Int32, Int32) -> Int32
+
+pub fn isam2_se2_dim_valid(Int32) -> Int32
+
+pub fn isam2_se3_offset_in_bounds(Int32, Int32) -> Int32
+
 pub fn kalman_state_dim_matches_cov(Int32) -> Int32
+
+pub fn mpc_decision_dim_positive(Int32, Int32) -> Int32
+
+pub fn occupancy_log_odds_clamped(Int32, Int32, Int32, Int32) -> Int32
 
 pub fn pid_output_clamped(Int32, Int32, Int32) -> Int32
 
 pub fn scurve_segment_sum_conserved(Int32, Int32, Int32) -> Int32
 
+pub fn teaser_inliers_bounded(Int32, Int32) -> Int32
+
 pub fn timestep_positive(Int32, Int32) -> Int32
+
+pub fn toppra_interval_ordered(Int32, Int32) -> Int32
 
 // Errors
 

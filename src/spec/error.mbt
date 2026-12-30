@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Unified error taxonomy for moonmcl: every refusal reports a typed variant so
-// callers can branch cleanly without parsing strings.
+// callers can branch cleanly without parsing strings, with a homomorphic
+// mapping into `@moonward.ErrorClass`.
 
 ///|
 /// A refusal: the input was not acceptable, or a computation could not reach a
@@ -24,4 +25,24 @@ pub(all) suberror Refused {
   Exceeded(limit~ : Int32, got~ : Int32)
   /// No exact solution exists for the requested pose or boundary condition.
   Unreachable
+}
+
+///|
+/// Maps a `Refused` variant into its canonical `@moonward.ErrorClass`.
+pub fn Refused::error_class(self : Refused) -> @ward.ErrorClass {
+  match self {
+    Exceeded(..) => @ward.ErrorClass::Exceeded
+    Dimension(..)
+    | Empty
+    | Singular(..)
+    | NotPositiveDefinite(..)
+    | Gain(..)
+    | Range(..)
+    | Unreachable => @ward.ErrorClass::Refused
+  }
+}
+
+///|
+pub impl @ward.ErrorClassified for Refused with fn error_class(self) {
+  self.error_class()
 }

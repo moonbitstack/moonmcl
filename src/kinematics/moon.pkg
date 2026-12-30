@@ -1,11 +1,12 @@
-// Robot kinematics: wheeled bases, planar/SCARA/Delta/gantry, and spatial
-// serial manipulators via SE(3) Product-of-Exponentials (`moonmath/lie`).
+// Robot kinematics: wheeled bases, planar/SCARA/Delta/gantry, spatial
+// serial manipulators via SE(3) PoE, Lie tangent Jacobians, and WBIK QP.
 
 import {
   "moonbitstack/moonvec" @vec,
   "moonbitstack/moonmcl/spec",
   "moonbitstack/moonmath/f64" @math64,
   "moonbitstack/moonmath/lie",
+  "moonbitstack/moonopt/qp",
   "moonbitstack/moonsym/expr" @symexpr,
   "moonbitstack/moonsym/codegen" @symcode,
   "moonbitlang/core/debug",

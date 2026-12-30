@@ -26,6 +26,9 @@ pub using @spec {type Integrator}
 pub using @spec {type Refused}
 
 ///|
+pub using @spec {type MclConfig}
+
+///|
 pub using @spec {
   jacobian_step,
   motion_samples,
@@ -140,6 +143,15 @@ pub using @control {type Impedance}
 pub using @control {type CbfConfig}
 
 ///|
+pub using @control {type CbfConstraint}
+
+///|
+pub using @control {type Nmpc}
+
+///|
+pub using @control {type NmpcConfig}
+
+///|
 pub using @control {type FreqPoint}
 
 ///|
@@ -154,12 +166,14 @@ pub using @control {
   pid_gains,
   output_unbounded,
   feedforward,
+  care,
   dare,
   lqr,
   integral_lqr,
   ilqr_config,
   ilqr,
   mpc_config,
+  nmpc_config,
   qp_config,
   box_qp,
   solve_mpc_qp,
@@ -168,6 +182,7 @@ pub using @control {
   stanley,
   cbf_config,
   cbf_filter,
+  hocbf_clf_filter,
   bode,
   nyquist,
   margin,
@@ -205,7 +220,51 @@ pub using @estimation {type Se2Factor}
 pub using @estimation {type Se3Factor}
 
 ///|
-pub using @estimation {unscented_config, rts, solve_se2_graph, solve_se3_graph}
+pub using @estimation {type SrUkf}
+
+///|
+pub using @estimation {type Rls}
+
+///|
+pub using @estimation {type Track}
+
+///|
+pub using @estimation {type MultiTargetTracker}
+
+///|
+pub using @estimation {type ImuPreintegrator}
+
+///|
+pub using @estimation {type Eskf}
+
+///|
+pub using @estimation {type IsamConfig}
+
+///|
+pub using @estimation {type RobustKernel}
+
+///|
+pub using @estimation {type Isam2}
+
+///|
+pub using @estimation {type TeaserResult}
+
+///|
+pub using @estimation {type OccupancyGrid2D}
+
+///|
+pub using @estimation {type EsdfMap}
+
+///|
+pub using @estimation {
+  unscented_config,
+  isam_config,
+  rts,
+  solve_se2_graph,
+  solve_se3_graph,
+  teaser_register,
+  icp_point_to_plane,
+}
 
 // --- trajectory -----------------------------------------------------------
 
@@ -237,6 +296,12 @@ pub using @trajectory {type ToppraPoint}
 pub using @trajectory {type ToppraProfile}
 
 ///|
+pub using @trajectory {type ToppraTrajectory}
+
+///|
+pub using @trajectory {type MincoTrajectory}
+
+///|
 pub using @trajectory {
   trapezoid,
   scurve,
@@ -245,6 +310,7 @@ pub using @trajectory {
   cubic_spline,
   b_spline,
   toppra,
+  corridor_minco,
 }
 
 // --- planning -------------------------------------------------------------
@@ -275,6 +341,9 @@ pub using @planning {type ReedsSheppSegment}
 
 ///|
 pub using @planning {type ReedsSheppPath}
+
+///|
+pub using @planning {type Clothoid}
 
 ///|
 pub using @planning {type Rrt}
@@ -345,7 +414,24 @@ pub using @kinematics {type SpatialJoint}
 pub using @kinematics {type SpatialArm}
 
 ///|
-pub using @kinematics {symbolic_jacobian_eval}
+pub using @kinematics {type WbikTask}
+
+///|
+pub using @kinematics {type WbikConfig}
+
+///|
+pub using @kinematics {
+  symbolic_jacobian_eval,
+  so3_left_jac,
+  so3_right_jac,
+  so3_left_jac_inv,
+  so3_right_jac_inv,
+  se3_compose_jac,
+  se3_inverse_jac,
+  se3_act_jac,
+  propagate_covariance,
+  wbik_solve,
+}
 
 // --- dynamics -------------------------------------------------------------
 

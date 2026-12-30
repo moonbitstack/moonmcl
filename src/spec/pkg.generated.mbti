@@ -3,8 +3,10 @@ package "moonbitstack/moonmcl/spec"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonknob",
   "moonbitstack/moonrand/contract",
   "moonbitstack/moonvec",
+  "moonbitstack/moonward",
 }
 
 // Values
@@ -165,6 +167,8 @@ pub(all) suberror Refused {
   Exceeded(limit~ : Int32, got~ : Int32)
   Unreachable
 }
+pub fn Refused::error_class(Self) -> @moonward.ErrorClass
+pub impl @moonward.ErrorClassified for Refused
 
 // Types and methods
 #derive(@debug.Debug)
@@ -202,6 +206,17 @@ pub(all) enum Integrator {
   Rk4
 }
 pub fn Integrator::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MclConfig {
+  tol : Double
+  max_iter : Int32
+  fd_step : Double
+  damping : Double
+}
+pub fn MclConfig::default() -> Self
+#callsite(autofill(loc))
+pub fn MclConfig::resolve(base? : Self, tol? : Double, max_iter? : Int32, fd_step? : Double, damping? : Double, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self
 
 #derive(@debug.Debug)
 pub(all) struct Sample {

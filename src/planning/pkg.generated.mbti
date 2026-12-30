@@ -34,6 +34,18 @@ pub fn BitStar::new(space~ : &@spec.Space, validity~ : &@spec.Validity, batch_si
 pub fn BitStar::plan(Self, @moonvec.NDArray, @moonvec.NDArray, @spec.Budget) -> Array[@moonvec.NDArray] raise @spec.Refused
 pub impl @spec.Planner for BitStar
 
+#derive(Eq, @debug.Debug)
+pub(all) struct Clothoid {
+  x0 : Double
+  y0 : Double
+  theta0 : Double
+  kappa0 : Double
+  dk : Double
+  length : Double
+}
+pub fn Clothoid::at(Self, Double, steps? : Int32) -> (Double, Double, Double, Double)
+pub fn Clothoid::curvature(Self, Double) -> Double
+
 #derive(@debug.Debug)
 pub(all) struct Dubins {
   turning_radius : Double

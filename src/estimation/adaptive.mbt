@@ -306,4 +306,70 @@ impl @debug.Debug for UnscentedKalman with fn to_repr(self) {
 pub extend UnscentedKalman with @debug.Debug::{to_repr}
 
 ///|
+/// Recursive Least Squares (`RLS`) online parameter estimator with exponential
+/// forgetting factor `lambda in (0, 1]`.
+pub struct Rls {
+  /// Parameter estimate vector `theta` of length `p`.
+  mut theta : @vec.NDArray
+  /// Inverse correlation matrix `P` of shape `p x p`.
+  mut cov : @vec.NDArray
+  /// Exponential forgetting factor `lambda`.
+  forgetting : Double
+}
+
+///|
+/// Constructs an `Rls` estimator of dimension `dim` with forgetting factor
+/// `forgetting` and initial diagonal covariance `initial_cov`.
+pub fn Rls::new(
+  dim : Int32,
+  forgetting~ : Double = 0.99,
+  initial_cov~ : Double = 100.0,
+) -> Rls raise @spec.Refused {
+  if dim <= 0 {
+    raise @spec.Refused::Empty
+  }
+  if forgetting <= 0.0 || forgetting > 1.0 {
+    raise @spec.Refused::Range(got=forgetting, low=0.0, high=1.0)
+  }
+  {
+    theta: @spec.vzeros(dim),
+    cov: @spec.mscale(@spec.meye(dim), initial_cov),
+    forgetting,
+  }
+}
+
+///|
+/// Updates the parameter estimate from regressor `phi` and scalar target `y`.
+/// Returns the a-priori prediction error `e = y - phi^T theta`.
+pub fn Rls::update(self : Rls, phi : @vec.NDArray, y : Double) -> Double {
+  let p_phi = @spec.mapply(self.cov, phi)
+  let denom = self.forgetting + @spec.vdot(phi, p_phi)
+  let gain = @spec.vscale(p_phi, 1.0 / denom)
+  let err = y - @spec.vdot(phi, self.theta)
+  self.theta = @spec.vaxpy(self.theta, err, gain)
+  let n = @spec.vlen(phi)
+  let inv_lam = 1.0 / self.forgetting
+  let next_p = @spec.mzeros(n, n)
+  for r in 0..<n {
+    for c in 0..<n {
+      let val = (
+          @spec.mget(self.cov, r, c) -
+          @spec.vget(gain, r) * @spec.vget(p_phi, c)
+        ) *
+        inv_lam
+      @spec.mset(next_p, r, c, val)
+    }
+  }
+  // Keep covariance symmetric.
+  self.cov = @spec.mscale(@spec.madd(next_p, @spec.mtrans(next_p)), 0.5)
+  err
+}
+
+///|
+/// Current parameter estimate vector `theta`.
+pub fn Rls::params(self : Rls) -> @vec.NDArray {
+  @spec.vclone(self.theta)
+}
+
+///|
 pub extend UnscentedConfig with @debug.Debug::{to_repr}

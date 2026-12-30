@@ -178,3 +178,68 @@ pub fn toppra(
   }
   { duration: t, points, }
 }
+
+///|
+/// Wraps a solved `ToppraProfile` as a continuous `@spec.Trajectory`.
+pub struct ToppraTrajectory {
+  profile : ToppraProfile
+}
+
+///|
+/// Creates a `ToppraTrajectory` from a discrete `ToppraProfile`.
+pub fn ToppraTrajectory::new(profile : ToppraProfile) -> ToppraTrajectory {
+  { profile, }
+}
+
+///|
+pub impl @spec.Trajectory for ToppraTrajectory with fn duration(self) {
+  self.profile.duration
+}
+
+///|
+pub impl @spec.Trajectory for ToppraTrajectory with fn sample(self, t) {
+  let pts = self.profile.points
+  let n = pts.length()
+  if n == 0 {
+    return @spec.Sample::new(
+      position=0.0,
+      velocity=0.0,
+      acceleration=0.0,
+      jerk=0.0,
+    )
+  }
+  if t <= 0.0 {
+    let p = pts[0]
+    return @spec.Sample::new(
+      position=p.s,
+      velocity=p.sd,
+      acceleration=p.sdd,
+      jerk=0.0,
+    )
+  }
+  if t >= self.profile.duration {
+    let p = pts[n - 1]
+    return @spec.Sample::new(
+      position=p.s,
+      velocity=p.sd,
+      acceleration=p.sdd,
+      jerk=0.0,
+    )
+  }
+  let mut idx = 0
+  while idx + 1 < n && pts[idx + 1].t < t {
+    idx = idx + 1
+  }
+  let p0 = pts[idx]
+  let p1 = pts[idx + 1]
+  let dt = p1.t - p0.t
+  let alpha = if dt > 1.0e-12 { (t - p0.t) / dt } else { 0.0 }
+  let s = p0.s + alpha * (p1.s - p0.s)
+  let sd = p0.sd + alpha * (p1.sd - p0.sd)
+  let sdd = p0.sdd + alpha * (p1.sdd - p0.sdd)
+  let jerk = if dt > 1.0e-12 { (p1.sdd - p0.sdd) / dt } else { 0.0 }
+  @spec.Sample::new(position=s, velocity=sd, acceleration=sdd, jerk~)
+}
+
+///|
+pub extend ToppraTrajectory with @spec.Trajectory::{duration, sample}

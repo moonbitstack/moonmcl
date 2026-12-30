@@ -1,10 +1,18 @@
-// State estimation: KF, EKF, UKF, particle filter, complementary/ABG,
-// RTS smoother, tracking, and SE(2)/SE(3) Lie-group factor-graph SLAM.
+// State estimation: KF, EKF, UKF, SR-UKF, ESKF + IMU preintegration,
+// particle filter, RTS smoother, tracking, RLS, sparse iSAM2 SLAM,
+// ICP/GICP/TEASER++ registration, and Occupancy/TSDF/ESDF mapping.
 
 import {
   "moonbitstack/moonvec" @vec,
+  "moonbitstack/moonvec/sparse",
   "moonbitstack/moonmcl/spec",
+  "moonbitstack/moonmath",
   "moonbitstack/moonmath/lie",
+  "moonbitstack/moonmath/spatial",
+  "moonbitstack/moongraph",
+  "moonbitstack/moongraph/clique",
+  "moonbitstack/moongraph/matching",
+  "moonbitstack/moonpath/octree",
   "moonbitstack/moonrand" @rand,
   "moonbitstack/moonrand/contract" @rand_contract,
   "moonbitlang/core/debug",
