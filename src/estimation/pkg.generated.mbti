@@ -21,6 +21,8 @@ pub fn kld_sample_count(bins~ : Int32, min_samples? : Int32, max_samples? : Int3
 
 pub fn rts(states~ : Array[@moonvec.NDArray], covariances~ : Array[@moonvec.NDArray], transitions~ : Array[@moonvec.NDArray], process~ : @moonvec.NDArray) -> (Array[@moonvec.NDArray], Array[@moonvec.NDArray]) raise @spec.Refused
 
+pub fn solve_factors(@moonvec.NDArray, Array[&Factor], kernel? : RobustKernel, iterations? : Int32, damping? : Double) -> @moonvec.NDArray raise @spec.Refused
+
 pub fn solve_se2_graph(Array[@lie.Se2], Array[Se2Factor], iterations? : Int32, damping? : Double) -> Array[@lie.Se2] raise @spec.Refused
 
 pub fn solve_se2_graph_robust(Array[@lie.Se2], Array[Se2Factor], kernel? : RobustKernel, iterations? : Int32, damping? : Double) -> Array[@lie.Se2] raise @spec.Refused
@@ -121,6 +123,13 @@ pub struct FixedLagSmoother {
 pub fn FixedLagSmoother::new(lag? : Int32, process~ : @moonvec.NDArray) -> Self
 pub fn FixedLagSmoother::push(Self, @moonvec.NDArray, @moonvec.NDArray, transition? : @moonvec.NDArray) -> (Array[@moonvec.NDArray], Array[@moonvec.NDArray]) raise @spec.Refused
 
+pub(all) struct GpsFactor {
+  offset : Int32
+  position : Array[Double]
+  weight : Double
+}
+pub impl Factor for GpsFactor
+
 #derive(@debug.Debug)
 pub struct ImuPreintegrator {
   mut delta_r : @lie.So3
@@ -214,6 +223,22 @@ pub fn ParticleFilter::to_repr(Self) -> @debug.Repr
 pub fn ParticleFilter::weights(Self) -> Array[Double]
 pub impl @spec.Estimator for ParticleFilter
 
+pub(all) struct PriorFactor {
+  offset : Int32
+  target : Array[Double]
+  weight : Double
+}
+pub impl Factor for PriorFactor
+
+pub(all) struct RangeBearingFactor {
+  offset : Int32
+  landmark : (Double, Double)
+  range : Double
+  bearing : Double
+  weight : Double
+}
+pub impl Factor for RangeBearingFactor
+
 pub struct Rls {
   mut theta : @moonvec.NDArray
   mut cov : @moonvec.NDArray
@@ -229,6 +254,7 @@ pub(all) enum RobustKernel {
   None
   Huber(Double)
   Cauchy(Double)
+  GemanMcClure(Double)
   Dcs(Double)
 }
 pub fn RobustKernel::weight(Self, Double) -> Double

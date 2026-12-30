@@ -52,7 +52,7 @@
   <p class="tag">API reference</p>
   <h1>Every public item</h1>
   <p class="lede">
-    601 types, methods and values across 8 packages. The surface is
+    617 types, methods and values across 8 packages. The surface is
     read from <code>pkg.generated.mbti</code> and the notes from the source comments;
     the page is generated, so it cannot drift from the code.
   </p>
@@ -206,6 +206,7 @@
 <a href="#estimation.Eskf">Eskf</a>
 <a href="#estimation.ExtendedKalman">ExtendedKalman</a>
 <a href="#estimation.FixedLagSmoother">FixedLagSmoother</a>
+<a href="#estimation.GpsFactor">GpsFactor</a>
 <a href="#estimation.ImuPreintegrator">ImuPreintegrator</a>
 <a href="#estimation.Isam2">Isam2</a>
 <a href="#estimation.IsamConfig">IsamConfig</a>
@@ -213,6 +214,8 @@
 <a href="#estimation.MultiTargetTracker">MultiTargetTracker</a>
 <a href="#estimation.OccupancyGrid2D">OccupancyGrid2D</a>
 <a href="#estimation.ParticleFilter">ParticleFilter</a>
+<a href="#estimation.PriorFactor">PriorFactor</a>
+<a href="#estimation.RangeBearingFactor">RangeBearingFactor</a>
 <a href="#estimation.Rls">Rls</a>
 <a href="#estimation.RobustKernel">RobustKernel</a>
 <a href="#estimation.Se2Factor">Se2Factor</a>
@@ -229,6 +232,7 @@
 <a href="#estimation.icp_point_to_plane">icp_point_to_plane</a>
 <a href="#estimation.kld_sample_count">kld_sample_count</a>
 <a href="#estimation.rts">rts</a>
+<a href="#estimation.solve_factors">solve_factors</a>
 <a href="#estimation.solve_se2_graph">solve_se2_graph</a>
 <a href="#estimation.solve_se2_graph_robust">solve_se2_graph_robust</a>
 <a href="#estimation.solve_se3_graph">solve_se3_graph</a>
@@ -292,13 +296,17 @@
 <a href="#kinematics.SpatialJoint">SpatialJoint</a>
 <a href="#kinematics.WbikConfig">WbikConfig</a>
 <a href="#kinematics.WbikIneq">WbikIneq</a>
+<a href="#kinematics.WbikQp">WbikQp</a>
 <a href="#kinematics.WbikTask">WbikTask</a>
 <a href="#kinematics.Manifold">Manifold</a>
+<a href="#kinematics.com_balance_task">com_balance_task</a>
+<a href="#kinematics.friction_cone_ineq">friction_cone_ineq</a>
 <a href="#kinematics.joint_limit_bounds">joint_limit_bounds</a>
 <a href="#kinematics.planar_2link_symbolic">planar_2link_symbolic</a>
 <a href="#kinematics.propagate_covariance">propagate_covariance</a>
 <a href="#kinematics.se3_act_jac">se3_act_jac</a>
 <a href="#kinematics.se3_compose_jac">se3_compose_jac</a>
+<a href="#kinematics.se3_error_twist">se3_error_twist</a>
 <a href="#kinematics.se3_inverse_jac">se3_inverse_jac</a>
 <a href="#kinematics.so3_left_jac">so3_left_jac</a>
 <a href="#kinematics.so3_left_jac_inv">so3_left_jac_inv</a>
@@ -307,6 +315,7 @@
 <a href="#kinematics.symbolic_jacobian_eval">symbolic_jacobian_eval</a>
 <a href="#kinematics.wbik_solve">wbik_solve</a>
 <a href="#kinematics.wbik_solve_constrained">wbik_solve_constrained</a>
+<a href="#kinematics.wbik_solve_hierarchical">wbik_solve_hierarchical</a>
 <a class="top" href="#dynamics">dynamics</a>
 <a href="#dynamics.BodyLink">BodyLink</a>
 <a href="#dynamics.FeatherstoneModel">FeatherstoneModel</a>
@@ -2893,6 +2902,22 @@
 <p>Appends one filtered <code>(state, covariance)</code> step (with optional <code>transition</code> from the previous step) and returns the smoothed <code>(states, covariances)</code> window over the last <code>&lt;= lag + 1</code> steps.</p>
   </div>
 </article>
+<article class="api-entry" id="estimation.GpsFactor">
+  <h3><span class="kind">struct</span><span>GpsFactor</span><a href="#estimation.GpsFactor" aria-label="Link to GpsFactor">#</a></h3>
+  <div class="sig">pub struct GpsFactor {
+  offset : Int32
+  position : Array[Double]
+  weight : Double
+}</div>
+  <dl class="fields">
+    <div><dt>offset</dt><dd>Int32</dd></div>
+    <div><dt>position</dt><dd>Array[Double]</dd></div>
+    <div><dt>weight</dt><dd>Double</dd></div>
+  </dl>
+  <div class="doc">
+<p>2D/3D GPS position factor anchoring <code>[offset, offset + position.length())</code>.</p>
+  </div>
+</article>
 <article class="api-entry" id="estimation.ImuPreintegrator">
   <h3><span class="kind">struct</span><span>ImuPreintegrator</span><a href="#estimation.ImuPreintegrator" aria-label="Link to ImuPreintegrator">#</a></h3>
   <div class="sig">pub struct ImuPreintegrator {
@@ -3263,6 +3288,42 @@
 <p>The weight of each particle.</p>
   </div>
 </article>
+<article class="api-entry" id="estimation.PriorFactor">
+  <h3><span class="kind">struct</span><span>PriorFactor</span><a href="#estimation.PriorFactor" aria-label="Link to PriorFactor">#</a></h3>
+  <div class="sig">pub struct PriorFactor {
+  offset : Int32
+  target : Array[Double]
+  weight : Double
+}</div>
+  <dl class="fields">
+    <div><dt>offset</dt><dd>Int32</dd></div>
+    <div><dt>target</dt><dd>Array[Double]</dd></div>
+    <div><dt>weight</dt><dd>Double</dd></div>
+  </dl>
+  <div class="doc">
+<p>Prior factor anchoring state entries <code>[offset, offset + target.length())</code> to <code>target</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.RangeBearingFactor">
+  <h3><span class="kind">struct</span><span>RangeBearingFactor</span><a href="#estimation.RangeBearingFactor" aria-label="Link to RangeBearingFactor">#</a></h3>
+  <div class="sig">pub struct RangeBearingFactor {
+  offset : Int32
+  landmark : (Double, Double)
+  range : Double
+  bearing : Double
+  weight : Double
+}</div>
+  <dl class="fields">
+    <div><dt>offset</dt><dd>Int32</dd></div>
+    <div><dt>landmark</dt><dd>(Double, Double)</dd></div>
+    <div><dt>range</dt><dd>Double</dd></div>
+    <div><dt>bearing</dt><dd>Double</dd></div>
+    <div><dt>weight</dt><dd>Double</dd></div>
+  </dl>
+  <div class="doc">
+<p>2D range-bearing landmark factor on state slice <code>(x, y, theta)</code> at <code>offset</code>.</p>
+  </div>
+</article>
 <article class="api-entry" id="estimation.Rls">
   <h3><span class="kind">struct</span><span>Rls</span><a href="#estimation.Rls" aria-label="Link to Rls">#</a></h3>
   <div class="sig">pub struct Rls {
@@ -3315,6 +3376,7 @@
   None
   Huber(Double)
   Cauchy(Double)
+  GemanMcClure(Double)
   Dcs(Double)
 }</div>
   <div class="doc">
@@ -3746,6 +3808,19 @@
 ) -&gt; (Array[@vec.NDArray], Array[@vec.NDArray]) raise @spec.Refused</div>
   <div class="doc">
 <p>The Rauch-Tung-Striebel smoother: the forward filter's estimates refined by a backward pass over the same record.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.solve_factors">
+  <h3><span class="kind">fn</span><span>solve_factors</span><a href="#estimation.solve_factors" aria-label="Link to solve_factors">#</a></h3>
+  <div class="sig">pub fn solve_factors(
+  initial : @vec.NDArray,
+  factors : Array[&amp;Factor],
+  kernel? : RobustKernel,
+  iterations? : Int32,
+  damping? : Double,
+) -&gt; @vec.NDArray raise @spec.Refused</div>
+  <div class="doc">
+<p>Solves a general nonlinear least-squares problem over open <code>&amp;Factor</code> instances via <code>@moonvec/sparse</code> AMD/SPD Cholesky (with LU fallback) and optional IRLS <a href="#estimation.RobustKernel"><code>RobustKernel</code></a>.</p>
   </div>
 </article>
 <article class="api-entry" id="estimation.solve_se2_graph">
@@ -5885,7 +5960,7 @@
     <div><dt>damping</dt><dd>Double<span class="fd">/ Tikhonov damping weight preventing singular blow-up.</span></dd></div>
   </dl>
   <div class="doc">
-<p>Configuration for <code>WbikQp</code> whole-body differential inverse kinematics.</p>
+<p>Configuration for <a href="#kinematics.WbikQp"><code>WbikQp</code></a> whole-body differential inverse kinematics.</p>
   </div>
 </article>
 <article class="api-entry" id="kinematics.WbikIneq">
@@ -5900,6 +5975,64 @@
   </dl>
   <div class="doc">
 <p>Linear inequality constraint <code>A qd &lt;= b</code> for whole-body inverse kinematics (joint position limits, collision avoidance planes, friction cone facets).</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.WbikQp">
+  <h3><span class="kind">struct</span><span>WbikQp</span><a href="#kinematics.WbikQp" aria-label="Link to WbikQp">#</a></h3>
+  <div class="sig">pub struct WbikQp {
+  config : WbikConfig
+  levels : Array[Array[WbikTask]]
+  inequalities : Array[WbikIneq]
+}</div>
+  <dl class="fields">
+    <div><dt>config</dt><dd>WbikConfig</dd></div>
+    <div><dt>levels</dt><dd>Array[Array[WbikTask]]</dd></div>
+    <div><dt>inequalities</dt><dd>Array[WbikIneq]</dd></div>
+  </dl>
+  <div class="doc">
+<p>Stateful hierarchical whole-body QP builder/controller wrapping <code>@moonopt/qp</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.WbikQp.add_ineq">
+  <h3><span class="kind">fn</span><span>WbikQp::add_ineq</span><a href="#kinematics.WbikQp.add_ineq" aria-label="Link to WbikQp::add_ineq">#</a></h3>
+  <div class="sig">pub fn WbikQp::add_ineq(self : WbikQp, ineq : WbikIneq) -&gt; Unit</div>
+  <div class="doc">
+<p>Appends a hard linear inequality constraint <code>A qd &lt;= b</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.WbikQp.add_task">
+  <h3><span class="kind">fn</span><span>WbikQp::add_task</span><a href="#kinematics.WbikQp.add_task" aria-label="Link to WbikQp::add_task">#</a></h3>
+  <div class="sig">pub fn WbikQp::add_task(
+  self : WbikQp,
+  task : WbikTask,
+  level? : Int32,
+) -&gt; Unit</div>
+  <div class="doc">
+<p>Appends a task at the specified priority <code>level</code> (<code>0</code> = highest priority).</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.WbikQp.new">
+  <h3><span class="kind">fn</span><span>WbikQp::new</span><a href="#kinematics.WbikQp.new" aria-label="Link to WbikQp::new">#</a></h3>
+  <div class="sig">pub fn WbikQp::new(config : WbikConfig) -&gt; WbikQp</div>
+  <div class="doc">
+<p>Creates a new <a href="#kinematics.WbikQp"><code>WbikQp</code></a> controller with the given joint bounds and damping.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.WbikQp.solve">
+  <h3><span class="kind">fn</span><span>WbikQp::solve</span><a href="#kinematics.WbikQp.solve" aria-label="Link to WbikQp::solve">#</a></h3>
+  <div class="sig">pub fn WbikQp::solve(self : WbikQp) -&gt; @vec.NDArray raise @spec.Refused</div>
+  <div class="doc">
+<p>Solves all registered tasks as a single weighted QP.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.WbikQp.solve_hierarchical">
+  <h3><span class="kind">fn</span><span>WbikQp::solve_hierarchical</span><a href="#kinematics.WbikQp.solve_hierarchical" aria-label="Link to WbikQp::solve_hierarchical">#</a></h3>
+  <div class="sig">pub fn WbikQp::solve_hierarchical(
+  self : WbikQp,
+  eq_tol? : Double,
+) -&gt; @vec.NDArray raise @spec.Refused</div>
+  <div class="doc">
+<p>Solves all registered tasks with strict lexicographic priority levels.</p>
   </div>
 </article>
 <article class="api-entry" id="kinematics.WbikTask">
@@ -5936,6 +6069,32 @@
   </div>
 </article>
   <p class="api-group">Values</p>
+<article class="api-entry" id="kinematics.com_balance_task">
+  <h3><span class="kind">fn</span><span>com_balance_task</span><a href="#kinematics.com_balance_task" aria-label="Link to com_balance_task">#</a></h3>
+  <div class="sig">pub fn com_balance_task(
+  j_com : @vec.NDArray,
+  current : (Double, Double, Double),
+  target : (Double, Double, Double),
+  gain? : Double,
+  weight? : Double,
+) -&gt; WbikTask</div>
+  <div class="doc">
+<p>Builds a centre-of-mass balance <a href="#kinematics.WbikTask"><code>WbikTask</code></a> steering <code>current</code> CoM toward <code>target</code> using the 3xN CoM Jacobian <code>j_com</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.friction_cone_ineq">
+  <h3><span class="kind">fn</span><span>friction_cone_ineq</span><a href="#kinematics.friction_cone_ineq" aria-label="Link to friction_cone_ineq">#</a></h3>
+  <div class="sig">pub fn friction_cone_ineq(
+  dof : Int32,
+  force_col : Int32,
+  mu : Double,
+  normal_min? : Double,
+  normal_max? : Double,
+) -&gt; WbikIneq raise @spec.Refused</div>
+  <div class="doc">
+<p>Builds a linearized 4-sided Coulomb contact friction pyramid constraint on force variables <code>(fx, fy, fz)</code> starting at column <code>force_col</code>: <code>|fx| &lt;= mu * fz</code>, <code>|fy| &lt;= mu * fz</code>, <code>normal_min &lt;= fz &lt;= normal_max</code>.</p>
+  </div>
+</article>
 <article class="api-entry" id="kinematics.joint_limit_bounds">
   <h3><span class="kind">fn</span><span>joint_limit_bounds</span><a href="#kinematics.joint_limit_bounds" aria-label="Link to joint_limit_bounds">#</a></h3>
   <div class="sig">pub fn joint_limit_bounds(
@@ -5992,6 +6151,17 @@
 ) -&gt; Unit</div>
   <div class="doc">
 <p>Analytical right Jacobian of <code>SE(3)</code> composition <code>Z = X * Y</code>: returns <code>(dZ/dX, dZ/dY)</code> each of size <code>6x6</code>, where <code>dZ/dX = Ad(Y^{-1})</code> and <code>dZ/dY = I</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.se3_error_twist">
+  <h3><span class="kind">fn</span><span>se3_error_twist</span><a href="#kinematics.se3_error_twist" aria-label="Link to se3_error_twist">#</a></h3>
+  <div class="sig">pub fn se3_error_twist(
+  current : @lie.Se3,
+  target : @lie.Se3,
+  gain? : Double,
+) -&gt; @vec.NDArray</div>
+  <div class="doc">
+<p>Computes the 6D <code>SE(3)</code> pose tracking error twist <code>[wx, wy, wz, vx, vy, vz]</code> steering <code>current</code> toward <code>target</code> with proportional <code>gain</code>.</p>
   </div>
 </article>
 <article class="api-entry" id="kinematics.se3_inverse_jac">
@@ -6064,6 +6234,18 @@
 ) -&gt; @vec.NDArray raise @spec.Refused</div>
   <div class="doc">
 <p>Solves the weighted whole-body inverse kinematics QP with optional general linear inequality constraints <code>ineq.matrix * qd &lt;= ineq.upper</code>: <code>min_{qd} sum_k w_k || J_k qd - v_k ||^2 + damping || qd ||^2</code> subject to <code>qd_min &lt;= qd &lt;= qd_max</code> and every <a href="#kinematics.WbikIneq"><code>WbikIneq</code></a>.</p>
+  </div>
+</article>
+<article class="api-entry" id="kinematics.wbik_solve_hierarchical">
+  <h3><span class="kind">fn</span><span>wbik_solve_hierarchical</span><a href="#kinematics.wbik_solve_hierarchical" aria-label="Link to wbik_solve_hierarchical">#</a></h3>
+  <div class="sig">pub fn wbik_solve_hierarchical(
+  levels : Array[Array[WbikTask]],
+  config : WbikConfig,
+  inequalities : Array[WbikIneq],
+  eq_tol? : Double,
+) -&gt; @vec.NDArray raise @spec.Refused</div>
+  <div class="doc">
+<p>Solves a strict lexicographic (hierarchical) whole-body QP across priority <code>levels</code> (index <code>0</code> = highest priority). After solving level <code>k</code>, each task velocity <code>J_k qd*</code> is locked within <code>+-eq_tol</code> as inequality bounds for subsequent lower-priority levels.</p>
   </div>
 </article>
 </section>
@@ -6154,6 +6336,16 @@
 <p>Computes the 6xN centroidal momentum matrix <code>A_G(q)</code> mapping generalized velocities <code>qd</code> to spatial momentum <code>(hx, hy, hz, px, py, pz)</code> expressed in the world frame about the whole-body centre of mass.</p>
   </div>
 </article>
+<article class="api-entry" id="dynamics.FeatherstoneModel.com_jacobian">
+  <h3><span class="kind">fn</span><span>FeatherstoneModel::com_jacobian</span><a href="#dynamics.FeatherstoneModel.com_jacobian" aria-label="Link to FeatherstoneModel::com_jacobian">#</a></h3>
+  <div class="sig">pub fn FeatherstoneModel::com_jacobian(
+  self : FeatherstoneModel,
+  q : Array[Double],
+) -&gt; @vec.NDArray</div>
+  <div class="doc">
+<p>Computes the 3xN world-frame centre-of-mass position Jacobian <code>J_com(q)</code> mapping generalized velocities <code>qd</code> to linear CoM velocity <code>v_com</code>.</p>
+  </div>
+</article>
 <article class="api-entry" id="dynamics.FeatherstoneModel.crba">
   <h3><span class="kind">fn</span><span>FeatherstoneModel::crba</span><a href="#dynamics.FeatherstoneModel.crba" aria-label="Link to FeatherstoneModel::crba">#</a></h3>
   <div class="sig">pub fn FeatherstoneModel::crba(
@@ -6173,6 +6365,17 @@
 ) -&gt; Double</div>
   <div class="doc">
 <p>Total mechanical energy (kinetic + gravitational potential) of the chain.</p>
+  </div>
+</article>
+<article class="api-entry" id="dynamics.FeatherstoneModel.floating_base">
+  <h3><span class="kind">fn</span><span>FeatherstoneModel::floating_base</span><a href="#dynamics.FeatherstoneModel.floating_base" aria-label="Link to FeatherstoneModel::floating_base">#</a></h3>
+  <div class="sig">pub fn FeatherstoneModel::floating_base(
+  base_inertia : SpatialMat,
+  children : Array[BodyLink],
+  gravity? : (Double, Double, Double),
+) -&gt; FeatherstoneModel</div>
+  <div class="doc">
+<p>Constructs a 6-DoF free-flyer floating-base <a href="#dynamics.FeatherstoneModel"><code>FeatherstoneModel</code></a> using 3 virtual prismatic (<code>x, y, z</code>) and 3 virtual revolute (<code>rx, ry, rz</code>) joints carrying <code>base_inertia</code>, with all <code>children</code> parent indices shifted onto the floating base (original <code>parent: -1</code> attaches to link <code>5</code>).</p>
   </div>
 </article>
 <article class="api-entry" id="dynamics.FeatherstoneModel.jacobian_bias">

@@ -35,6 +35,8 @@ pub(all) enum RobustKernel {
   Huber(Double)
   /// Cauchy M-estimator with scale `k`.
   Cauchy(Double)
+  /// Geman-McClure M-estimator with scale `k`.
+  GemanMcClure(Double)
   /// Dynamic Covariance Scaling (Agarwal et al.) with threshold `phi`.
   Dcs(Double)
 }
@@ -48,6 +50,11 @@ pub fn RobustKernel::weight(self : RobustKernel, r_norm : Double) -> Double {
     Cauchy(k) => {
       let s = r_norm / k
       1.0 / (1.0 + s * s)
+    }
+    GemanMcClure(k) => {
+      let s = r_norm / k
+      let d = 1.0 + s * s
+      1.0 / (d * d)
     }
     Dcs(phi) => {
       let chi2 = r_norm * r_norm
@@ -239,4 +246,119 @@ pub fn Isam2::marginal_covariance(
     }
   }
   cov
+}
+
+///|
+/// Prior factor anchoring state entries `[offset, offset + target.length())`
+/// to `target`.
+pub(all) struct PriorFactor {
+  offset : Int32
+  target : Array[Double]
+  weight : Double
+}
+
+///|
+pub impl Factor for PriorFactor with fn residual(self, x) {
+  let m = self.target.length()
+  let r = @spec.vzeros(m)
+  for i in 0..<m {
+    @spec.vset(r, i, @spec.vget(x, self.offset + i) - self.target[i])
+  }
+  r
+}
+
+///|
+pub impl Factor for PriorFactor with fn jacobian(self, x) {
+  let m = self.target.length()
+  let n = @spec.vlen(x)
+  let j = @spec.mzeros(m, n)
+  for i in 0..<m {
+    @spec.mset(j, i, self.offset + i, 1.0)
+  }
+  j
+}
+
+///|
+pub impl Factor for PriorFactor with fn weight(self) {
+  self.weight
+}
+
+///|
+/// 2D/3D GPS position factor anchoring `[offset, offset + position.length())`.
+pub(all) struct GpsFactor {
+  offset : Int32
+  position : Array[Double]
+  weight : Double
+}
+
+///|
+pub impl Factor for GpsFactor with fn residual(self, x) {
+  let m = self.position.length()
+  let r = @spec.vzeros(m)
+  for i in 0..<m {
+    @spec.vset(r, i, @spec.vget(x, self.offset + i) - self.position[i])
+  }
+  r
+}
+
+///|
+pub impl Factor for GpsFactor with fn jacobian(self, x) {
+  let m = self.position.length()
+  let n = @spec.vlen(x)
+  let j = @spec.mzeros(m, n)
+  for i in 0..<m {
+    @spec.mset(j, i, self.offset + i, 1.0)
+  }
+  j
+}
+
+///|
+pub impl Factor for GpsFactor with fn weight(self) {
+  self.weight
+}
+
+///|
+/// 2D range-bearing landmark factor on state slice `(x, y, theta)` at `offset`.
+pub(all) struct RangeBearingFactor {
+  offset : Int32
+  landmark : (Double, Double)
+  range : Double
+  bearing : Double
+  weight : Double
+}
+
+///|
+pub impl Factor for RangeBearingFactor with fn residual(self, x) {
+  let dx = self.landmark.0 - @spec.vget(x, self.offset)
+  let dy = self.landmark.1 - @spec.vget(x, self.offset + 1)
+  let th = @spec.vget(x, self.offset + 2)
+  let r_pred = (dx * dx + dy * dy).sqrt()
+  let b_pred = @math.atan2(dy, dx) - th
+  let db = @math.atan2(
+    @math.sin(b_pred - self.bearing),
+    @math.cos(b_pred - self.bearing),
+  )
+  @spec.vof([r_pred - self.range, db])
+}
+
+///|
+pub impl Factor for RangeBearingFactor with fn jacobian(self, x) {
+  let n = @spec.vlen(x)
+  let dx = self.landmark.0 - @spec.vget(x, self.offset)
+  let dy = self.landmark.1 - @spec.vget(x, self.offset + 1)
+  let r2 = dx * dx + dy * dy
+  let r = if r2 > 1.0e-12 { r2.sqrt() } else { 1.0e-6 }
+  let d2 = if r2 > 1.0e-12 { r2 } else { 1.0e-12 }
+  let j = @spec.mzeros(2, n)
+  @spec.mset(j, 0, self.offset, -dx / r)
+  @spec.mset(j, 0, self.offset + 1, -dy / r)
+  @spec.mset(j, 1, self.offset, dy / d2)
+  @spec.mset(j, 1, self.offset + 1, -dx / d2)
+  @spec.mset(j, 1, self.offset + 2, -1.0)
+  j
+}
+
+///|
+pub impl Factor for RangeBearingFactor with fn weight(self) {
+  self.weight
 }

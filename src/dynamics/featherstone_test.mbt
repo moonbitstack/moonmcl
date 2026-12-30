@@ -168,3 +168,79 @@ test "world_jacobian matches finite difference of end-effector velocity" {
   assert_true(bias.data[0].is_finite() && bias.data[3].is_finite())
   assert_true(bias.dot(bias) > 1.0e-8)
 }
+
+///|
+test "branching tree aba inverts rnea and crba satisfies manipulator equation" {
+  let i_torso = @dynamics.spatial_inertia(5.0, 0.0, 0.0, 0.2, 0.3, 0.3, 0.2)
+  let i_arm = @dynamics.spatial_inertia(1.2, 0.3, 0.0, 0.0, 0.04, 0.1, 0.1)
+  let torso : @dynamics.BodyLink = {
+    parent: -1,
+    axis: @dynamics.SpatialVec::new(0.0, 0.0, 1.0, 0.0, 0.0, 0.0),
+    pos: (0.0, 0.0, 0.0),
+    inertia: i_torso,
+  }
+  let left_arm : @dynamics.BodyLink = {
+    parent: 0,
+    axis: @dynamics.SpatialVec::new(0.0, 1.0, 0.0, 0.0, 0.0, 0.0),
+    pos: (0.0, 0.25, 0.4),
+    inertia: i_arm,
+  }
+  let right_arm : @dynamics.BodyLink = {
+    parent: 0,
+    axis: @dynamics.SpatialVec::new(0.0, 1.0, 0.0, 0.0, 0.0, 0.0),
+    pos: (0.0, -0.25, 0.4),
+    inertia: i_arm,
+  }
+  let tree = @dynamics.FeatherstoneModel::new([torso, left_arm, right_arm])
+  let q = [0.25, -0.4, 0.55]
+  let qd = [0.3, -0.6, 0.2]
+  let qdd = [-0.5, 0.8, -0.4]
+  let tau = tree.rnea(q, qd, qdd)
+  let qdd_back = tree.aba(q, qd, tau)
+  for i in 0..<3 {
+    assert_true((qdd_back[i] - qdd[i]).abs() < 1.0e-10)
+  }
+  let h = tree.crba(q)
+  let bias = tree.rnea(q, qd, [0.0, 0.0, 0.0])
+  let mq = @spec.mapply(h, @spec.vof(qdd))
+  for i in 0..<3 {
+    assert_true((@spec.vget(mq, i) + bias[i] - tau[i]).abs() < 1.0e-10)
+  }
+}
+
+///|
+test "floating base model obeys aba/rnea inverse identity and com_jacobian matches finite difference" {
+  let base_i = @dynamics.spatial_inertia(8.0, 0.0, 0.0, 0.0, 0.5, 0.6, 0.4)
+  let leg_i = @dynamics.spatial_inertia(1.5, 0.0, 0.0, -0.25, 0.05, 0.05, 0.02)
+  let leg : @dynamics.BodyLink = {
+    parent: -1,
+    axis: @dynamics.SpatialVec::new(0.0, 1.0, 0.0, 0.0, 0.0, 0.0),
+    pos: (0.2, 0.15, -0.1),
+    inertia: leg_i,
+  }
+  let fb = @dynamics.FeatherstoneModel::floating_base(base_i, [leg])
+  let q = [0.1, -0.2, 0.5, 0.05, -0.08, 0.12, 0.3]
+  let qd = [0.2, 0.1, -0.1, 0.3, -0.2, 0.15, -0.4]
+  let qdd = [0.4, -0.3, 0.2, -0.5, 0.3, 0.1, 0.6]
+  let tau = fb.rnea(q, qd, qdd)
+  let qdd_back = fb.aba(q, qd, tau)
+  for i in 0..<7 {
+    assert_true((qdd_back[i] - qdd[i]).abs() < 1.0e-8)
+  }
+  let j_com = fb.com_jacobian(q)
+  let eps = 1.0e-6
+  for j in 0..<7 {
+    let qp = q.copy()
+    let qm = q.copy()
+    qp[j] = qp[j] + eps
+    qm[j] = qm[j] - eps
+    let (_, cp, _) = fb.centroidal_momentum(qp, Array::make(7, 0.0))
+    let (_, cm, _) = fb.centroidal_momentum(qm, Array::make(7, 0.0))
+    let fd_x = (cp.0 - cm.0) / (2.0 * eps)
+    let fd_y = (cp.1 - cm.1) / (2.0 * eps)
+    let fd_z = (cp.2 - cm.2) / (2.0 * eps)
+    assert_true((@spec.mget(j_com, 0, j) - fd_x).abs() < 1.0e-5)
+    assert_true((@spec.mget(j_com, 1, j) - fd_y).abs() < 1.0e-5)
+    assert_true((@spec.mget(j_com, 2, j) - fd_z).abs() < 1.0e-5)
+  }
+}

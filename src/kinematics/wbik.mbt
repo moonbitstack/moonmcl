@@ -150,3 +150,168 @@ pub fn wbik_solve(
   let res = @qp.solve_qp_prox(p, q, a, lo, hi, tol=1.0e-8, max_iter=400)
   @spec.vof(res.x[:])
 }
+
+///|
+/// Computes the 6D `SE(3)` pose tracking error twist `[wx, wy, wz, vx, vy, vz]`
+/// steering `current` toward `target` with proportional `gain`.
+pub fn se3_error_twist(
+  current : @lie.Se3,
+  target : @lie.Se3,
+  gain~ : Double = 1.0,
+) -> @vec.NDArray {
+  let (vx, vy, vz, wx, wy, wz) = current.inverse().compose(target).log()
+  @spec.vof([gain * wx, gain * wy, gain * wz, gain * vx, gain * vy, gain * vz])
+}
+
+///|
+/// Builds a centre-of-mass balance `WbikTask` steering `current` CoM toward
+/// `target` using the 3xN CoM Jacobian `j_com`.
+pub fn com_balance_task(
+  j_com : @vec.NDArray,
+  current : (Double, Double, Double),
+  target : (Double, Double, Double),
+  gain~ : Double = 1.0,
+  weight~ : Double = 1.0,
+) -> WbikTask {
+  let desired = @spec.vof([
+    gain * (target.0 - current.0),
+    gain * (target.1 - current.1),
+    gain * (target.2 - current.2),
+  ])
+  { jacobian: j_com, desired, weight, }
+}
+
+///|
+/// Builds a linearized 4-sided Coulomb contact friction pyramid constraint
+/// on force variables `(fx, fy, fz)` starting at column `force_col`:
+/// `|fx| <= mu * fz`, `|fy| <= mu * fz`, `normal_min <= fz <= normal_max`.
+pub fn friction_cone_ineq(
+  dof : Int32,
+  force_col : Int32,
+  mu : Double,
+  normal_min~ : Double = 0.0,
+  normal_max~ : Double = 1.0e6,
+) -> WbikIneq raise @spec.Refused {
+  if dof <= 0 || force_col < 0 || force_col + 3 > dof {
+    raise @spec.Refused::Dimension(got=force_col + 3, want=dof)
+  }
+  let mat = @spec.mzeros(6, dof)
+  // Row 0:  fx - mu * fz <= 0
+  @spec.mset(mat, 0, force_col, 1.0)
+  @spec.mset(mat, 0, force_col + 2, -mu)
+  // Row 1: -fx - mu * fz <= 0
+  @spec.mset(mat, 1, force_col, -1.0)
+  @spec.mset(mat, 1, force_col + 2, -mu)
+  // Row 2:  fy - mu * fz <= 0
+  @spec.mset(mat, 2, force_col + 1, 1.0)
+  @spec.mset(mat, 2, force_col + 2, -mu)
+  // Row 3: -fy - mu * fz <= 0
+  @spec.mset(mat, 3, force_col + 1, -1.0)
+  @spec.mset(mat, 3, force_col + 2, -mu)
+  // Row 4: -fz <= -normal_min
+  @spec.mset(mat, 4, force_col + 2, -1.0)
+  // Row 5:  fz <= normal_max
+  @spec.mset(mat, 5, force_col + 2, 1.0)
+  {
+    matrix: mat,
+    upper: @spec.vof([0.0, 0.0, 0.0, 0.0, -normal_min, normal_max]),
+  }
+}
+
+///|
+/// Solves a strict lexicographic (hierarchical) whole-body QP across priority
+/// `levels` (index `0` = highest priority). After solving level `k`, each
+/// task velocity `J_k qd*` is locked within `+-eq_tol` as inequality bounds
+/// for subsequent lower-priority levels.
+pub fn wbik_solve_hierarchical(
+  levels : Array[Array[WbikTask]],
+  config : WbikConfig,
+  inequalities : Array[WbikIneq],
+  eq_tol~ : Double = 1.0e-5,
+) -> @vec.NDArray raise @spec.Refused {
+  let n = config.dof
+  if n <= 0 || levels.length() == 0 {
+    raise @spec.Refused::Empty
+  }
+  let acc_ineq = inequalities.copy()
+  let mut qd = @spec.vzeros(n)
+  for level in levels {
+    if level.length() == 0 {
+      continue
+    }
+    qd = wbik_solve_constrained(level, config, acc_ineq)
+    for task in level {
+      let achieved = @spec.mapply(task.jacobian, qd)
+      let m = @spec.mrows(task.jacobian)
+      let mat = @spec.mzeros(2 * m, n)
+      let upper = @spec.vzeros(2 * m)
+      for r in 0..<m {
+        let v = @spec.vget(achieved, r)
+        @spec.vset(upper, r, v + eq_tol)
+        @spec.vset(upper, m + r, -v + eq_tol)
+        for c in 0..<n {
+          let jrc = @spec.mget(task.jacobian, r, c)
+          @spec.mset(mat, r, c, jrc)
+          @spec.mset(mat, m + r, c, -jrc)
+        }
+      }
+      acc_ineq.push({ matrix: mat, upper, })
+    }
+  }
+  qd
+}
+
+///|
+/// Stateful hierarchical whole-body QP builder/controller wrapping `@moonopt/qp`.
+pub struct WbikQp {
+  config : WbikConfig
+  levels : Array[Array[WbikTask]]
+  inequalities : Array[WbikIneq]
+}
+
+///|
+/// Creates a new `WbikQp` controller with the given joint bounds and damping.
+pub fn WbikQp::new(config : WbikConfig) -> WbikQp {
+  { config, levels: [], inequalities: [], }
+}
+
+///|
+/// Appends a task at the specified priority `level` (`0` = highest priority).
+pub fn WbikQp::add_task(
+  self : WbikQp,
+  task : WbikTask,
+  level~ : Int32 = 0,
+) -> Unit {
+  let idx = if level < 0 { 0 } else { level }
+  while self.levels.length() <= idx {
+    self.levels.push([])
+  }
+  self.levels[idx].push(task)
+}
+
+///|
+/// Appends a hard linear inequality constraint `A qd <= b`.
+pub fn WbikQp::add_ineq(self : WbikQp, ineq : WbikIneq) -> Unit {
+  self.inequalities.push(ineq)
+}
+
+///|
+/// Solves all registered tasks as a single weighted QP.
+pub fn WbikQp::solve(self : WbikQp) -> @vec.NDArray raise @spec.Refused {
+  let all : Array[WbikTask] = []
+  for level in self.levels {
+    for task in level {
+      all.push(task)
+    }
+  }
+  wbik_solve_constrained(all, self.config, self.inequalities)
+}
+
+///|
+/// Solves all registered tasks with strict lexicographic priority levels.
+pub fn WbikQp::solve_hierarchical(
+  self : WbikQp,
+  eq_tol~ : Double = 1.0e-5,
+) -> @vec.NDArray raise @spec.Refused {
+  wbik_solve_hierarchical(self.levels, self.config, self.inequalities, eq_tol~)
+}

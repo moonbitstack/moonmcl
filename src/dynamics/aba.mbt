@@ -112,3 +112,89 @@ pub fn FeatherstoneModel::aba(
   }
   qdd
 }
+
+///|
+/// Computes the 3xN world-frame centre-of-mass position Jacobian `J_com(q)`
+/// mapping generalized velocities `qd` to linear CoM velocity `v_com`.
+pub fn FeatherstoneModel::com_jacobian(
+  self : FeatherstoneModel,
+  q : Array[Double],
+) -> @vec.NDArray {
+  let n = self.links.length()
+  let j_com = @spec.mzeros(3, n)
+  let (total_mass, _, _) = self.centroidal_momentum(q, Array::make(n, 0.0))
+  if total_mass <= 1.0e-15 {
+    return j_com
+  }
+  let cmm = self.centroidal_momentum_matrix(q)
+  let inv_m = 1.0 / total_mass
+  for r in 0..<3 {
+    for c in 0..<n {
+      @spec.mset(j_com, r, c, @spec.mget(cmm, r + 3, c) * inv_m)
+    }
+  }
+  j_com
+}
+
+///|
+/// Constructs a 6-DoF free-flyer floating-base `FeatherstoneModel` using
+/// 3 virtual prismatic (`x, y, z`) and 3 virtual revolute (`rx, ry, rz`) joints
+/// carrying `base_inertia`, with all `children` parent indices shifted onto the
+/// floating base (original `parent: -1` attaches to link `5`).
+pub fn FeatherstoneModel::floating_base(
+  base_inertia : SpatialMat,
+  children : Array[BodyLink],
+  gravity~ : (Double, Double, Double) = (0.0, 0.0, -9.80665),
+) -> FeatherstoneModel {
+  let zero_i = SpatialMat::identity()
+  let massless = SpatialMat::{ m: FixedArray::make(36, 0.0), }
+  ignore(zero_i)
+  let links : Array[BodyLink] = [
+    {
+      parent: -1,
+      axis: SpatialVec::new(0.0, 0.0, 0.0, 1.0, 0.0, 0.0),
+      pos: (0.0, 0.0, 0.0),
+      inertia: massless,
+    },
+    {
+      parent: 0,
+      axis: SpatialVec::new(0.0, 0.0, 0.0, 0.0, 1.0, 0.0),
+      pos: (0.0, 0.0, 0.0),
+      inertia: massless,
+    },
+    {
+      parent: 1,
+      axis: SpatialVec::new(0.0, 0.0, 0.0, 0.0, 0.0, 1.0),
+      pos: (0.0, 0.0, 0.0),
+      inertia: massless,
+    },
+    {
+      parent: 2,
+      axis: SpatialVec::new(1.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+      pos: (0.0, 0.0, 0.0),
+      inertia: massless,
+    },
+    {
+      parent: 3,
+      axis: SpatialVec::new(0.0, 1.0, 0.0, 0.0, 0.0, 0.0),
+      pos: (0.0, 0.0, 0.0),
+      inertia: massless,
+    },
+    {
+      parent: 4,
+      axis: SpatialVec::new(0.0, 0.0, 1.0, 0.0, 0.0, 0.0),
+      pos: (0.0, 0.0, 0.0),
+      inertia: base_inertia,
+    },
+  ]
+  for child in children {
+    let parent = if child.parent < 0 { 5 } else { child.parent + 6 }
+    links.push({
+      parent,
+      axis: child.axis,
+      pos: child.pos,
+      inertia: child.inertia,
+    })
+  }
+  FeatherstoneModel::new(links, gravity~)
+}

@@ -12,6 +12,10 @@ import {
 }
 
 // Values
+pub fn com_balance_task(@moonvec.NDArray, (Double, Double, Double), (Double, Double, Double), gain? : Double, weight? : Double) -> WbikTask
+
+pub fn friction_cone_ineq(Int32, Int32, Double, normal_min? : Double, normal_max? : Double) -> WbikIneq raise @spec.Refused
+
 pub fn joint_limit_bounds(q~ : @moonvec.NDArray, q_min~ : @moonvec.NDArray, q_max~ : @moonvec.NDArray, v_min~ : @moonvec.NDArray, v_max~ : @moonvec.NDArray, dt~ : Double, gain? : Double) -> (@moonvec.NDArray, @moonvec.NDArray) raise @spec.Refused
 
 pub fn planar_2link_symbolic(Double, Double) -> (@expr.SymArena, Array[@expr.ExprId], @codegen.CseProgram)
@@ -21,6 +25,8 @@ pub fn propagate_covariance(@moonvec.NDArray, @moonvec.NDArray, @moonvec.NDArray
 pub fn se3_act_jac(@lie.Se3, (Double, Double, Double)) -> @moonvec.NDArray
 
 pub fn se3_compose_jac(@lie.Se3, @lie.Se3) -> (@moonvec.NDArray, @moonvec.NDArray)
+
+pub fn se3_error_twist(@lie.Se3, @lie.Se3, gain? : Double) -> @moonvec.NDArray
 
 pub fn se3_inverse_jac(@lie.Se3) -> @moonvec.NDArray
 
@@ -37,6 +43,8 @@ pub fn symbolic_jacobian_eval(@expr.SymArena, Array[@expr.ExprId], Array[String]
 pub fn wbik_solve(Array[WbikTask], WbikConfig) -> @moonvec.NDArray raise @spec.Refused
 
 pub fn wbik_solve_constrained(Array[WbikTask], WbikConfig, Array[WbikIneq]) -> @moonvec.NDArray raise @spec.Refused
+
+pub fn wbik_solve_hierarchical(Array[Array[WbikTask]], WbikConfig, Array[WbikIneq], eq_tol? : Double) -> @moonvec.NDArray raise @spec.Refused
 
 // Errors
 
@@ -230,6 +238,17 @@ pub(all) struct WbikIneq {
   matrix : @moonvec.NDArray
   upper : @moonvec.NDArray
 }
+
+pub struct WbikQp {
+  config : WbikConfig
+  levels : Array[Array[WbikTask]]
+  inequalities : Array[WbikIneq]
+}
+pub fn WbikQp::add_ineq(Self, WbikIneq) -> Unit
+pub fn WbikQp::add_task(Self, WbikTask, level? : Int32) -> Unit
+pub fn WbikQp::new(WbikConfig) -> Self
+pub fn WbikQp::solve(Self) -> @moonvec.NDArray raise @spec.Refused
+pub fn WbikQp::solve_hierarchical(Self, eq_tol? : Double) -> @moonvec.NDArray raise @spec.Refused
 
 pub(all) struct WbikTask {
   jacobian : @moonvec.NDArray
