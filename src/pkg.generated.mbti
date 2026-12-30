@@ -49,9 +49,13 @@ pub fn dare(a~ : @moonvec.NDArray, b~ : @moonvec.NDArray, q~ : @moonvec.NDArray,
 
 pub let feedforward : @control.Feedforward
 
+pub fn gicp(Array[(Double, Double, Double)], Array[(Double, Double, Double)], Array[(Double, Double, Double)], Array[(Double, Double, Double)], initial? : @lie.Se3, plane_eps? : Double, max_iter? : Int32, tolerance? : Double) -> @lie.Se3 raise @moonbitstack/moonmcl/spec.Refused
+
 pub fn grid_path(@grid.Grid, start~ : Int32, goal~ : Int32, search? : @planning.GridSearch) -> Array[Int32] raise @moonbitstack/moonmcl/spec.Refused
 
 pub fn hocbf_clf_filter(nominal~ : @moonvec.NDArray, constraints~ : Array[@control.CbfConstraint], lower~ : @moonvec.NDArray, upper~ : @moonvec.NDArray, clf_grad? : @moonvec.NDArray, clf_drift? : Double, clf_value? : Double, clf_rate? : Double, slack_weight? : Double, config? : @control.CbfConfig) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn hocbf_constraint_rd2(lg_h~ : @moonvec.NDArray, lf2_h~ : Double, h~ : Double, h_dot~ : Double, alpha1? : Double, alpha2? : Double) -> @control.CbfConstraint
 
 pub fn icp_point_to_plane(Array[(Double, Double, Double)], Array[(Double, Double, Double)], Array[(Double, Double, Double)], initial? : @lie.Se3, max_iter? : Int32, tolerance? : Double) -> @lie.Se3 raise @moonbitstack/moonmcl/spec.Refused
 
@@ -64,6 +68,10 @@ pub fn integral_lqr(a~ : @moonvec.NDArray, b~ : @moonvec.NDArray, c~ : @moonvec.
 pub let isam_config : @estimation.IsamConfig
 
 pub let jacobian_step : Double
+
+pub fn joint_limit_bounds(q~ : @moonvec.NDArray, q_min~ : @moonvec.NDArray, q_max~ : @moonvec.NDArray, v_min~ : @moonvec.NDArray, v_max~ : @moonvec.NDArray, dt~ : Double, gain? : Double) -> (@moonvec.NDArray, @moonvec.NDArray) raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn kld_sample_count(bins~ : Int32, min_samples? : Int32, max_samples? : Int32, epsilon? : Double, z_quantile? : Double) -> Int32
 
 pub fn lqr(a~ : @moonvec.NDArray, b~ : @moonvec.NDArray, q~ : @moonvec.NDArray, r~ : @moonvec.NDArray, iterations? : Int32, tolerance? : Double) -> @control.Lqr raise @moonbitstack/moonmcl/spec.Refused
 
@@ -171,7 +179,11 @@ pub fn solve_mpc_qp(h~ : @moonvec.NDArray, f~ : @moonvec.NDArray, lower~ : @moon
 
 pub fn solve_se2_graph(Array[@lie.Se2], Array[@estimation.Se2Factor], iterations? : Int32, damping? : Double) -> Array[@lie.Se2] raise @moonbitstack/moonmcl/spec.Refused
 
+pub fn solve_se2_graph_robust(Array[@lie.Se2], Array[@estimation.Se2Factor], kernel? : @estimation.RobustKernel, iterations? : Int32, damping? : Double) -> Array[@lie.Se2] raise @moonbitstack/moonmcl/spec.Refused
+
 pub fn solve_se3_graph(Array[@lie.Se3], Array[@estimation.Se3Factor], iterations? : Int32, damping? : Double) -> Array[@lie.Se3] raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn solve_se3_graph_robust(Array[@lie.Se3], Array[@estimation.Se3Factor], kernel? : @estimation.RobustKernel, iterations? : Int32, damping? : Double) -> Array[@lie.Se3] raise @moonbitstack/moonmcl/spec.Refused
 
 pub fn spatial_inertia(Double, Double, Double, Double, Double, Double, Double) -> @dynamics.SpatialMat
 
@@ -219,6 +231,8 @@ pub fn vzeros(Int32) -> @moonvec.NDArray
 
 pub fn wbik_solve(Array[@kinematics.WbikTask], @kinematics.WbikConfig) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
 
+pub fn wbik_solve_constrained(Array[@kinematics.WbikTask], @kinematics.WbikConfig, Array[@kinematics.WbikIneq]) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
+
 // Errors
 
 // Types and methods
@@ -227,6 +241,8 @@ pub fn wbik_solve(Array[@kinematics.WbikTask], @kinematics.WbikConfig) -> @moonv
 pub using @kinematics {type Ackermann}
 
 pub using @estimation {type AlphaBetaGamma}
+
+pub using @estimation {type Amcl}
 
 pub using @control {type AntiWindup}
 
@@ -239,6 +255,8 @@ pub using @planning {type BitStar}
 pub using @dynamics {type BodyLink}
 
 pub using @moonbitstack/moonmcl/spec {type Budget}
+
+pub using @control {type CartesianImpedance}
 
 pub using @control {type Cascade}
 
@@ -283,6 +301,8 @@ pub using @dynamics {type FeatherstoneModel}
 pub using @control {type Feedforward}
 
 pub using @control {type FeedforwardRunner}
+
+pub using @estimation {type FixedLagSmoother}
 
 pub using @control {type FreqPoint}
 
@@ -412,6 +432,8 @@ pub using @moonbitstack/moonmcl/spec {type StateSpace}
 
 pub using @trajectory {type Synced}
 
+pub using @estimation {type SystemId}
+
 pub using @estimation {type TeaserResult}
 
 pub using @trajectory {type ToppraPoint}
@@ -428,7 +450,11 @@ pub using @estimation {type UnscentedConfig}
 
 pub using @estimation {type UnscentedKalman}
 
+pub using @estimation {type VoxelTsdf}
+
 pub using @kinematics {type WbikConfig}
+
+pub using @kinematics {type WbikIneq}
 
 pub using @kinematics {type WbikTask}
 

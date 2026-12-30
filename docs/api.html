@@ -52,7 +52,7 @@
   <p class="tag">API reference</p>
   <h1>Every public item</h1>
   <p class="lede">
-    563 types, methods and values across 8 packages. The surface is
+    601 types, methods and values across 8 packages. The surface is
     read from <code>pkg.generated.mbti</code> and the notes from the source comments;
     the page is generated, so it cannot drift from the code.
   </p>
@@ -153,6 +153,7 @@
 <a href="#spec.vzeros">vzeros</a>
 <a class="top" href="#control">control</a>
 <a href="#control.AntiWindup">AntiWindup</a>
+<a href="#control.CartesianImpedance">CartesianImpedance</a>
 <a href="#control.Cascade">Cascade</a>
 <a href="#control.CbfConfig">CbfConfig</a>
 <a href="#control.CbfConstraint">CbfConstraint</a>
@@ -187,6 +188,7 @@
 <a href="#control.controllability_gramian">controllability_gramian</a>
 <a href="#control.dare">dare</a>
 <a href="#control.hocbf_clf_filter">hocbf_clf_filter</a>
+<a href="#control.hocbf_constraint_rd2">hocbf_constraint_rd2</a>
 <a href="#control.ilqr">ilqr</a>
 <a href="#control.integral_lqr">integral_lqr</a>
 <a href="#control.lqr">lqr</a>
@@ -198,10 +200,12 @@
 <a href="#control.solve_mpc_qp">solve_mpc_qp</a>
 <a class="top" href="#estimation">estimation</a>
 <a href="#estimation.AlphaBetaGamma">AlphaBetaGamma</a>
+<a href="#estimation.Amcl">Amcl</a>
 <a href="#estimation.Complementary">Complementary</a>
 <a href="#estimation.EsdfMap">EsdfMap</a>
 <a href="#estimation.Eskf">Eskf</a>
 <a href="#estimation.ExtendedKalman">ExtendedKalman</a>
+<a href="#estimation.FixedLagSmoother">FixedLagSmoother</a>
 <a href="#estimation.ImuPreintegrator">ImuPreintegrator</a>
 <a href="#estimation.Isam2">Isam2</a>
 <a href="#estimation.IsamConfig">IsamConfig</a>
@@ -214,14 +218,21 @@
 <a href="#estimation.Se2Factor">Se2Factor</a>
 <a href="#estimation.Se3Factor">Se3Factor</a>
 <a href="#estimation.SrUkf">SrUkf</a>
+<a href="#estimation.SystemId">SystemId</a>
 <a href="#estimation.TeaserResult">TeaserResult</a>
 <a href="#estimation.Track">Track</a>
 <a href="#estimation.UnscentedConfig">UnscentedConfig</a>
 <a href="#estimation.UnscentedKalman">UnscentedKalman</a>
+<a href="#estimation.VoxelTsdf">VoxelTsdf</a>
+<a href="#estimation.Factor">Factor</a>
+<a href="#estimation.gicp">gicp</a>
 <a href="#estimation.icp_point_to_plane">icp_point_to_plane</a>
+<a href="#estimation.kld_sample_count">kld_sample_count</a>
 <a href="#estimation.rts">rts</a>
 <a href="#estimation.solve_se2_graph">solve_se2_graph</a>
+<a href="#estimation.solve_se2_graph_robust">solve_se2_graph_robust</a>
 <a href="#estimation.solve_se3_graph">solve_se3_graph</a>
+<a href="#estimation.solve_se3_graph_robust">solve_se3_graph_robust</a>
 <a href="#estimation.teaser_register">teaser_register</a>
 <a class="top" href="#trajectory">trajectory</a>
 <a href="#trajectory.BSpline">BSpline</a>
@@ -280,8 +291,10 @@
 <a href="#kinematics.SpatialArm">SpatialArm</a>
 <a href="#kinematics.SpatialJoint">SpatialJoint</a>
 <a href="#kinematics.WbikConfig">WbikConfig</a>
+<a href="#kinematics.WbikIneq">WbikIneq</a>
 <a href="#kinematics.WbikTask">WbikTask</a>
 <a href="#kinematics.Manifold">Manifold</a>
+<a href="#kinematics.joint_limit_bounds">joint_limit_bounds</a>
 <a href="#kinematics.planar_2link_symbolic">planar_2link_symbolic</a>
 <a href="#kinematics.propagate_covariance">propagate_covariance</a>
 <a href="#kinematics.se3_act_jac">se3_act_jac</a>
@@ -293,6 +306,7 @@
 <a href="#kinematics.so3_right_jac_inv">so3_right_jac_inv</a>
 <a href="#kinematics.symbolic_jacobian_eval">symbolic_jacobian_eval</a>
 <a href="#kinematics.wbik_solve">wbik_solve</a>
+<a href="#kinematics.wbik_solve_constrained">wbik_solve_constrained</a>
 <a class="top" href="#dynamics">dynamics</a>
 <a href="#dynamics.BodyLink">BodyLink</a>
 <a href="#dynamics.FeatherstoneModel">FeatherstoneModel</a>
@@ -1285,6 +1299,56 @@
   <div class="sig">pub fn AntiWindup::to_repr(self) -&gt; @debug.Repr</div>
   <div class="doc">
 <p>The <code>@debug.Debug</code> representation of this value.</p>
+  </div>
+</article>
+<article class="api-entry" id="control.CartesianImpedance">
+  <h3><span class="kind">struct</span><span>CartesianImpedance</span><a href="#control.CartesianImpedance" aria-label="Link to CartesianImpedance">#</a></h3>
+  <div class="sig">pub struct CartesianImpedance {
+  stiffness_lin : Double
+  stiffness_ang : Double
+  damping_lin : Double
+  damping_ang : Double
+}</div>
+  <dl class="fields">
+    <div><dt>stiffness_lin</dt><dd>Double</dd></div>
+    <div><dt>stiffness_ang</dt><dd>Double</dd></div>
+    <div><dt>damping_lin</dt><dd>Double</dd></div>
+    <div><dt>damping_ang</dt><dd>Double</dd></div>
+  </dl>
+  <div class="doc">
+<p>Six-dimensional Cartesian operational-space impedance controller on <code>SE(3)</code>.</p>
+<p>Computes a restoring wrench <code>[fx, fy, fz, tx, ty, tz]</code> from the tangent-space pose error <code>e = log(desired^-1 * current)</code> and body twist <code>twist</code>, using linear/angular stiffness and damping gains.</p>
+  </div>
+</article>
+<article class="api-entry" id="control.CartesianImpedance.new">
+  <h3><span class="kind">fn</span><span>CartesianImpedance::new</span><a href="#control.CartesianImpedance.new" aria-label="Link to CartesianImpedance::new">#</a></h3>
+  <div class="sig">pub fn CartesianImpedance::new(
+  stiffness_lin? : Double,
+  stiffness_ang? : Double,
+  damping_lin? : Double,
+  damping_ang? : Double,
+) -&gt; CartesianImpedance raise @spec.Refused</div>
+  <div class="doc">
+<p>Creates a <a href="#control.CartesianImpedance"><code>CartesianImpedance</code></a> controller with validated non-negative gains.</p>
+  </div>
+</article>
+<article class="api-entry" id="control.CartesianImpedance.to_repr">
+  <h3><span class="kind">fn</span><span>CartesianImpedance::to_repr</span><a href="#control.CartesianImpedance.to_repr" aria-label="Link to CartesianImpedance::to_repr">#</a></h3>
+  <div class="sig">pub fn CartesianImpedance::to_repr(self) -&gt; @debug.Repr</div>
+  <div class="doc">
+<p>The <code>@debug.Debug</code> representation of this value.</p>
+  </div>
+</article>
+<article class="api-entry" id="control.CartesianImpedance.wrench">
+  <h3><span class="kind">fn</span><span>CartesianImpedance::wrench</span><a href="#control.CartesianImpedance.wrench" aria-label="Link to CartesianImpedance::wrench">#</a></h3>
+  <div class="sig">pub fn CartesianImpedance::wrench(
+  self : CartesianImpedance,
+  current? : @lie.Se3,
+  desired? : @lie.Se3,
+  twist? : @vec.NDArray,
+) -&gt; @vec.NDArray raise @spec.Refused</div>
+  <div class="doc">
+<p>Computes the 6D Cartesian restoring wrench <code>[fx, fy, fz, tx, ty, tz]</code> for <code>current</code> pose, <code>desired</code> pose, and current body twist <code>(vx, vy, vz, wx, wy, wz)</code>.</p>
   </div>
 </article>
 <article class="api-entry" id="control.Cascade">
@@ -2287,6 +2351,20 @@
 <p>Minimises <code>||u - nominal||^2 + slack_weight * delta^2</code> subject to <code>lower &lt;= u &lt;= upper</code>, every CBF constraint <code>c.gradient^T u + c.drift + c.alpha * c.barrier &gt;= 0</code>, and optional CLF stability constraint <code>clf_grad^T u + clf_drift + clf_rate * clf_value &lt;= delta</code>.</p>
   </div>
 </article>
+<article class="api-entry" id="control.hocbf_constraint_rd2">
+  <h3><span class="kind">fn</span><span>hocbf_constraint_rd2</span><a href="#control.hocbf_constraint_rd2" aria-label="Link to hocbf_constraint_rd2">#</a></h3>
+  <div class="sig">pub fn hocbf_constraint_rd2(
+  lg_h? : @vec.NDArray,
+  lf2_h? : Double,
+  h? : Double,
+  h_dot? : Double,
+  alpha1? : Double,
+  alpha2? : Double,
+) -&gt; CbfConstraint</div>
+  <div class="doc">
+<p>Builds a relative-degree-2 high-order control barrier constraint (HOCBF) for <code>h_ddot = lg_h * u + lf2_h</code> with class-K gains <code>alpha1, alpha2 &gt; 0</code>: <code>lg_h^T u + lf2_h + (alpha1 + alpha2) * h_dot + alpha1 * alpha2 * h &gt;= 0</code>.</p>
+  </div>
+</article>
 <article class="api-entry" id="control.ilqr">
   <h3><span class="kind">fn</span><span>ilqr</span><a href="#control.ilqr" aria-label="Link to ilqr">#</a></h3>
   <div class="sig">pub fn ilqr(
@@ -2464,6 +2542,85 @@
 ) -&gt; @spec.Sample</div>
   <div class="doc">
 <p>The state after folding in one position measurement.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Amcl">
+  <h3><span class="kind">struct</span><span>Amcl</span><a href="#estimation.Amcl" aria-label="Link to Amcl">#</a></h3>
+  <div class="sig">pub struct Amcl {
+  filter : ParticleFilter
+  min_samples : Int32
+  max_samples : Int32
+  bin_size : Double
+  epsilon : Double
+  z_quantile : Double
+}</div>
+  <dl class="fields">
+    <div><dt>filter</dt><dd>ParticleFilter</dd></div>
+    <div><dt>min_samples</dt><dd>Int32</dd></div>
+    <div><dt>max_samples</dt><dd>Int32</dd></div>
+    <div><dt>bin_size</dt><dd>Double</dd></div>
+    <div><dt>epsilon</dt><dd>Double</dd></div>
+    <div><dt>z_quantile</dt><dd>Double</dd></div>
+  </dl>
+  <div class="doc">
+<p>KLD-adaptive Monte Carlo Localization (<a href="#estimation.Amcl"><code>Amcl</code></a>) wrapper around <a href="#estimation.ParticleFilter"><code>ParticleFilter</code></a> that expands or contracts the active particle count based on occupied spatial bins.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Amcl.correct">
+  <h3><span class="kind">fn</span><span>Amcl::correct</span><a href="#estimation.Amcl.correct" aria-label="Link to Amcl::correct">#</a></h3>
+  <div class="sig">pub fn Amcl::correct(
+  self : Amcl,
+  z : @vec.NDArray,
+) -&gt; Unit raise @spec.Refused</div>
+  <div class="doc">
+<p>Updates particle weights from observation <code>z</code> and performs KLD-adaptive resampling to shrink/expand the cloud based on occupied spatial bins.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Amcl.covariance">
+  <h3><span class="kind">fn</span><span>Amcl::covariance</span><a href="#estimation.Amcl.covariance" aria-label="Link to Amcl::covariance">#</a></h3>
+  <div class="sig">pub fn Amcl::covariance(self : Amcl) -&gt; @vec.NDArray</div>
+  <div class="doc">
+<p>Weighted state covariance estimate.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Amcl.new">
+  <h3><span class="kind">fn</span><span>Amcl::new</span><a href="#estimation.Amcl.new" aria-label="Link to Amcl::new">#</a></h3>
+  <div class="sig">pub fn Amcl::new(
+  model? : &amp;@spec.Model,
+  process? : @vec.NDArray,
+  measurement? : @vec.NDArray,
+  state? : @vec.NDArray,
+  covariance? : @vec.NDArray,
+  rng? : &amp;@rand_contract.Rng,
+  min_samples? : Int32,
+  max_samples? : Int32,
+  bin_size? : Double,
+  epsilon? : Double,
+  z_quantile? : Double,
+) -&gt; Amcl raise @spec.Refused</div>
+  <div class="doc">
+<p>Creates a KLD-adaptive <a href="#estimation.Amcl"><code>Amcl</code></a> estimator with dynamic sample bounds <code>[min_samples, max_samples]</code> and bin edge length <code>bin_size</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Amcl.particle_count">
+  <h3><span class="kind">fn</span><span>Amcl::particle_count</span><a href="#estimation.Amcl.particle_count" aria-label="Link to Amcl::particle_count">#</a></h3>
+  <div class="sig">pub fn Amcl::particle_count(self : Amcl) -&gt; Int32</div>
+  <div class="doc">
+<p>Current active particle count.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Amcl.predict">
+  <h3><span class="kind">fn</span><span>Amcl::predict</span><a href="#estimation.Amcl.predict" aria-label="Link to Amcl::predict">#</a></h3>
+  <div class="sig">pub fn Amcl::predict(self : Amcl, u : @vec.NDArray, dt : Double) -&gt; Unit</div>
+  <div class="doc">
+<p>Propagates particles forward by <code>dt</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.Amcl.state">
+  <h3><span class="kind">fn</span><span>Amcl::state</span><a href="#estimation.Amcl.state" aria-label="Link to Amcl::state">#</a></h3>
+  <div class="sig">pub fn Amcl::state(self : Amcl) -&gt; @vec.NDArray</div>
+  <div class="doc">
+<p>Weighted mean state estimate.</p>
   </div>
 </article>
 <article class="api-entry" id="estimation.Complementary">
@@ -2692,6 +2849,48 @@
   <div class="sig">pub fn ExtendedKalman::to_repr(self) -&gt; @debug.Repr</div>
   <div class="doc">
 <p>The <code>@debug.Debug</code> representation of this value.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.FixedLagSmoother">
+  <h3><span class="kind">struct</span><span>FixedLagSmoother</span><a href="#estimation.FixedLagSmoother" aria-label="Link to FixedLagSmoother">#</a></h3>
+  <div class="sig">pub struct FixedLagSmoother {
+  lag : Int32
+  process : @moonvec.NDArray
+  states : Array[@moonvec.NDArray]
+  covariances : Array[@moonvec.NDArray]
+  transitions : Array[@moonvec.NDArray]
+}</div>
+  <dl class="fields">
+    <div><dt>lag</dt><dd>Int32</dd></div>
+    <div><dt>process</dt><dd>@vec.NDArray</dd></div>
+    <div><dt>states</dt><dd>Array[@vec.NDArray]</dd></div>
+    <div><dt>covariances</dt><dd>Array[@vec.NDArray]</dd></div>
+    <div><dt>transitions</dt><dd>Array[@vec.NDArray]</dd></div>
+  </dl>
+  <div class="doc">
+<p>Online fixed-lag RTS smoother maintaining a sliding window of the most recent <code>lag + 1</code> filtered estimates.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.FixedLagSmoother.new">
+  <h3><span class="kind">fn</span><span>FixedLagSmoother::new</span><a href="#estimation.FixedLagSmoother.new" aria-label="Link to FixedLagSmoother::new">#</a></h3>
+  <div class="sig">pub fn FixedLagSmoother::new(
+  lag? : Int32,
+  process? : @vec.NDArray,
+) -&gt; FixedLagSmoother</div>
+  <div class="doc">
+<p>Creates a <a href="#estimation.FixedLagSmoother"><code>FixedLagSmoother</code></a> with window lag <code>lag</code> and process noise covariance <code>process</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.FixedLagSmoother.push">
+  <h3><span class="kind">fn</span><span>FixedLagSmoother::push</span><a href="#estimation.FixedLagSmoother.push" aria-label="Link to FixedLagSmoother::push">#</a></h3>
+  <div class="sig">pub fn FixedLagSmoother::push(
+  self : FixedLagSmoother,
+  state : @vec.NDArray,
+  covariance : @vec.NDArray,
+  transition? : @vec.NDArray,
+) -&gt; (Array[@vec.NDArray], Array[@vec.NDArray]) raise @spec.Refused</div>
+  <div class="doc">
+<p>Appends one filtered <code>(state, covariance)</code> step (with optional <code>transition</code> from the previous step) and returns the smoothed <code>(states, covariances)</code> window over the last <code>&lt;= lag + 1</code> steps.</p>
   </div>
 </article>
 <article class="api-entry" id="estimation.ImuPreintegrator">
@@ -2942,6 +3141,17 @@
 <p>2D probabilistic occupancy grid using clamped Bresenham ray log-odds updates.</p>
   </div>
 </article>
+<article class="api-entry" id="estimation.OccupancyGrid2D.inflate">
+  <h3><span class="kind">fn</span><span>OccupancyGrid2D::inflate</span><a href="#estimation.OccupancyGrid2D.inflate" aria-label="Link to OccupancyGrid2D::inflate">#</a></h3>
+  <div class="sig">pub fn OccupancyGrid2D::inflate(
+  self : OccupancyGrid2D,
+  radius : Int32,
+  threshold? : Double,
+) -&gt; OccupancyGrid2D</div>
+  <div class="doc">
+<p>Returns a new <a href="#estimation.OccupancyGrid2D"><code>OccupancyGrid2D</code></a> where every cell within <code>radius</code> cells (Chebyshev/Euclidean disk) of an occupied cell (<code>probability &gt;= threshold</code>) is inflated to at least <code>l_max</code>.</p>
+  </div>
+</article>
 <article class="api-entry" id="estimation.OccupancyGrid2D.new">
   <h3><span class="kind">fn</span><span>OccupancyGrid2D::new</span><a href="#estimation.OccupancyGrid2D.new" aria-label="Link to OccupancyGrid2D::new">#</a></h3>
   <div class="sig">pub fn OccupancyGrid2D::new(
@@ -3085,6 +3295,13 @@
 <p>Current parameter estimate vector <code>theta</code>.</p>
   </div>
 </article>
+<article class="api-entry" id="estimation.Rls.reset_covariance">
+  <h3><span class="kind">fn</span><span>Rls::reset_covariance</span><a href="#estimation.Rls.reset_covariance" aria-label="Link to Rls::reset_covariance">#</a></h3>
+  <div class="sig">pub fn Rls::reset_covariance(self : Rls, scale? : Double) -&gt; Unit</div>
+  <div class="doc">
+<p>Resets the covariance matrix to <code>scale * I</code> to track abrupt parameter jumps.</p>
+  </div>
+</article>
 <article class="api-entry" id="estimation.Rls.update">
   <h3><span class="kind">fn</span><span>Rls::update</span><a href="#estimation.Rls.update" aria-label="Link to Rls::update">#</a></h3>
   <div class="sig">pub fn Rls::update(self : Rls, phi : @vec.NDArray, y : Double) -&gt; Double</div>
@@ -3216,6 +3433,56 @@
 <p>Current state estimate.</p>
   </div>
 </article>
+<article class="api-entry" id="estimation.SystemId">
+  <h3><span class="kind">struct</span><span>SystemId</span><a href="#estimation.SystemId" aria-label="Link to SystemId">#</a></h3>
+  <div class="sig">pub struct SystemId {
+  na : Int32
+  nb : Int32
+  rls : Rls
+  y_hist : Array[Double]
+  u_hist : Array[Double]
+}</div>
+  <dl class="fields">
+    <div><dt>na</dt><dd>Int32</dd></div>
+    <div><dt>nb</dt><dd>Int32</dd></div>
+    <div><dt>rls</dt><dd>Rls</dd></div>
+    <div><dt>y_hist</dt><dd>Array[Double]</dd></div>
+    <div><dt>u_hist</dt><dd>Array[Double]</dd></div>
+  </dl>
+  <div class="doc">
+<p>Online discrete ARX system identifier backed by <a href="#estimation.Rls"><code>Rls</code></a>: <code>y_k = sum_{i=1..na} a_i y_{k-i} + sum_{j=1..nb} b_j u_{k-j}</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.SystemId.new">
+  <h3><span class="kind">fn</span><span>SystemId::new</span><a href="#estimation.SystemId.new" aria-label="Link to SystemId::new">#</a></h3>
+  <div class="sig">pub fn SystemId::new(
+  na : Int32,
+  nb : Int32,
+  forgetting? : Double,
+  initial_cov? : Double,
+) -&gt; SystemId raise @spec.Refused</div>
+  <div class="doc">
+<p>Constructs an online ARX <a href="#estimation.SystemId"><code>SystemId</code></a> with <code>na</code> autoregressive output lags and <code>nb</code> exogenous input lags.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.SystemId.params">
+  <h3><span class="kind">fn</span><span>SystemId::params</span><a href="#estimation.SystemId.params" aria-label="Link to SystemId::params">#</a></h3>
+  <div class="sig">pub fn SystemId::params(self : SystemId) -&gt; @vec.NDArray</div>
+  <div class="doc">
+<p>Returns the estimated ARX coefficient vector <code>[a_1..a_na, b_1..b_nb]</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.SystemId.update">
+  <h3><span class="kind">fn</span><span>SystemId::update</span><a href="#estimation.SystemId.update" aria-label="Link to SystemId::update">#</a></h3>
+  <div class="sig">pub fn SystemId::update(
+  self : SystemId,
+  input : Double,
+  output : Double,
+) -&gt; Double</div>
+  <div class="doc">
+<p>Feeds one <code>(input, output)</code> sample pair and returns the one-step prediction error before the parameter update.</p>
+  </div>
+</article>
 <article class="api-entry" id="estimation.TeaserResult">
   <h3><span class="kind">struct</span><span>TeaserResult</span><a href="#estimation.TeaserResult" aria-label="Link to TeaserResult">#</a></h3>
   <div class="sig">pub struct TeaserResult {
@@ -3336,7 +3603,112 @@
 <p>The <code>@debug.Debug</code> representation of this value.</p>
   </div>
 </article>
+<article class="api-entry" id="estimation.VoxelTsdf">
+  <h3><span class="kind">struct</span><span>VoxelTsdf</span><a href="#estimation.VoxelTsdf" aria-label="Link to VoxelTsdf">#</a></h3>
+  <div class="sig">pub struct VoxelTsdf {
+  voxel_size : Double
+  truncation : Double
+  max_weight : Double
+  nx : Int32
+  ny : Int32
+  nz : Int32
+  voxels : Map[(Int32, Int32, Int32), (Double, Double)]
+}</div>
+  <dl class="fields">
+    <div><dt>voxel_size</dt><dd>Double</dd></div>
+    <div><dt>truncation</dt><dd>Double</dd></div>
+    <div><dt>max_weight</dt><dd>Double</dd></div>
+    <div><dt>nx</dt><dd>Int32</dd></div>
+    <div><dt>ny</dt><dd>Int32</dd></div>
+    <div><dt>nz</dt><dd>Int32</dd></div>
+    <div><dt>voxels</dt><dd>Map[(Int32, Int32, Int32), (Double, Double)]</dd></div>
+  </dl>
+  <div class="doc">
+<p>3D spatially-hashed Truncated Signed Distance Field (<a href="#estimation.VoxelTsdf"><code>VoxelTsdf</code></a>).</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.VoxelTsdf.get">
+  <h3><span class="kind">fn</span><span>VoxelTsdf::get</span><a href="#estimation.VoxelTsdf.get" aria-label="Link to VoxelTsdf::get">#</a></h3>
+  <div class="sig">pub fn VoxelTsdf::get(
+  self : VoxelTsdf,
+  ix : Int32,
+  iy : Int32,
+  iz : Int32,
+) -&gt; Double?</div>
+  <div class="doc">
+<p>Queries the fused TSDF value at voxel <code>(ix, iy, iz)</code>, if observed.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.VoxelTsdf.integrate">
+  <h3><span class="kind">fn</span><span>VoxelTsdf::integrate</span><a href="#estimation.VoxelTsdf.integrate" aria-label="Link to VoxelTsdf::integrate">#</a></h3>
+  <div class="sig">pub fn VoxelTsdf::integrate(
+  self : VoxelTsdf,
+  ix : Int32,
+  iy : Int32,
+  iz : Int32,
+  sdf : Double,
+  weight? : Double,
+) -&gt; Unit</div>
+  <div class="doc">
+<p>Integrates a single signed distance measurement <code>sdf</code> at voxel <code>(ix, iy, iz)</code> using running weighted averaging clamped to <code>[-truncation, truncation]</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.VoxelTsdf.new">
+  <h3><span class="kind">fn</span><span>VoxelTsdf::new</span><a href="#estimation.VoxelTsdf.new" aria-label="Link to VoxelTsdf::new">#</a></h3>
+  <div class="sig">pub fn VoxelTsdf::new(
+  nx : Int32,
+  ny : Int32,
+  nz : Int32,
+  voxel_size? : Double,
+  truncation? : Double,
+  max_weight? : Double,
+) -&gt; VoxelTsdf</div>
+  <div class="doc">
+<p>Creates an empty <a href="#estimation.VoxelTsdf"><code>VoxelTsdf</code></a> with voxel size <code>voxel_size</code> and truncation distance <code>truncation</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.VoxelTsdf.to_esdf">
+  <h3><span class="kind">fn</span><span>VoxelTsdf::to_esdf</span><a href="#estimation.VoxelTsdf.to_esdf" aria-label="Link to VoxelTsdf::to_esdf">#</a></h3>
+  <div class="sig">pub fn VoxelTsdf::to_esdf(self : VoxelTsdf, band? : Double) -&gt; EsdfMap</div>
+  <div class="doc">
+<p>Extracts surface obstacle voxels (<code>|tsdf| &lt;= band</code>) into an <a href="#estimation.EsdfMap"><code>EsdfMap</code></a>.</p>
+  </div>
+</article>
+  <p class="api-group">Traits</p>
+<article class="api-entry" id="estimation.Factor">
+  <h3><span class="kind">trait</span><span>Factor</span><a href="#estimation.Factor" aria-label="Link to Factor">#</a></h3>
+  <div class="sig">pub(open) trait Factor {
+  fn residual(Self, @moonvec.NDArray) -&gt; @moonvec.NDArray
+  fn jacobian(Self, @moonvec.NDArray) -&gt; @moonvec.NDArray
+  fn weight(Self) -&gt; Double
+}</div>
+  <dl class="fields">
+    <div><dt>residual</dt><dd>fn residual(Self, @vec.NDArray) -&gt; @vec.NDArray<span class="fd">Evaluates the residual vector <code>r(x)</code>.</span></dd></div>
+    <div><dt>jacobian</dt><dd>fn jacobian(Self, @vec.NDArray) -&gt; @vec.NDArray<span class="fd">Evaluates the Jacobian <code>dr / dx</code>.</span></dd></div>
+    <div><dt>weight</dt><dd>fn weight(Self) -&gt; Double<span class="fd">Scalar information weight applied to the factor.</span></dd></div>
+  </dl>
+  <div class="doc">
+<p>Open contract for a nonlinear residual factor over a vector state <code>x</code>.</p>
+  </div>
+</article>
   <p class="api-group">Values</p>
+<article class="api-entry" id="estimation.gicp">
+  <h3><span class="kind">fn</span><span>gicp</span><a href="#estimation.gicp" aria-label="Link to gicp">#</a></h3>
+  <div class="sig">pub fn gicp(
+  source : Array[(Double, Double, Double)],
+  source_normals : Array[(Double, Double, Double)],
+  target : Array[(Double, Double, Double)],
+  target_normals : Array[(Double, Double, Double)],
+  initial? : @lie.Se3,
+  plane_eps? : Double,
+  max_iter? : Int32,
+  tolerance? : Double,
+) -&gt; @lie.Se3 raise @spec.Refused</div>
+  <div class="doc">
+<p>Generalized Iterative Closest Point (<code>GICP</code>) registration on <code>SE(3)</code>.</p>
+<p>Models each point as a local Gaussian surface patch with covariance <code>C_i = I - (1 - eps) * n_i n_i^T</code> and minimizes the sum of Mahalanobis residuals <code>r^T (C_t + R C_s R^T)^-1 r</code> via left-perturbation Gauss-Newton.</p>
+  </div>
+</article>
 <article class="api-entry" id="estimation.icp_point_to_plane">
   <h3><span class="kind">fn</span><span>icp_point_to_plane</span><a href="#estimation.icp_point_to_plane" aria-label="Link to icp_point_to_plane">#</a></h3>
   <div class="sig">pub fn icp_point_to_plane(
@@ -3349,6 +3721,19 @@
 ) -&gt; @lie.Se3 raise @spec.Refused</div>
   <div class="doc">
 <p><code>Bvh3</code>-accelerated Point-to-Plane ICP fine registration on <code>SE(3)</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.kld_sample_count">
+  <h3><span class="kind">fn</span><span>kld_sample_count</span><a href="#estimation.kld_sample_count" aria-label="Link to kld_sample_count">#</a></h3>
+  <div class="sig">pub fn kld_sample_count(
+  bins? : Int32,
+  min_samples? : Int32,
+  max_samples? : Int32,
+  epsilon? : Double,
+  z_quantile? : Double,
+) -&gt; Int32</div>
+  <div class="doc">
+<p>Computes the KLD-sampling target particle count (Fox 2003) from the number of occupied spatial bins <code>k</code>, clamped to <code>[min_samples, max_samples]</code>.</p>
   </div>
 </article>
 <article class="api-entry" id="estimation.rts">
@@ -3372,7 +3757,20 @@
   damping? : Double,
 ) -&gt; Array[@lie.Se2] raise @spec.Refused</div>
   <div class="doc">
-<p>Solves an <code>SE(2)</code> pose graph with node <code>0</code> anchored by damped Gauss-Newton optimization on the <code>se(2)</code> tangent space.</p>
+<p>Solves an <code>SE(2)</code> pose graph with node <code>0</code> anchored using <code>@moonvec/sparse</code> AMD ordering and SPD Cholesky factorization on the <code>se(2)</code> tangent space.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.solve_se2_graph_robust">
+  <h3><span class="kind">fn</span><span>solve_se2_graph_robust</span><a href="#estimation.solve_se2_graph_robust" aria-label="Link to solve_se2_graph_robust">#</a></h3>
+  <div class="sig">pub fn solve_se2_graph_robust(
+  poses : Array[@lie.Se2],
+  factors : Array[Se2Factor],
+  kernel? : RobustKernel,
+  iterations? : Int32,
+  damping? : Double,
+) -&gt; Array[@lie.Se2] raise @spec.Refused</div>
+  <div class="doc">
+<p>Solves an <code>SE(2)</code> pose graph with node <code>0</code> anchored using <code>@moonvec/sparse</code> AMD/SPD Cholesky and an IRLS <a href="#estimation.RobustKernel"><code>RobustKernel</code></a> (e.g. <code>Huber</code>/<code>Cauchy</code>/<code>Dcs</code>).</p>
   </div>
 </article>
 <article class="api-entry" id="estimation.solve_se3_graph">
@@ -3384,7 +3782,20 @@
   damping? : Double,
 ) -&gt; Array[@lie.Se3] raise @spec.Refused</div>
   <div class="doc">
-<p>Solves an <code>SE(3)</code> pose graph with node <code>0</code> anchored by damped Gauss-Newton optimization on the <code>se(3)</code> tangent space.</p>
+<p>Solves an <code>SE(3)</code> pose graph with node <code>0</code> anchored using <code>@moonvec/sparse</code> AMD ordering and SPD Cholesky factorization on the <code>se(3)</code> tangent space.</p>
+  </div>
+</article>
+<article class="api-entry" id="estimation.solve_se3_graph_robust">
+  <h3><span class="kind">fn</span><span>solve_se3_graph_robust</span><a href="#estimation.solve_se3_graph_robust" aria-label="Link to solve_se3_graph_robust">#</a></h3>
+  <div class="sig">pub fn solve_se3_graph_robust(
+  poses : Array[@lie.Se3],
+  factors : Array[Se3Factor],
+  kernel? : RobustKernel,
+  iterations? : Int32,
+  damping? : Double,
+) -&gt; Array[@lie.Se3] raise @spec.Refused</div>
+  <div class="doc">
+<p>Solves an <code>SE(3)</code> pose graph with node <code>0</code> anchored using <code>@moonvec/sparse</code> AMD/SPD Cholesky and an IRLS <a href="#estimation.RobustKernel"><code>RobustKernel</code></a> (e.g. <code>Huber</code>/<code>Cauchy</code>/<code>Dcs</code>).</p>
   </div>
 </article>
 <article class="api-entry" id="estimation.teaser_register">
@@ -3542,6 +3953,21 @@
   </dl>
   <div class="doc">
 <p>Discrete path constraint <code>a_i * s_ddot + b_i * s_dot^2 in [low, high]</code> and maximum path velocity <code>s_dot &lt;= sd_max</code> at grid knot <code>i</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="trajectory.PathBound.from_dynamics">
+  <h3><span class="kind">fn</span><span>PathBound::from_dynamics</span><a href="#trajectory.PathBound.from_dynamics" aria-label="Link to PathBound::from_dynamics">#</a></h3>
+  <div class="sig">pub fn PathBound::from_dynamics(
+  q? : Array[Double],
+  dq? : Array[Double],
+  ddq? : Array[Double],
+  tau_min? : Array[Double],
+  tau_max? : Array[Double],
+  qd_max? : Array[Double],
+  rnea? : (Array[Double], Array[Double], Array[Double]) -&gt; Array[Double],
+) -&gt; Array[PathBound] raise @spec.Refused</div>
+  <div class="doc">
+<p>Extracts aggregate second-order path bounds <code>a * s_ddot + b * s_dot^2 in [low, high]</code> across all joints at a single knot from geometric path derivatives <code>(dq, ddq)</code>, torque limits <code>(tau_min, tau_max)</code>, joint velocity limits <code>qd_max</code>, and an inverse-dynamics callback <code>rnea(q, qd, qdd) -&gt; tau</code> (such as <code>FeatherstoneModel::rnea</code>).</p>
   </div>
 </article>
 <article class="api-entry" id="trajectory.Polynomial">
@@ -5462,6 +5888,20 @@
 <p>Configuration for <code>WbikQp</code> whole-body differential inverse kinematics.</p>
   </div>
 </article>
+<article class="api-entry" id="kinematics.WbikIneq">
+  <h3><span class="kind">struct</span><span>WbikIneq</span><a href="#kinematics.WbikIneq" aria-label="Link to WbikIneq">#</a></h3>
+  <div class="sig">pub struct WbikIneq {
+  matrix : @moonvec.NDArray
+  upper : @moonvec.NDArray
+}</div>
+  <dl class="fields">
+    <div><dt>matrix</dt><dd>@vec.NDArray<span class="fd">/ Constraint matrix <code>m x dof</code>.</span></dd></div>
+    <div><dt>upper</dt><dd>@vec.NDArray<span class="fd">/ Upper bound vector <code>m</code>.</span></dd></div>
+  </dl>
+  <div class="doc">
+<p>Linear inequality constraint <code>A qd &lt;= b</code> for whole-body inverse kinematics (joint position limits, collision avoidance planes, friction cone facets).</p>
+  </div>
+</article>
 <article class="api-entry" id="kinematics.WbikTask">
   <h3><span class="kind">struct</span><span>WbikTask</span><a href="#kinematics.WbikTask" aria-label="Link to WbikTask">#</a></h3>
   <div class="sig">pub struct WbikTask {
@@ -5496,6 +5936,21 @@
   </div>
 </article>
   <p class="api-group">Values</p>
+<article class="api-entry" id="kinematics.joint_limit_bounds">
+  <h3><span class="kind">fn</span><span>joint_limit_bounds</span><a href="#kinematics.joint_limit_bounds" aria-label="Link to joint_limit_bounds">#</a></h3>
+  <div class="sig">pub fn joint_limit_bounds(
+  q? : @vec.NDArray,
+  q_min? : @vec.NDArray,
+  q_max? : @vec.NDArray,
+  v_min? : @vec.NDArray,
+  v_max? : @vec.NDArray,
+  dt? : Double,
+  gain? : Double,
+) -&gt; (@vec.NDArray, @vec.NDArray) raise @spec.Refused</div>
+  <div class="doc">
+<p>Builds joint position-limit velocity bounds <code>[qd_min, qd_max]</code> enforcing <code>q_min &lt;= q + dt * qd &lt;= q_max</code> intersected with velocity bounds <code>[v_min, v_max]</code>.</p>
+  </div>
+</article>
 <article class="api-entry" id="kinematics.planar_2link_symbolic">
   <h3><span class="kind">fn</span><span>planar_2link_symbolic</span><a href="#kinematics.planar_2link_symbolic" aria-label="Link to planar_2link_symbolic">#</a></h3>
   <div class="sig">pub fn planar_2link_symbolic(
@@ -5600,6 +6055,17 @@
 <p>Solves the weighted whole-body inverse kinematics QP: <code>min_{qd} sum_k w_k || J_k qd - v_k ||^2 + damping || qd ||^2</code> subject to <code>qd_min &lt;= qd &lt;= qd_max</code>.</p>
   </div>
 </article>
+<article class="api-entry" id="kinematics.wbik_solve_constrained">
+  <h3><span class="kind">fn</span><span>wbik_solve_constrained</span><a href="#kinematics.wbik_solve_constrained" aria-label="Link to wbik_solve_constrained">#</a></h3>
+  <div class="sig">pub fn wbik_solve_constrained(
+  tasks : Array[WbikTask],
+  config : WbikConfig,
+  inequalities : Array[WbikIneq],
+) -&gt; @vec.NDArray raise @spec.Refused</div>
+  <div class="doc">
+<p>Solves the weighted whole-body inverse kinematics QP with optional general linear inequality constraints <code>ineq.matrix * qd &lt;= ineq.upper</code>: <code>min_{qd} sum_k w_k || J_k qd - v_k ||^2 + damping || qd ||^2</code> subject to <code>qd_min &lt;= qd &lt;= qd_max</code> and every <a href="#kinematics.WbikIneq"><code>WbikIneq</code></a>.</p>
+  </div>
+</article>
 </section>
 
 <section class="api-pkg" id="dynamics">
@@ -5678,6 +6144,16 @@
 <p>Computes the total mass, world-frame centre of mass <code>(x, y, z)</code>, and the world-frame spatial momentum <code>(hx, hy, hz, px, py, pz)</code> about the origin.</p>
   </div>
 </article>
+<article class="api-entry" id="dynamics.FeatherstoneModel.centroidal_momentum_matrix">
+  <h3><span class="kind">fn</span><span>FeatherstoneModel::centroidal_momentum_matrix</span><a href="#dynamics.FeatherstoneModel.centroidal_momentum_matrix" aria-label="Link to FeatherstoneModel::centroidal_momentum_matrix">#</a></h3>
+  <div class="sig">pub fn FeatherstoneModel::centroidal_momentum_matrix(
+  self : FeatherstoneModel,
+  q : Array[Double],
+) -&gt; @vec.NDArray</div>
+  <div class="doc">
+<p>Computes the 6xN centroidal momentum matrix <code>A_G(q)</code> mapping generalized velocities <code>qd</code> to spatial momentum <code>(hx, hy, hz, px, py, pz)</code> expressed in the world frame about the whole-body centre of mass.</p>
+  </div>
+</article>
 <article class="api-entry" id="dynamics.FeatherstoneModel.crba">
   <h3><span class="kind">fn</span><span>FeatherstoneModel::crba</span><a href="#dynamics.FeatherstoneModel.crba" aria-label="Link to FeatherstoneModel::crba">#</a></h3>
   <div class="sig">pub fn FeatherstoneModel::crba(
@@ -5697,6 +6173,18 @@
 ) -&gt; Double</div>
   <div class="doc">
 <p>Total mechanical energy (kinetic + gravitational potential) of the chain.</p>
+  </div>
+</article>
+<article class="api-entry" id="dynamics.FeatherstoneModel.jacobian_bias">
+  <h3><span class="kind">fn</span><span>FeatherstoneModel::jacobian_bias</span><a href="#dynamics.FeatherstoneModel.jacobian_bias" aria-label="Link to FeatherstoneModel::jacobian_bias">#</a></h3>
+  <div class="sig">pub fn FeatherstoneModel::jacobian_bias(
+  self : FeatherstoneModel,
+  q : Array[Double],
+  qd : Array[Double],
+  target_link : Int32,
+) -&gt; SpatialVec</div>
+  <div class="doc">
+<p>Computes the body-frame spatial acceleration bias term <code>J_dot(q, qd) * qd</code> for <code>target_link</code> (i.e. spatial acceleration when <code>qdd = 0</code> and gravity is zero).</p>
   </div>
 </article>
 <article class="api-entry" id="dynamics.FeatherstoneModel.new">
@@ -5719,6 +6207,17 @@
 ) -&gt; Array[Double]</div>
   <div class="doc">
 <p>Recursive Newton-Euler Algorithm (<code>O(N)</code> inverse dynamics): computes joint torques <code>tau</code> realizing generalized coordinates <code>q</code>, velocities <code>qd</code>, and accelerations <code>qdd</code>.</p>
+  </div>
+</article>
+<article class="api-entry" id="dynamics.FeatherstoneModel.world_jacobian">
+  <h3><span class="kind">fn</span><span>FeatherstoneModel::world_jacobian</span><a href="#dynamics.FeatherstoneModel.world_jacobian" aria-label="Link to FeatherstoneModel::world_jacobian">#</a></h3>
+  <div class="sig">pub fn FeatherstoneModel::world_jacobian(
+  self : FeatherstoneModel,
+  q : Array[Double],
+  target_link : Int32,
+) -&gt; @vec.NDArray</div>
+  <div class="doc">
+<p>Computes the 6xN world-frame spatial Jacobian (angular top 3, linear bottom 3) for <code>target_link</code> at joint configuration <code>q</code>.</p>
   </div>
 </article>
 <article class="api-entry" id="dynamics.SpatialMat">

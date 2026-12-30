@@ -30,10 +30,13 @@ pub(all) struct FeatherstoneModel {
 pub fn FeatherstoneModel::aba(Self, Array[Double], Array[Double], Array[Double]) -> Array[Double]
 pub fn FeatherstoneModel::body_jacobian(Self, Array[Double], Int32) -> @moonvec.NDArray
 pub fn FeatherstoneModel::centroidal_momentum(Self, Array[Double], Array[Double]) -> (Double, (Double, Double, Double), SpatialVec)
+pub fn FeatherstoneModel::centroidal_momentum_matrix(Self, Array[Double]) -> @moonvec.NDArray
 pub fn FeatherstoneModel::crba(Self, Array[Double]) -> @moonvec.NDArray
 pub fn FeatherstoneModel::energy(Self, Array[Double], Array[Double]) -> Double
+pub fn FeatherstoneModel::jacobian_bias(Self, Array[Double], Array[Double], Int32) -> SpatialVec
 pub fn FeatherstoneModel::new(Array[BodyLink], gravity? : (Double, Double, Double)) -> Self
 pub fn FeatherstoneModel::rnea(Self, Array[Double], Array[Double], Array[Double]) -> Array[Double]
+pub fn FeatherstoneModel::world_jacobian(Self, Array[Double], Int32) -> @moonvec.NDArray
 
 #derive(Eq, @debug.Debug)
 pub(all) struct SpatialMat {

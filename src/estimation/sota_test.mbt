@@ -136,3 +136,134 @@ test "multi_target_tracker maintains track identities across frames" {
   assert_eq(t1[0].id, id0)
   assert_eq(t1[1].id, id1)
 }
+
+///|
+test "system_id identifies discrete ARX coefficients online" {
+  let id = @estimation.SystemId::new(1, 1, forgetting=0.98, initial_cov=50.0)
+  let mut y_prev = 0.0
+  let mut u_prev = 0.0
+  for i in 1..<=40 {
+    let u = @math.sin(i.to_double() * 0.7) +
+      0.5 * @math.cos(i.to_double() * 1.3)
+    let y = 0.6 * y_prev + 1.2 * u_prev
+    ignore(id.update(u, y))
+    y_prev = y
+    u_prev = u
+  }
+  let p = id.params()
+  assert_true((@spec.vget(p, 0) - 0.6).abs() < 1.0e-2)
+  assert_true((@spec.vget(p, 1) - 1.2).abs() < 1.0e-2)
+}
+
+///|
+test "kld_sample_count stays clamped between min and max bounds" {
+  assert_eq(
+    @estimation.kld_sample_count(bins=1, min_samples=50, max_samples=500),
+    50,
+  )
+  assert_eq(
+    @estimation.kld_sample_count(bins=500, min_samples=50, max_samples=500),
+    500,
+  )
+  let mid = @estimation.kld_sample_count(
+    bins=5,
+    min_samples=20,
+    max_samples=2000,
+  )
+  assert_true(mid >= 20 && mid <= 2000)
+}
+
+///|
+test "fixed_lag_smoother respects sliding window lag" {
+  let fls = @estimation.FixedLagSmoother::new(lag=2, process=@spec.mof([[0.1]]))
+  let f = @spec.mof([[1.0]])
+  let mut last_len = 0
+  for i in 0..<6 {
+    let (xs, _ps) = fls.push(
+      @spec.vof([i.to_double()]),
+      @spec.mof([[0.5]]),
+      transition=f,
+    )
+    last_len = xs.length()
+  }
+  assert_eq(last_len, 3)
+}
+
+///|
+test "voxel_tsdf fuses signed distances and exports surface to esdf" {
+  let tsdf = @estimation.VoxelTsdf::new(
+    8,
+    8,
+    8,
+    voxel_size=0.25,
+    truncation=0.5,
+  )
+  tsdf.integrate(3, 3, 3, 0.02)
+  tsdf.integrate(3, 3, 3, 0.04)
+  match tsdf.get(3, 3, 3) {
+    Some(d) => assert_true((d - 0.03).abs() < 1.0e-9)
+    None => fail("expected fused TSDF voxel")
+  }
+  let esdf = tsdf.to_esdf()
+  assert_true(esdf.distance(0.875, 0.875, 0.875) < 1.0e-6)
+}
+
+///|
+test "occupancy_grid inflate marks neighboring cells occupied" {
+  let grid = @estimation.OccupancyGrid2D::new(7, 7)
+  grid.update_ray(0, 3, 3, 3)
+  grid.update_ray(0, 3, 3, 3)
+  let inflated = grid.inflate(1)
+  assert_true(inflated.probability(3, 3) > 0.9)
+  assert_true(inflated.probability(4, 3) > 0.9)
+  assert_true(inflated.probability(3, 4) > 0.9)
+  assert_true(inflated.probability(0, 0) < 0.6)
+}
+
+///|
+test "solve_se2_graph_robust resists gross loop-closure outlier with dcs" {
+  let step = @lie.Se2::exp(1.0, 0.0, 0.0)
+  let poses = [
+    @lie.Se2::exp(0.0, 0.0, 0.0),
+    @lie.Se2::exp(1.0, 0.0, 0.0),
+    @lie.Se2::exp(2.0, 0.0, 0.0),
+  ]
+  let factors : Array[@estimation.Se2Factor] = [
+    { from: 0, to: 1, measurement: step, weight: 1.0, },
+    { from: 1, to: 2, measurement: step, weight: 1.0, },
+    { from: 0, to: 2, measurement: @lie.Se2::exp(20.0, 0.0, 0.0), weight: 1.0, },
+  ]
+  let solved = @estimation.solve_se2_graph_robust(
+    poses,
+    factors,
+    kernel=@estimation.RobustKernel::Dcs(1.0),
+  )
+  assert_true((solved[2].tx - 2.0).abs() < 0.25)
+}
+
+///|
+test "gicp recovers rigid SE(3) transform on planar point cloud" {
+  let truth = @lie.Se3::new(@lie.So3::exp(0.05, -0.04, 0.08), 0.15, -0.1, 0.05)
+  let src : Array[(Double, Double, Double)] = []
+  let sn : Array[(Double, Double, Double)] = []
+  let dst : Array[(Double, Double, Double)] = []
+  let dn : Array[(Double, Double, Double)] = []
+  for ix in 0..<4 {
+    for iy in 0..<4 {
+      let x = ix.to_double() * 0.5
+      let y = iy.to_double() * 0.5
+      let p = (x, y, 0.0)
+      let n = (0.0, 0.0, 1.0)
+      src.push(p)
+      sn.push(n)
+      dst.push(truth.act(p.0, p.1, p.2))
+      dn.push(truth.rot.act(n.0, n.1, n.2))
+    }
+  }
+  let est = @estimation.gicp(src, sn, dst, dn, max_iter=30)
+  // Planar patch constrains z and tilt cleanly
+  let p_est = est.act(0.75, 0.75, 0.0)
+  let p_true = truth.act(0.75, 0.75, 0.0)
+  let err_z = (p_est.2 - p_true.2).abs()
+  assert_true(err_z < 0.02)
+}

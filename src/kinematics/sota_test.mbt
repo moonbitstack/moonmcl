@@ -39,3 +39,29 @@ test "wbik_solve tracks task velocity within joint velocity bounds" {
   assert_true(@spec.vget(qd, 0) >= 1.49)
   assert_true(@spec.vget(qd, 1) >= 1.49)
 }
+
+///|
+test "wbik_solve_constrained enforces linear inequalities and joint limits" {
+  let (lo, hi) = @kinematics.joint_limit_bounds(
+    q=@spec.vof([0.9, 0.0]),
+    q_min=@spec.vof([-1.0, -1.0]),
+    q_max=@spec.vof([1.0, 1.0]),
+    v_min=@spec.vof([-2.0, -2.0]),
+    v_max=@spec.vof([2.0, 2.0]),
+    dt=0.1,
+  )
+  assert_true((@spec.vget(hi, 0) - 1.0).abs() < 1.0e-9)
+  let qd = @kinematics.wbik_solve_constrained(
+    [
+      {
+        jacobian: @spec.mof([[1.0, 1.0]]),
+        desired: @spec.vof([2.0]),
+        weight: 10.0,
+      },
+    ],
+    { dof: 2, qd_min: lo, qd_max: hi, damping: 1.0e-3, },
+    [{ matrix: @spec.mof([[1.0, 1.0]]), upper: @spec.vof([1.2]), }],
+  )
+  assert_true(@spec.vget(qd, 0) + @spec.vget(qd, 1) <= 1.2 + 1.0e-3)
+  assert_true(@spec.vget(qd, 0) <= 1.0 + 1.0e-3)
+}

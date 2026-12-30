@@ -180,6 +180,50 @@ pub fn toppra(
 }
 
 ///|
+/// Extracts aggregate second-order path bounds `a * s_ddot + b * s_dot^2 in [low, high]`
+/// across all joints at a single knot from geometric path derivatives `(dq, ddq)`,
+/// torque limits `(tau_min, tau_max)`, joint velocity limits `qd_max`, and an
+/// inverse-dynamics callback `rnea(q, qd, qdd) -> tau` (such as
+/// `FeatherstoneModel::rnea`).
+pub fn PathBound::from_dynamics(
+  q~ : Array[Double],
+  dq~ : Array[Double],
+  ddq~ : Array[Double],
+  tau_min~ : Array[Double],
+  tau_max~ : Array[Double],
+  qd_max~ : Array[Double],
+  rnea~ : (Array[Double], Array[Double], Array[Double]) -> Array[Double],
+) -> Array[PathBound] raise @spec.Refused {
+  let n = q.length()
+  if n == 0 ||
+    dq.length() != n ||
+    ddq.length() != n ||
+    tau_min.length() != n ||
+    tau_max.length() != n ||
+    qd_max.length() != n {
+    raise @spec.Refused::Dimension(got=dq.length(), want=n)
+  }
+  let zeros = Array::make(n, 0.0)
+  let c = rnea(q, zeros, zeros)
+  let m_dq = rnea(q, zeros, dq)
+  let cor_ddq = rnea(q, dq, ddq)
+  let bounds : Array[PathBound] = []
+  for j in 0..<n {
+    let a = m_dq[j] - c[j]
+    let b = cor_ddq[j] - c[j]
+    let low = tau_min[j] - c[j]
+    let high = tau_max[j] - c[j]
+    let sd_lim = if dq[j].abs() > 1.0e-12 {
+      qd_max[j].abs() / dq[j].abs()
+    } else {
+      1.0e6
+    }
+    bounds.push({ sd_max: sd_lim, a, b, low, high, })
+  }
+  bounds
+}
+
+///|
 /// Wraps a solved `ToppraProfile` as a continuous `@spec.Trajectory`.
 pub struct ToppraTrajectory {
   profile : ToppraProfile

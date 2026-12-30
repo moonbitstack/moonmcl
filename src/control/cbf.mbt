@@ -182,6 +182,26 @@ pub fn hocbf_clf_filter(
 }
 
 ///|
+/// Builds a relative-degree-2 high-order control barrier constraint (HOCBF)
+/// for `h_ddot = lg_h * u + lf2_h` with class-K gains `alpha1, alpha2 > 0`:
+/// `lg_h^T u + lf2_h + (alpha1 + alpha2) * h_dot + alpha1 * alpha2 * h >= 0`.
+pub fn hocbf_constraint_rd2(
+  lg_h~ : @vec.NDArray,
+  lf2_h~ : Double,
+  h~ : Double,
+  h_dot~ : Double,
+  alpha1~ : Double = 1.0,
+  alpha2~ : Double = 1.0,
+) -> CbfConstraint {
+  {
+    gradient: lg_h,
+    drift: lf2_h + (alpha1 + alpha2) * h_dot,
+    barrier: h,
+    alpha: alpha1 * alpha2,
+  }
+}
+
+///|
 pub extend CbfConfig with @debug.Debug::{to_repr}
 
 ///|

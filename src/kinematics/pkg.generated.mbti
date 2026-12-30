@@ -12,6 +12,8 @@ import {
 }
 
 // Values
+pub fn joint_limit_bounds(q~ : @moonvec.NDArray, q_min~ : @moonvec.NDArray, q_max~ : @moonvec.NDArray, v_min~ : @moonvec.NDArray, v_max~ : @moonvec.NDArray, dt~ : Double, gain? : Double) -> (@moonvec.NDArray, @moonvec.NDArray) raise @spec.Refused
+
 pub fn planar_2link_symbolic(Double, Double) -> (@expr.SymArena, Array[@expr.ExprId], @codegen.CseProgram)
 
 pub fn propagate_covariance(@moonvec.NDArray, @moonvec.NDArray, @moonvec.NDArray) -> @moonvec.NDArray
@@ -33,6 +35,8 @@ pub fn so3_right_jac_inv(Double, Double, Double) -> @moonvec.NDArray
 pub fn symbolic_jacobian_eval(@expr.SymArena, Array[@expr.ExprId], Array[String], Array[Double]) -> (@moonvec.NDArray, Array[@codegen.SparseEntry]) raise @spec.Refused
 
 pub fn wbik_solve(Array[WbikTask], WbikConfig) -> @moonvec.NDArray raise @spec.Refused
+
+pub fn wbik_solve_constrained(Array[WbikTask], WbikConfig, Array[WbikIneq]) -> @moonvec.NDArray raise @spec.Refused
 
 // Errors
 
@@ -220,6 +224,11 @@ pub(all) struct WbikConfig {
   qd_min : @moonvec.NDArray
   qd_max : @moonvec.NDArray
   damping : Double
+}
+
+pub(all) struct WbikIneq {
+  matrix : @moonvec.NDArray
+  upper : @moonvec.NDArray
 }
 
 pub(all) struct WbikTask {

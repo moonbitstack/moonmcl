@@ -57,3 +57,22 @@ test "toppra refuses fewer than two knots" {
   }
   assert_true(res is Err(Dimension(_)))
 }
+
+///|
+test "toppra PathBound::from_dynamics extracts torque-limited bounds" {
+  let bounds = @trajectory.PathBound::from_dynamics(
+    q=[0.0, 0.0],
+    dq=[1.0, 0.5],
+    ddq=[0.0, 0.0],
+    tau_min=[-5.0, -5.0],
+    tau_max=[5.0, 5.0],
+    qd_max=[2.0, 2.0],
+    rnea=fn(_q, _qd, qdd) { [2.0 * qdd[0] + 1.0, qdd[1] - 0.5] },
+  )
+  assert_eq(bounds.length(), 2)
+  assert_true((bounds[0].a - 2.0).abs() < 1.0e-12)
+  assert_true((bounds[0].low + 6.0).abs() < 1.0e-12)
+  assert_true((bounds[0].high - 4.0).abs() < 1.0e-12)
+  assert_true((bounds[0].sd_max - 2.0).abs() < 1.0e-12)
+  assert_true((bounds[1].sd_max - 4.0).abs() < 1.0e-12)
+}

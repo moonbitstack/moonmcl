@@ -1,8 +1,20 @@
 // Copyright 2026 Leo Cheng
 // SPDX-License-Identifier: Apache-2.0
 
-// Covariance square root helper plus SE(2) and SE(3) Lie-group pose-graph
-// factor optimization via tangent-space Gauss-Newton (`@moonmath/lie`).
+// Covariance square root helper, open `Factor` trait, and sparse SE(2)/SE(3)
+// Lie-group pose-graph factor optimization via `@moonvec/sparse` AMD + SPD
+// Cholesky with optional robust loss kernels.
+
+///|
+/// Open contract for a nonlinear residual factor over a vector state `x`.
+pub(open) trait Factor {
+  /// Evaluates the residual vector `r(x)`.
+  fn residual(Self, @vec.NDArray) -> @vec.NDArray
+  /// Evaluates the Jacobian `dr / dx`.
+  fn jacobian(Self, @vec.NDArray) -> @vec.NDArray
+  /// Scalar information weight applied to the factor.
+  fn weight(Self) -> Double
+}
 
 ///|
 /// Lower triangular square root of `covariance`, or its diagonal when the
@@ -32,11 +44,30 @@ pub(all) struct Se2Factor {
 }
 
 ///|
-/// Solves an `SE(2)` pose graph with node `0` anchored by damped Gauss-Newton
-/// optimization on the `se(2)` tangent space.
+/// Solves an `SE(2)` pose graph with node `0` anchored using `@moonvec/sparse`
+/// AMD ordering and SPD Cholesky factorization on the `se(2)` tangent space.
 pub fn solve_se2_graph(
   poses : Array[@lie.Se2],
   factors : Array[Se2Factor],
+  iterations~ : Int32 = 25,
+  damping~ : Double = 1.0e-6,
+) -> Array[@lie.Se2] raise @spec.Refused {
+  solve_se2_graph_robust(
+    poses,
+    factors,
+    kernel=RobustKernel::None,
+    iterations~,
+    damping~,
+  )
+}
+
+///|
+/// Solves an `SE(2)` pose graph with node `0` anchored using `@moonvec/sparse`
+/// AMD/SPD Cholesky and an IRLS `RobustKernel` (e.g. `Huber`/`Cauchy`/`Dcs`).
+pub fn solve_se2_graph_robust(
+  poses : Array[@lie.Se2],
+  factors : Array[Se2Factor],
+  kernel~ : RobustKernel = RobustKernel::None,
   iterations~ : Int32 = 25,
   damping~ : Double = 1.0e-6,
 ) -> Array[@lie.Se2] raise @spec.Refused {
@@ -50,24 +81,21 @@ pub fn solve_se2_graph(
   }
   let dim = 3 * n
   for _it in 0..<iterations {
-    let h = @spec.mscale(@spec.meye(dim), damping)
-    let g = @spec.vzeros(dim)
-    // Strong anchor prior on node 0
-    for k in 0..<3 {
-      @spec.madd_to(h, k, k, 1.0e6)
+    let coo = @sparse.Coo::new(dim, dim)
+    let rhs = Array::make(dim, 0.0)
+    for k in 0..<dim {
+      coo.push(k, k, if k < 3 { 1.0e6 } else { damping })
     }
     for f in factors {
       let ti = cur[f.from]
       let tj = cur[f.to]
-      // e = log(z^-1 * ti^-1 * tj)
       let err_se2 = f.measurement.inverse().compose(ti.inverse().compose(tj))
       let (ex, ey, ew) = err_se2.log()
       let e = [ex, ey, ew]
-      // Exact left-invariant tangent Jacobians:
-      // e = log(z^-1 * ti^-1 * tj), J_i = -Ad(tj^-1 * ti), J_j = +I
+      let r_norm = (f.weight * (ex * ex + ey * ey + ew * ew)).sqrt()
+      let w = f.weight * kernel.weight(r_norm)
       let ad = tj.inverse().compose(ti).adjoint()
       let ji = FixedArray::makei(9, fn(k) { -ad[k] })
-      let w = f.weight
       let base_i = 3 * f.from
       let base_j = 3 * f.to
       for c in 0..<3 {
@@ -75,30 +103,39 @@ pub fn solve_se2_graph(
         for r in 0..<3 {
           let j_rc = ji[r * 3 + c]
           g_ic = g_ic + j_rc * e[r]
-          @spec.madd_to(h, base_i + c, base_j + r, w * j_rc)
-          @spec.madd_to(h, base_j + r, base_i + c, w * j_rc)
+          coo.push(base_i + c, base_j + r, w * j_rc)
+          coo.push(base_j + r, base_i + c, w * j_rc)
         }
-        @spec.vset(g, base_i + c, @spec.vget(g, base_i + c) + w * g_ic)
+        rhs[base_i + c] = rhs[base_i + c] - w * g_ic
         for c2 in 0..<3 {
           let mut hij = 0.0
           for r in 0..<3 {
             hij = hij + ji[r * 3 + c] * ji[r * 3 + c2]
           }
-          @spec.madd_to(h, base_i + c, base_i + c2, w * hij)
+          coo.push(base_i + c, base_i + c2, w * hij)
         }
       }
       for r in 0..<3 {
-        @spec.madd_to(h, base_j + r, base_j + r, w)
-        @spec.vset(g, base_j + r, @spec.vget(g, base_j + r) + w * e[r])
+        coo.push(base_j + r, base_j + r, w)
+        rhs[base_j + r] = rhs[base_j + r] - w * e[r]
       }
     }
-    let dx = @spec.msolve_vec(h, @spec.vnegate(g))
+    let h_csr = coo.to_csr()
+    let sym = @sparse.SymbolicAnalysis::analyze(h_csr, ordering=Amd) catch {
+      _ => raise @spec.Refused::Singular(at=0)
+    }
+    let num = @sparse.NumericFactor::factor(sym, h_csr, kind=Spd) catch {
+      _ => raise @spec.Refused::NotPositiveDefinite(at=0)
+    }
+    let dx = num.solve(rhs[:]) catch {
+      _ => raise @spec.Refused::Singular(at=0)
+    }
     let mut step_norm = 0.0
     for i in 1..<n {
       let b = 3 * i
-      let ux = @spec.vget(dx, b)
-      let uy = @spec.vget(dx, b + 1)
-      let uw = @spec.vget(dx, b + 2)
+      let ux = dx[b]
+      let uy = dx[b + 1]
+      let uw = dx[b + 2]
       step_norm = step_norm + ux * ux + uy * uy + uw * uw
       cur[i] = cur[i].compose(@lie.Se2::exp(ux, uy, uw))
     }
@@ -119,11 +156,30 @@ pub(all) struct Se3Factor {
 }
 
 ///|
-/// Solves an `SE(3)` pose graph with node `0` anchored by damped Gauss-Newton
-/// optimization on the `se(3)` tangent space.
+/// Solves an `SE(3)` pose graph with node `0` anchored using `@moonvec/sparse`
+/// AMD ordering and SPD Cholesky factorization on the `se(3)` tangent space.
 pub fn solve_se3_graph(
   poses : Array[@lie.Se3],
   factors : Array[Se3Factor],
+  iterations~ : Int32 = 25,
+  damping~ : Double = 1.0e-6,
+) -> Array[@lie.Se3] raise @spec.Refused {
+  solve_se3_graph_robust(
+    poses,
+    factors,
+    kernel=RobustKernel::None,
+    iterations~,
+    damping~,
+  )
+}
+
+///|
+/// Solves an `SE(3)` pose graph with node `0` anchored using `@moonvec/sparse`
+/// AMD/SPD Cholesky and an IRLS `RobustKernel` (e.g. `Huber`/`Cauchy`/`Dcs`).
+pub fn solve_se3_graph_robust(
+  poses : Array[@lie.Se3],
+  factors : Array[Se3Factor],
+  kernel~ : RobustKernel = RobustKernel::None,
   iterations~ : Int32 = 25,
   damping~ : Double = 1.0e-6,
 ) -> Array[@lie.Se3] raise @spec.Refused {
@@ -137,10 +193,10 @@ pub fn solve_se3_graph(
   }
   let dim = 6 * n
   for _it in 0..<iterations {
-    let h = @spec.mscale(@spec.meye(dim), damping)
-    let g = @spec.vzeros(dim)
-    for k in 0..<6 {
-      @spec.madd_to(h, k, k, 1.0e6)
+    let coo = @sparse.Coo::new(dim, dim)
+    let rhs = Array::make(dim, 0.0)
+    for k in 0..<dim {
+      coo.push(k, k, if k < 6 { 1.0e6 } else { damping })
     }
     for f in factors {
       let ti = cur[f.from]
@@ -148,11 +204,11 @@ pub fn solve_se3_graph(
       let err_se3 = f.measurement.inverse().compose(ti.inverse().compose(tj))
       let (vx, vy, vz, wx, wy, wz) = err_se3.log()
       let e = [vx, vy, vz, wx, wy, wz]
-      // Exact left-invariant tangent Jacobians:
-      // e = log(z^-1 * ti^-1 * tj), J_i = -Ad(tj^-1 * ti), J_j = +I
+      let r_norm = (f.weight *
+      (vx * vx + vy * vy + vz * vz + wx * wx + wy * wy + wz * wz)).sqrt()
+      let w = f.weight * kernel.weight(r_norm)
       let ad = tj.inverse().compose(ti).adjoint()
       let ji = FixedArray::makei(36, fn(k) { -ad[k] })
-      let w = f.weight
       let base_i = 6 * f.from
       let base_j = 6 * f.to
       for c in 0..<6 {
@@ -160,33 +216,42 @@ pub fn solve_se3_graph(
         for r in 0..<6 {
           let j_rc = ji[r * 6 + c]
           g_ic = g_ic + j_rc * e[r]
-          @spec.madd_to(h, base_i + c, base_j + r, w * j_rc)
-          @spec.madd_to(h, base_j + r, base_i + c, w * j_rc)
+          coo.push(base_i + c, base_j + r, w * j_rc)
+          coo.push(base_j + r, base_i + c, w * j_rc)
         }
-        @spec.vset(g, base_i + c, @spec.vget(g, base_i + c) + w * g_ic)
+        rhs[base_i + c] = rhs[base_i + c] - w * g_ic
         for c2 in 0..<6 {
           let mut hij = 0.0
           for r in 0..<6 {
             hij = hij + ji[r * 6 + c] * ji[r * 6 + c2]
           }
-          @spec.madd_to(h, base_i + c, base_i + c2, w * hij)
+          coo.push(base_i + c, base_i + c2, w * hij)
         }
       }
       for r in 0..<6 {
-        @spec.madd_to(h, base_j + r, base_j + r, w)
-        @spec.vset(g, base_j + r, @spec.vget(g, base_j + r) + w * e[r])
+        coo.push(base_j + r, base_j + r, w)
+        rhs[base_j + r] = rhs[base_j + r] - w * e[r]
       }
     }
-    let dx = @spec.msolve_vec(h, @spec.vnegate(g))
+    let h_csr = coo.to_csr()
+    let sym = @sparse.SymbolicAnalysis::analyze(h_csr, ordering=Amd) catch {
+      _ => raise @spec.Refused::Singular(at=0)
+    }
+    let num = @sparse.NumericFactor::factor(sym, h_csr, kind=Spd) catch {
+      _ => raise @spec.Refused::NotPositiveDefinite(at=0)
+    }
+    let dx = num.solve(rhs[:]) catch {
+      _ => raise @spec.Refused::Singular(at=0)
+    }
     let mut step_norm = 0.0
     for i in 1..<n {
       let b = 6 * i
-      let vx = @spec.vget(dx, b)
-      let vy = @spec.vget(dx, b + 1)
-      let vz = @spec.vget(dx, b + 2)
-      let wx = @spec.vget(dx, b + 3)
-      let wy = @spec.vget(dx, b + 4)
-      let wz = @spec.vget(dx, b + 5)
+      let vx = dx[b]
+      let vy = dx[b + 1]
+      let vz = dx[b + 2]
+      let wx = dx[b + 3]
+      let wy = dx[b + 4]
+      let wz = dx[b + 5]
       step_norm = step_norm +
         vx * vx +
         vy * vy +

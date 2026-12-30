@@ -140,6 +140,9 @@ pub using @control {type ComputedTorque}
 pub using @control {type Impedance}
 
 ///|
+pub using @control {type CartesianImpedance}
+
+///|
 pub using @control {type CbfConfig}
 
 ///|
@@ -183,6 +186,7 @@ pub using @control {
   cbf_config,
   cbf_filter,
   hocbf_clf_filter,
+  hocbf_constraint_rd2,
   bode,
   nyquist,
   margin,
@@ -208,6 +212,12 @@ pub using @estimation {type UnscentedConfig}
 pub using @estimation {type ParticleFilter}
 
 ///|
+pub using @estimation {type Amcl}
+
+///|
+pub using @estimation {type FixedLagSmoother}
+
+///|
 pub using @estimation {type Complementary}
 
 ///|
@@ -224,6 +234,9 @@ pub using @estimation {type SrUkf}
 
 ///|
 pub using @estimation {type Rls}
+
+///|
+pub using @estimation {type SystemId}
 
 ///|
 pub using @estimation {type Track}
@@ -256,14 +269,21 @@ pub using @estimation {type OccupancyGrid2D}
 pub using @estimation {type EsdfMap}
 
 ///|
+pub using @estimation {type VoxelTsdf}
+
+///|
 pub using @estimation {
   unscented_config,
   isam_config,
   rts,
+  kld_sample_count,
   solve_se2_graph,
+  solve_se2_graph_robust,
   solve_se3_graph,
+  solve_se3_graph_robust,
   teaser_register,
   icp_point_to_plane,
+  gicp,
 }
 
 // --- trajectory -----------------------------------------------------------
@@ -420,6 +440,9 @@ pub using @kinematics {type WbikTask}
 pub using @kinematics {type WbikConfig}
 
 ///|
+pub using @kinematics {type WbikIneq}
+
+///|
 pub using @kinematics {
   symbolic_jacobian_eval,
   so3_left_jac,
@@ -431,6 +454,8 @@ pub using @kinematics {
   se3_act_jac,
   propagate_covariance,
   wbik_solve,
+  wbik_solve_constrained,
+  joint_limit_bounds,
 }
 
 // --- dynamics -------------------------------------------------------------

@@ -73,3 +73,39 @@ test "nmpc drives scalar integrator toward target within bounds" {
   }
   assert_true((@spec.vget(x, 0) - 1.0).abs() < 0.1)
 }
+
+///|
+test "hocbf_constraint_rd2 enforces second-order braking barrier" {
+  let c = @control.hocbf_constraint_rd2(
+    lg_h=@spec.vof([-1.0]),
+    lf2_h=0.0,
+    h=1.0,
+    h_dot=-2.0,
+    alpha1=2.0,
+    alpha2=2.0,
+  )
+  // -u + 0 + 4*(-2) + 4*1 >= 0 => -u - 4 >= 0 => u <= -4
+  let u = @control.hocbf_clf_filter(
+    nominal=@spec.vof([2.0]),
+    constraints=[c],
+    lower=@spec.vof([-10.0]),
+    upper=@spec.vof([10.0]),
+  )
+  assert_true(@spec.vget(u, 0) <= -4.0 + 1.0e-3)
+}
+
+///|
+test "cartesian impedance produces restoring wrench toward desired pose" {
+  let imp = @control.CartesianImpedance::new(
+    stiffness_lin=50.0,
+    stiffness_ang=10.0,
+    damping_lin=5.0,
+    damping_ang=1.0,
+  )
+  let current = @lie.Se3::new(@lie.So3::identity(), 0.2, -0.1, 0.0)
+  let desired = @lie.Se3::identity()
+  let w = imp.wrench(current~, desired~, twist=@spec.vzeros(6))
+  assert_true((@spec.vget(w, 0) + 10.0).abs() < 1.0e-8)
+  assert_true((@spec.vget(w, 1) - 5.0).abs() < 1.0e-8)
+  assert_true(@spec.vget(w, 2).abs() < 1.0e-8)
+}

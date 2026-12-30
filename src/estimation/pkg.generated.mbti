@@ -11,15 +11,23 @@ import {
 }
 
 // Values
+pub fn gicp(Array[(Double, Double, Double)], Array[(Double, Double, Double)], Array[(Double, Double, Double)], Array[(Double, Double, Double)], initial? : @lie.Se3, plane_eps? : Double, max_iter? : Int32, tolerance? : Double) -> @lie.Se3 raise @spec.Refused
+
 pub fn icp_point_to_plane(Array[(Double, Double, Double)], Array[(Double, Double, Double)], Array[(Double, Double, Double)], initial? : @lie.Se3, max_iter? : Int32, tolerance? : Double) -> @lie.Se3 raise @spec.Refused
 
 pub let isam_config : IsamConfig
+
+pub fn kld_sample_count(bins~ : Int32, min_samples? : Int32, max_samples? : Int32, epsilon? : Double, z_quantile? : Double) -> Int32
 
 pub fn rts(states~ : Array[@moonvec.NDArray], covariances~ : Array[@moonvec.NDArray], transitions~ : Array[@moonvec.NDArray], process~ : @moonvec.NDArray) -> (Array[@moonvec.NDArray], Array[@moonvec.NDArray]) raise @spec.Refused
 
 pub fn solve_se2_graph(Array[@lie.Se2], Array[Se2Factor], iterations? : Int32, damping? : Double) -> Array[@lie.Se2] raise @spec.Refused
 
+pub fn solve_se2_graph_robust(Array[@lie.Se2], Array[Se2Factor], kernel? : RobustKernel, iterations? : Int32, damping? : Double) -> Array[@lie.Se2] raise @spec.Refused
+
 pub fn solve_se3_graph(Array[@lie.Se3], Array[Se3Factor], iterations? : Int32, damping? : Double) -> Array[@lie.Se3] raise @spec.Refused
+
+pub fn solve_se3_graph_robust(Array[@lie.Se3], Array[Se3Factor], kernel? : RobustKernel, iterations? : Int32, damping? : Double) -> Array[@lie.Se3] raise @spec.Refused
 
 pub fn teaser_register(Array[(Double, Double, Double)], Array[(Double, Double, Double)], noise_bound? : Double) -> TeaserResult raise @spec.Refused
 
@@ -40,6 +48,21 @@ pub(all) struct AlphaBetaGamma {
 pub fn AlphaBetaGamma::new(alpha? : Double, beta? : Double, gamma? : Double, position? : Double) -> Self raise @spec.Refused
 pub fn AlphaBetaGamma::to_repr(Self) -> @debug.Repr
 pub fn AlphaBetaGamma::update(Self, measurement~ : Double, dt~ : Double) -> @spec.Sample
+
+pub struct Amcl {
+  filter : ParticleFilter
+  min_samples : Int32
+  max_samples : Int32
+  bin_size : Double
+  epsilon : Double
+  z_quantile : Double
+}
+pub fn Amcl::correct(Self, @moonvec.NDArray) -> Unit raise @spec.Refused
+pub fn Amcl::covariance(Self) -> @moonvec.NDArray
+pub fn Amcl::new(model~ : &@spec.Model, process~ : @moonvec.NDArray, measurement~ : @moonvec.NDArray, state~ : @moonvec.NDArray, covariance~ : @moonvec.NDArray, rng~ : &@contract.Rng, min_samples? : Int32, max_samples? : Int32, bin_size? : Double, epsilon? : Double, z_quantile? : Double) -> Self raise @spec.Refused
+pub fn Amcl::particle_count(Self) -> Int32
+pub fn Amcl::predict(Self, @moonvec.NDArray, Double) -> Unit
+pub fn Amcl::state(Self) -> @moonvec.NDArray
 
 #derive(@debug.Debug)
 pub(all) struct Complementary {
@@ -87,6 +110,16 @@ pub fn ExtendedKalman::predict(Self, @moonvec.NDArray, Double) -> Unit
 pub fn ExtendedKalman::state(Self) -> @moonvec.NDArray
 pub fn ExtendedKalman::to_repr(Self) -> @debug.Repr
 pub impl @spec.Estimator for ExtendedKalman
+
+pub struct FixedLagSmoother {
+  lag : Int32
+  process : @moonvec.NDArray
+  states : Array[@moonvec.NDArray]
+  covariances : Array[@moonvec.NDArray]
+  transitions : Array[@moonvec.NDArray]
+}
+pub fn FixedLagSmoother::new(lag? : Int32, process~ : @moonvec.NDArray) -> Self
+pub fn FixedLagSmoother::push(Self, @moonvec.NDArray, @moonvec.NDArray, transition? : @moonvec.NDArray) -> (Array[@moonvec.NDArray], Array[@moonvec.NDArray]) raise @spec.Refused
 
 #derive(@debug.Debug)
 pub struct ImuPreintegrator {
@@ -158,6 +191,7 @@ pub struct OccupancyGrid2D {
   l_free : Double
   cells : Array[Double]
 }
+pub fn OccupancyGrid2D::inflate(Self, Int32, threshold? : Double) -> Self
 pub fn OccupancyGrid2D::new(Int32, Int32, resolution? : Double, l_min? : Double, l_max? : Double, l_occ? : Double, l_free? : Double) -> Self
 pub fn OccupancyGrid2D::probability(Self, Int32, Int32) -> Double
 pub fn OccupancyGrid2D::update_ray(Self, Int32, Int32, Int32, Int32) -> Unit
@@ -187,6 +221,7 @@ pub struct Rls {
 }
 pub fn Rls::new(Int32, forgetting? : Double, initial_cov? : Double) -> Self raise @spec.Refused
 pub fn Rls::params(Self) -> @moonvec.NDArray
+pub fn Rls::reset_covariance(Self, scale? : Double) -> Unit
 pub fn Rls::update(Self, @moonvec.NDArray, Double) -> Double
 
 #derive(Eq, @debug.Debug)
@@ -225,6 +260,17 @@ pub fn SrUkf::covariance(Self) -> @moonvec.NDArray
 pub fn SrUkf::new(model~ : &@spec.Model, process~ : @moonvec.NDArray, measurement~ : @moonvec.NDArray, state~ : @moonvec.NDArray, covariance~ : @moonvec.NDArray, config? : UnscentedConfig) -> Self raise @spec.Refused
 pub fn SrUkf::predict(Self, @moonvec.NDArray, Double) -> Unit raise @spec.Refused
 pub fn SrUkf::state(Self) -> @moonvec.NDArray
+
+pub struct SystemId {
+  na : Int32
+  nb : Int32
+  rls : Rls
+  y_hist : Array[Double]
+  u_hist : Array[Double]
+}
+pub fn SystemId::new(Int32, Int32, forgetting? : Double, initial_cov? : Double) -> Self raise @spec.Refused
+pub fn SystemId::params(Self) -> @moonvec.NDArray
+pub fn SystemId::update(Self, Double, Double) -> Double
 
 #derive(@debug.Debug)
 pub(all) struct TeaserResult {
@@ -267,6 +313,25 @@ pub fn UnscentedKalman::state(Self) -> @moonvec.NDArray
 pub fn UnscentedKalman::to_repr(Self) -> @debug.Repr
 pub impl @spec.Estimator for UnscentedKalman
 
+pub struct VoxelTsdf {
+  voxel_size : Double
+  truncation : Double
+  max_weight : Double
+  nx : Int32
+  ny : Int32
+  nz : Int32
+  voxels : Map[(Int32, Int32, Int32), (Double, Double)]
+}
+pub fn VoxelTsdf::get(Self, Int32, Int32, Int32) -> Double?
+pub fn VoxelTsdf::integrate(Self, Int32, Int32, Int32, Double, weight? : Double) -> Unit
+pub fn VoxelTsdf::new(Int32, Int32, Int32, voxel_size? : Double, truncation? : Double, max_weight? : Double) -> Self
+pub fn VoxelTsdf::to_esdf(Self, band? : Double) -> EsdfMap
+
 // Type aliases
 
 // Traits
+pub(open) trait Factor {
+  fn residual(Self, @moonvec.NDArray) -> @moonvec.NDArray
+  fn jacobian(Self, @moonvec.NDArray) -> @moonvec.NDArray
+  fn weight(Self) -> Double
+}

@@ -3,6 +3,7 @@ package "moonbitstack/moonmcl/control"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonmath/lie",
   "moonbitstack/moonvec",
 }
 
@@ -26,6 +27,8 @@ pub fn dare(a~ : @moonvec.NDArray, b~ : @moonvec.NDArray, q~ : @moonvec.NDArray,
 pub let feedforward : Feedforward
 
 pub fn hocbf_clf_filter(nominal~ : @moonvec.NDArray, constraints~ : Array[CbfConstraint], lower~ : @moonvec.NDArray, upper~ : @moonvec.NDArray, clf_grad? : @moonvec.NDArray, clf_drift? : Double, clf_value? : Double, clf_rate? : Double, slack_weight? : Double, config? : CbfConfig) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
+
+pub fn hocbf_constraint_rd2(lg_h~ : @moonvec.NDArray, lf2_h~ : Double, h~ : Double, h_dot~ : Double, alpha1? : Double, alpha2? : Double) -> CbfConstraint
 
 pub fn ilqr(model~ : &@moonbitstack/moonmcl/spec.Model, start~ : @moonvec.NDArray, goal~ : @moonvec.NDArray, controls~ : Array[@moonvec.NDArray], dt~ : Double, config? : IlqrConfig) -> Array[@moonvec.NDArray] raise @moonbitstack/moonmcl/spec.Refused
 
@@ -71,6 +74,17 @@ pub(all) enum AntiWindup {
   BackCalculation
 }
 pub fn AntiWindup::to_repr(Self) -> @debug.Repr
+
+#derive(@debug.Debug)
+pub(all) struct CartesianImpedance {
+  stiffness_lin : Double
+  stiffness_ang : Double
+  damping_lin : Double
+  damping_ang : Double
+}
+pub fn CartesianImpedance::new(stiffness_lin? : Double, stiffness_ang? : Double, damping_lin? : Double, damping_ang? : Double) -> Self raise @moonbitstack/moonmcl/spec.Refused
+pub fn CartesianImpedance::to_repr(Self) -> @debug.Repr
+pub fn CartesianImpedance::wrench(Self, current~ : @lie.Se3, desired~ : @lie.Se3, twist~ : @moonvec.NDArray) -> @moonvec.NDArray raise @moonbitstack/moonmcl/spec.Refused
 
 pub(all) struct Cascade {
   stages : Array[&@moonbitstack/moonmcl/spec.Controller]

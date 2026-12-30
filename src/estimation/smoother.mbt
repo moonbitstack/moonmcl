@@ -49,3 +49,68 @@ pub fn rts(
   }
   (smoothed_states, smoothed_covariances)
 }
+
+///|
+/// Online fixed-lag RTS smoother maintaining a sliding window of the most
+/// recent `lag + 1` filtered estimates.
+pub struct FixedLagSmoother {
+  lag : Int32
+  process : @vec.NDArray
+  states : Array[@vec.NDArray]
+  covariances : Array[@vec.NDArray]
+  transitions : Array[@vec.NDArray]
+}
+
+///|
+/// Creates a `FixedLagSmoother` with window lag `lag` and process noise
+/// covariance `process`.
+pub fn FixedLagSmoother::new(
+  lag~ : Int32 = 5,
+  process~ : @vec.NDArray,
+) -> FixedLagSmoother {
+  {
+    lag: if lag < 1 {
+      1
+    } else {
+      lag
+    },
+    process,
+    states: [],
+    covariances: [],
+    transitions: [],
+  }
+}
+
+///|
+/// Appends one filtered `(state, covariance)` step (with optional `transition`
+/// from the previous step) and returns the smoothed `(states, covariances)`
+/// window over the last `<= lag + 1` steps.
+pub fn FixedLagSmoother::push(
+  self : FixedLagSmoother,
+  state : @vec.NDArray,
+  covariance : @vec.NDArray,
+  transition? : @vec.NDArray,
+) -> (Array[@vec.NDArray], Array[@vec.NDArray]) raise @spec.Refused {
+  if self.states.length() > 0 {
+    match transition {
+      Some(f) => self.transitions.push(f)
+      None => self.transitions.push(@spec.meye(@spec.vlen(state)))
+    }
+  }
+  self.states.push(@spec.vclone(state))
+  self.covariances.push(covariance)
+  let max_len = self.lag + 1
+  while self.states.length() > max_len {
+    ignore(self.states.remove(0))
+    ignore(self.covariances.remove(0))
+    if self.transitions.length() > 0 {
+      ignore(self.transitions.remove(0))
+    }
+  }
+  rts(
+    states=self.states,
+    covariances=self.covariances,
+    transitions=self.transitions,
+    process=self.process,
+  )
+}

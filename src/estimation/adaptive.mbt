@@ -1,309 +1,8 @@
-///|
-/// An extended Kalman filter using the model's Jacobians.
-pub(all) struct ExtendedKalman {
-  model : &@spec.Model
-  process : @vec.NDArray
-  measurement : @vec.NDArray
-  mut state : @vec.NDArray
-  mut covariance : @vec.NDArray
-}
+// Copyright 2026 Leo Cheng
+// SPDX-License-Identifier: Apache-2.0
 
-///|
-/// An extended Kalman filter for any plant that implements the model contract.
-pub fn ExtendedKalman::new(
-  model~ : &@spec.Model,
-  process~ : @vec.NDArray,
-  measurement~ : @vec.NDArray,
-  state~ : @vec.NDArray,
-  covariance~ : @vec.NDArray,
-) -> ExtendedKalman raise @spec.Refused {
-  let n = @spec.vlen(state)
-  if @spec.mrows(covariance) != n || @spec.mcols(covariance) != n {
-    raise @spec.Refused::Dimension(got=@spec.mrows(covariance), want=n)
-  }
-  if @spec.mrows(process) != n || @spec.mcols(process) != n {
-    raise @spec.Refused::Dimension(got=@spec.mrows(process), want=n)
-  }
-  let m = @spec.mrows(measurement)
-  if @spec.mcols(measurement) != m {
-    raise @spec.Refused::Dimension(got=@spec.mcols(measurement), want=m)
-  }
-  { model, process, measurement, state: @spec.vclone(state), covariance, }
-}
-
-///|
-pub impl @spec.Estimator for ExtendedKalman with fn predict(self, u, dt) {
-  let transition = self.model.step_jacobian(self.state, u, dt)
-  self.state = self.model.step(self.state, u, dt)
-  let propagated = @spec.mmul(
-    @spec.mmul(transition, self.covariance),
-    @spec.mtrans(transition),
-  )
-  self.covariance = @spec.madd(propagated, self.process)
-}
-
-///|
-pub impl @spec.Estimator for ExtendedKalman with fn correct(self, z) {
-  let observation = self.model.observe_jacobian(self.state)
-  let ot = @spec.mtrans(observation)
-  let predicted = self.model.observe(self.state)
-  let innovation = @spec.vsub(z, predicted)
-  let s = @spec.madd(
-    @spec.mmul(@spec.mmul(observation, self.covariance), ot),
-    self.measurement,
-  )
-  let gain = @spec.mtrans(
-    @spec.msolve(s, @spec.mmul(observation, self.covariance)),
-  )
-  let n = @spec.vlen(self.state)
-  self.state = @spec.vadd(self.state, @spec.mapply(gain, innovation))
-  let identity = @spec.meye(n)
-  let factor = @spec.msub(identity, @spec.mmul(gain, observation))
-  self.covariance = @spec.madd(
-    @spec.mmul(@spec.mmul(factor, self.covariance), @spec.mtrans(factor)),
-    @spec.mmul(@spec.mmul(gain, self.measurement), @spec.mtrans(gain)),
-  )
-}
-
-///|
-pub impl @spec.Estimator for ExtendedKalman with fn state(self) {
-  @spec.vclone(self.state)
-}
-
-///|
-pub impl @spec.Estimator for ExtendedKalman with fn covariance(self) {
-  self.covariance
-}
-
-///|
-pub extend ExtendedKalman with @spec.Estimator::{
-  predict,
-  correct,
-  state,
-  covariance,
-}
-
-///|
-impl @debug.Debug for ExtendedKalman with fn to_repr(self) {
-  @debug.Repr::literal("ExtendedKalman(" + @spec.vto_string(self.state) + ")")
-}
-
-///|
-pub extend ExtendedKalman with @debug.Debug::{to_repr}
-
-///|
-/// The spread of the sigma points in the unscented transform.
-#derive(Debug)
-pub(all) struct UnscentedConfig {
-  alpha : Double
-  beta : Double
-  kappa : Double
-}
-
-///|
-/// Default unscented transform preset.
-pub let unscented_config : UnscentedConfig = {
-  alpha: 1.0e-3,
-  beta: 2.0,
-  kappa: 0.0,
-}
-
-///|
-/// An unscented Kalman filter.
-pub(all) struct UnscentedKalman {
-  model : &@spec.Model
-  process : @vec.NDArray
-  measurement : @vec.NDArray
-  mut state : @vec.NDArray
-  mut covariance : @vec.NDArray
-  config : UnscentedConfig
-}
-
-///|
-/// An unscented Kalman filter for any plant that implements the model contract.
-pub fn UnscentedKalman::new(
-  model~ : &@spec.Model,
-  process~ : @vec.NDArray,
-  measurement~ : @vec.NDArray,
-  state~ : @vec.NDArray,
-  covariance~ : @vec.NDArray,
-  config~ : UnscentedConfig = unscented_config,
-) -> UnscentedKalman raise @spec.Refused {
-  let n = @spec.vlen(state)
-  if @spec.mrows(covariance) != n || @spec.mcols(covariance) != n {
-    raise @spec.Refused::Dimension(got=@spec.mrows(covariance), want=n)
-  }
-  if @spec.mrows(process) != n || @spec.mcols(process) != n {
-    raise @spec.Refused::Dimension(got=@spec.mrows(process), want=n)
-  }
-  {
-    model,
-    process,
-    measurement,
-    state: @spec.vclone(state),
-    covariance,
-    config,
-  }
-}
-
-///|
-priv struct Sigma {
-  points : Array[@vec.NDArray]
-  means : Array[Double]
-  covariances : Array[Double]
-}
-
-///|
-fn sigma_points(
-  state : @vec.NDArray,
-  covariance : @vec.NDArray,
-  config : UnscentedConfig,
-) -> Sigma {
-  let n = @spec.vlen(state)
-  let lambda = config.alpha * config.alpha * (n.to_double() + config.kappa) -
-    n.to_double()
-  let raw = n.to_double() + lambda
-  let scale = if raw > 1.0e-6 { raw } else { 1.0e-6 }
-  let factor = matrix_sqrt(covariance)
-  let spread = scale.sqrt()
-  let points = Array::makei(2 * n + 1, fn(_) { @spec.vclone(state) })
-  let means = Array::make(2 * n + 1, 0.0)
-  let covariances = Array::make(2 * n + 1, 0.0)
-  means[0] = lambda / scale
-  covariances[0] = lambda / scale +
-    (1.0 - config.alpha * config.alpha + config.beta)
-  for i in 0..<n {
-    let column = @spec.vscale(@spec.mcol(factor, i), spread)
-    points[1 + i] = @spec.vadd(state, column)
-    points[1 + n + i] = @spec.vsub(state, column)
-    means[1 + i] = 1.0 / (2.0 * scale)
-    means[1 + n + i] = 1.0 / (2.0 * scale)
-    covariances[1 + i] = 1.0 / (2.0 * scale)
-    covariances[1 + n + i] = 1.0 / (2.0 * scale)
-  }
-  { points, means, covariances, }
-}
-
-///|
-fn weighted_mean(
-  points : Array[@vec.NDArray],
-  weights : Array[Double],
-) -> @vec.NDArray {
-  let mut mean = @spec.vzeros(@spec.vlen(points[0]))
-  for i in 0..<points.length() {
-    mean = @spec.vaxpy(mean, weights[i], points[i])
-  }
-  mean
-}
-
-///|
-fn weighted_covariance(
-  points : Array[@vec.NDArray],
-  weights : Array[Double],
-  mean : @vec.NDArray,
-  noise : @vec.NDArray,
-) -> @vec.NDArray {
-  let n = @spec.vlen(mean)
-  let mut out = noise
-  for i in 0..<points.length() {
-    let deviation = @spec.vsub(points[i], mean)
-    let outer = @spec.mzeros(n, n)
-    for r in 0..<n {
-      for c in 0..<n {
-        @spec.mset(
-          outer,
-          r,
-          c,
-          @spec.vget(deviation, r) * @spec.vget(deviation, c) * weights[i],
-        )
-      }
-    }
-    out = @spec.madd(out, outer)
-  }
-  out
-}
-
-///|
-pub impl @spec.Estimator for UnscentedKalman with fn predict(self, u, dt) {
-  let set = sigma_points(self.state, self.covariance, self.config)
-  let propagated = Array::makei(set.points.length(), fn(i) {
-    self.model.step(set.points[i], u, dt)
-  })
-  let mean = weighted_mean(propagated, set.means)
-  self.state = mean
-  self.covariance = weighted_covariance(
-    propagated,
-    set.covariances,
-    mean,
-    self.process,
-  )
-}
-
-///|
-pub impl @spec.Estimator for UnscentedKalman with fn correct(self, z) {
-  let set = sigma_points(self.state, self.covariance, self.config)
-  let projected = Array::makei(set.points.length(), fn(i) {
-    self.model.observe(set.points[i])
-  })
-  let mean = weighted_mean(projected, set.means)
-  let innovation_covariance = weighted_covariance(
-    projected,
-    set.covariances,
-    mean,
-    self.measurement,
-  )
-  let n = @spec.vlen(self.state)
-  let m = @spec.vlen(mean)
-  let cross = @spec.mzeros(n, m)
-  for i in 0..<set.points.length() {
-    let dx = @spec.vsub(set.points[i], self.state)
-    let dz = @spec.vsub(projected[i], mean)
-    for r in 0..<n {
-      for c in 0..<m {
-        @spec.madd_to(
-          cross,
-          r,
-          c,
-          @spec.vget(dx, r) * @spec.vget(dz, c) * set.covariances[i],
-        )
-      }
-    }
-  }
-  let gain = @spec.mtrans(
-    @spec.msolve(@spec.mtrans(innovation_covariance), @spec.mtrans(cross)),
-  )
-  self.state = @spec.vadd(self.state, @spec.mapply(gain, @spec.vsub(z, mean)))
-  self.covariance = @spec.msub(
-    self.covariance,
-    @spec.mmul(@spec.mmul(gain, innovation_covariance), @spec.mtrans(gain)),
-  )
-}
-
-///|
-pub impl @spec.Estimator for UnscentedKalman with fn state(self) {
-  @spec.vclone(self.state)
-}
-
-///|
-pub impl @spec.Estimator for UnscentedKalman with fn covariance(self) {
-  self.covariance
-}
-
-///|
-pub extend UnscentedKalman with @spec.Estimator::{
-  predict,
-  correct,
-  state,
-  covariance,
-}
-
-///|
-impl @debug.Debug for UnscentedKalman with fn to_repr(self) {
-  @debug.Repr::literal("UnscentedKalman(" + @spec.vto_string(self.state) + ")")
-}
-
-///|
-pub extend UnscentedKalman with @debug.Debug::{to_repr}
+// Adaptive online estimation: Recursive Least Squares (`Rls`) with exponential
+// forgetting and covariance resetting, plus online ARX `SystemId`.
 
 ///|
 /// Recursive Least Squares (`RLS`) online parameter estimator with exponential
@@ -366,10 +65,88 @@ pub fn Rls::update(self : Rls, phi : @vec.NDArray, y : Double) -> Double {
 }
 
 ///|
+/// Resets the covariance matrix to `scale * I` to track abrupt parameter jumps.
+pub fn Rls::reset_covariance(self : Rls, scale~ : Double = 100.0) -> Unit {
+  let n = @spec.vlen(self.theta)
+  self.cov = @spec.mscale(@spec.meye(n), scale)
+}
+
+///|
 /// Current parameter estimate vector `theta`.
 pub fn Rls::params(self : Rls) -> @vec.NDArray {
   @spec.vclone(self.theta)
 }
 
 ///|
-pub extend UnscentedConfig with @debug.Debug::{to_repr}
+/// Online discrete ARX system identifier backed by `Rls`:
+/// `y_k = sum_{i=1..na} a_i y_{k-i} + sum_{j=1..nb} b_j u_{k-j}`.
+pub struct SystemId {
+  na : Int32
+  nb : Int32
+  rls : Rls
+  y_hist : Array[Double]
+  u_hist : Array[Double]
+}
+
+///|
+/// Constructs an online ARX `SystemId` with `na` autoregressive output lags
+/// and `nb` exogenous input lags.
+pub fn SystemId::new(
+  na : Int32,
+  nb : Int32,
+  forgetting~ : Double = 0.98,
+  initial_cov~ : Double = 100.0,
+) -> SystemId raise @spec.Refused {
+  if na < 0 || nb < 0 || na + nb <= 0 {
+    raise @spec.Refused::Empty
+  }
+  {
+    na,
+    nb,
+    rls: Rls::new(na + nb, forgetting~, initial_cov~),
+    y_hist: Array::make(na, 0.0),
+    u_hist: Array::make(nb, 0.0),
+  }
+}
+
+///|
+/// Feeds one `(input, output)` sample pair and returns the one-step prediction
+/// error before the parameter update.
+pub fn SystemId::update(
+  self : SystemId,
+  input : Double,
+  output : Double,
+) -> Double {
+  let dim = self.na + self.nb
+  let phi = @spec.vzeros(dim)
+  for i in 0..<self.na {
+    @spec.vset(phi, i, self.y_hist[i])
+  }
+  for j in 0..<self.nb {
+    @spec.vset(phi, self.na + j, self.u_hist[j])
+  }
+  let err = self.rls.update(phi, output)
+  if self.na > 0 {
+    let mut i = self.na - 1
+    while i > 0 {
+      self.y_hist[i] = self.y_hist[i - 1]
+      i = i - 1
+    }
+    self.y_hist[0] = output
+  }
+  if self.nb > 0 {
+    let mut j = self.nb - 1
+    while j > 0 {
+      self.u_hist[j] = self.u_hist[j - 1]
+      j = j - 1
+    }
+    self.u_hist[0] = input
+  }
+  err
+}
+
+///|
+/// Returns the estimated ARX coefficient vector `[a_1..a_na, b_1..b_nb]`.
+pub fn SystemId::params(self : SystemId) -> @vec.NDArray {
+  self.rls.params()
+}

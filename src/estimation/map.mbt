@@ -108,6 +108,139 @@ pub fn OccupancyGrid2D::update_ray(
 }
 
 ///|
+/// Returns a new `OccupancyGrid2D` where every cell within `radius` cells
+/// (Chebyshev/Euclidean disk) of an occupied cell (`probability >= threshold`)
+/// is inflated to at least `l_max`.
+pub fn OccupancyGrid2D::inflate(
+  self : OccupancyGrid2D,
+  radius : Int32,
+  threshold~ : Double = 0.65,
+) -> OccupancyGrid2D {
+  let out = OccupancyGrid2D::new(
+    self.width,
+    self.height,
+    resolution=self.resolution,
+    l_min=self.l_min,
+    l_max=self.l_max,
+    l_occ=self.l_occ,
+    l_free=self.l_free,
+  )
+  for i in 0..<self.cells.length() {
+    out.cells[i] = self.cells[i]
+  }
+  if radius <= 0 {
+    return out
+  }
+  let r2 = radius * radius
+  for y in 0..<self.height {
+    for x in 0..<self.width {
+      if self.probability(x, y) >= threshold {
+        for dy in -radius..<=radius {
+          for dx in -radius..<=radius {
+            if dx * dx + dy * dy <= r2 {
+              let nx = x + dx
+              let ny = y + dy
+              if nx >= 0 && nx < self.width && ny >= 0 && ny < self.height {
+                out.cells[ny * self.width + nx] = self.l_max
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  out
+}
+
+///|
+/// 3D spatially-hashed Truncated Signed Distance Field (`VoxelTsdf`).
+pub struct VoxelTsdf {
+  voxel_size : Double
+  truncation : Double
+  max_weight : Double
+  nx : Int32
+  ny : Int32
+  nz : Int32
+  voxels : Map[(Int32, Int32, Int32), (Double, Double)]
+}
+
+///|
+/// Creates an empty `VoxelTsdf` with voxel size `voxel_size` and truncation
+/// distance `truncation`.
+pub fn VoxelTsdf::new(
+  nx : Int32,
+  ny : Int32,
+  nz : Int32,
+  voxel_size~ : Double = 0.25,
+  truncation~ : Double = 0.5,
+  max_weight~ : Double = 100.0,
+) -> VoxelTsdf {
+  { voxel_size, truncation, max_weight, nx, ny, nz, voxels: Map([]), }
+}
+
+///|
+/// Integrates a single signed distance measurement `sdf` at voxel `(ix, iy, iz)`
+/// using running weighted averaging clamped to `[-truncation, truncation]`.
+pub fn VoxelTsdf::integrate(
+  self : VoxelTsdf,
+  ix : Int32,
+  iy : Int32,
+  iz : Int32,
+  sdf : Double,
+  weight~ : Double = 1.0,
+) -> Unit {
+  if ix < 0 ||
+    ix >= self.nx ||
+    iy < 0 ||
+    iy >= self.ny ||
+    iz < 0 ||
+    iz >= self.nz {
+    return
+  }
+  if sdf < -self.truncation || weight <= 0.0 {
+    return
+  }
+  let clamped = if sdf > self.truncation { self.truncation } else { sdf }
+  let key = (ix, iy, iz)
+  match self.voxels.get(key) {
+    None => self.voxels.set(key, (clamped, weight))
+    Some((old_d, old_w)) => {
+      let nw = old_w + weight
+      let nd = (old_w * old_d + weight * clamped) / nw
+      let w_cap = if nw > self.max_weight { self.max_weight } else { nw }
+      self.voxels.set(key, (nd, w_cap))
+    }
+  }
+}
+
+///|
+/// Queries the fused TSDF value at voxel `(ix, iy, iz)`, if observed.
+pub fn VoxelTsdf::get(
+  self : VoxelTsdf,
+  ix : Int32,
+  iy : Int32,
+  iz : Int32,
+) -> Double? {
+  match self.voxels.get((ix, iy, iz)) {
+    Some((d, _)) => Some(d)
+    None => None
+  }
+}
+
+///|
+/// Extracts surface obstacle voxels (`|tsdf| <= band`) into an `EsdfMap`.
+pub fn VoxelTsdf::to_esdf(self : VoxelTsdf, band~ : Double = 0.0) -> EsdfMap {
+  let th = if band > 0.0 { band } else { 0.5 * self.voxel_size }
+  let esdf = EsdfMap::new(self.nx, self.ny, self.nz, voxel_size=self.voxel_size)
+  for k, v in self.voxels {
+    if v.0.abs() <= th {
+      esdf.add_obstacle(k.0, k.1, k.2)
+    }
+  }
+  esdf
+}
+
+///|
 /// 3D spatially-hashed Euclidean Signed Distance Field (`EsdfMap`) backed by
 /// obstacle voxel coordinates and convertible to `@moonpath/octree.OctreeNav`.
 pub struct EsdfMap {

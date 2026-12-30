@@ -196,3 +196,154 @@ impl @debug.Debug for ParticleFilter with fn to_repr(self) {
 
 ///|
 pub extend ParticleFilter with @debug.Debug::{to_repr}
+
+///|
+/// Computes the KLD-sampling target particle count (Fox 2003) from the number
+/// of occupied spatial bins `k`, clamped to `[min_samples, max_samples]`.
+pub fn kld_sample_count(
+  bins~ : Int32,
+  min_samples~ : Int32 = 50,
+  max_samples~ : Int32 = 2000,
+  epsilon~ : Double = 0.05,
+  z_quantile~ : Double = 2.3263,
+) -> Int32 {
+  if bins <= 1 {
+    return min_samples
+  }
+  let km1 = (bins - 1).to_double()
+  let inner = 1.0 - 2.0 / (9.0 * km1) + (2.0 / (9.0 * km1)).sqrt() * z_quantile
+  let n = km1 / (2.0 * epsilon) * inner * inner * inner
+  let count = n.to_int() + 1
+  if count < min_samples {
+    min_samples
+  } else if count > max_samples {
+    max_samples
+  } else {
+    count
+  }
+}
+
+///|
+/// KLD-adaptive Monte Carlo Localization (`Amcl`) wrapper around
+/// `ParticleFilter` that expands or contracts the active particle count based
+/// on occupied spatial bins.
+pub struct Amcl {
+  filter : ParticleFilter
+  min_samples : Int32
+  max_samples : Int32
+  bin_size : Double
+  epsilon : Double
+  z_quantile : Double
+}
+
+///|
+/// Creates a KLD-adaptive `Amcl` estimator with dynamic sample bounds
+/// `[min_samples, max_samples]` and bin edge length `bin_size`.
+pub fn Amcl::new(
+  model~ : &@spec.Model,
+  process~ : @vec.NDArray,
+  measurement~ : @vec.NDArray,
+  state~ : @vec.NDArray,
+  covariance~ : @vec.NDArray,
+  rng~ : &@rand_contract.Rng,
+  min_samples~ : Int32 = 50,
+  max_samples~ : Int32 = 1000,
+  bin_size~ : Double = 0.25,
+  epsilon~ : Double = 0.05,
+  z_quantile~ : Double = 2.3263,
+) -> Amcl raise @spec.Refused {
+  let lo = if min_samples < 2 { 2 } else { min_samples }
+  let hi = if max_samples < lo { lo } else { max_samples }
+  let filter = ParticleFilter::new(
+    model~,
+    process~,
+    measurement~,
+    state~,
+    covariance~,
+    rng~,
+    samples=hi,
+  )
+  {
+    filter,
+    min_samples: lo,
+    max_samples: hi,
+    bin_size: if bin_size > 1.0e-6 {
+      bin_size
+    } else {
+      0.25
+    },
+    epsilon,
+    z_quantile,
+  }
+}
+
+///|
+/// Current active particle count.
+pub fn Amcl::particle_count(self : Amcl) -> Int32 {
+  self.filter.particles.length()
+}
+
+///|
+/// Propagates particles forward by `dt`.
+pub fn Amcl::predict(self : Amcl, u : @vec.NDArray, dt : Double) -> Unit {
+  self.filter.predict(u, dt)
+}
+
+///|
+/// Updates particle weights from observation `z` and performs KLD-adaptive
+/// resampling to shrink/expand the cloud based on occupied spatial bins.
+pub fn Amcl::correct(self : Amcl, z : @vec.NDArray) -> Unit raise @spec.Refused {
+  self.filter.correct(z)
+  let bins : Map[(Int32, Int32), Bool] = Map([])
+  let count = self.filter.particles.length()
+  let mut w_sum = 0.0
+  for i in 0..<count {
+    let p = self.filter.particles[i]
+    let bx = (@spec.vget(p, 0) / self.bin_size).floor().to_int()
+    let by = if @spec.vlen(p) > 1 {
+      (@spec.vget(p, 1) / self.bin_size).floor().to_int()
+    } else {
+      0
+    }
+    bins.set((bx, by), true)
+    w_sum = w_sum + self.filter.weights[i]
+  }
+  let target = kld_sample_count(
+    bins=bins.length(),
+    min_samples=self.min_samples,
+    max_samples=self.max_samples,
+    epsilon=self.epsilon,
+    z_quantile=self.z_quantile,
+  )
+  if target != count && w_sum > 0.0 {
+    let spacing = 1.0 / target.to_double()
+    let first = @rand.random(self.filter.rng) * spacing
+    let next_p = Array::makei(target, fn(_) {
+      @spec.vclone(self.filter.particles[0])
+    })
+    let mut cursor = 0
+    let mut cum = self.filter.weights[0] / w_sum
+    for i in 0..<target {
+      let needle = first + spacing * i.to_double()
+      while needle > cum && cursor < count - 1 {
+        cursor = cursor + 1
+        cum = cum + self.filter.weights[cursor] / w_sum
+      }
+      next_p[i] = @spec.vclone(self.filter.particles[cursor])
+    }
+    self.filter.particles = next_p
+    self.filter.weights = Array::make(target, spacing)
+  }
+}
+
+///|
+/// Weighted mean state estimate.
+pub fn Amcl::state(self : Amcl) -> @vec.NDArray {
+  self.filter.state()
+}
+
+///|
+/// Weighted state covariance estimate.
+pub fn Amcl::covariance(self : Amcl) -> @vec.NDArray {
+  self.filter.covariance()
+}

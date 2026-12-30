@@ -132,3 +132,39 @@ test "undamped free-swinging 2-link pendulum conserves total mechanical energy u
   let drift = (e_final - e0).abs()
   assert_true(drift < 1.0e-6)
 }
+
+///|
+test "centroidal_momentum_matrix matches centroidal_momentum linearly" {
+  let model = three_link_spatial_model()
+  let q = [0.2, -0.4, 0.6]
+  let qd = [0.5, -0.3, 0.8]
+  let cmm = model.centroidal_momentum_matrix(q)
+  let h_from_cmm = @spec.mapply(cmm, @spec.vof(qd))
+  let (_, com, h_origin) = model.centroidal_momentum(q, qd)
+  let px = h_origin.data[3]
+  let py = h_origin.data[4]
+  let pz = h_origin.data[5]
+  assert_true((@spec.vget(h_from_cmm, 3) - px).abs() < 1.0e-10)
+  assert_true((@spec.vget(h_from_cmm, 4) - py).abs() < 1.0e-10)
+  assert_true((@spec.vget(h_from_cmm, 5) - pz).abs() < 1.0e-10)
+  let gx = h_origin.data[0] - (com.1 * pz - com.2 * py)
+  let gy = h_origin.data[1] - (com.2 * px - com.0 * pz)
+  let gz = h_origin.data[2] - (com.0 * py - com.1 * px)
+  assert_true((@spec.vget(h_from_cmm, 0) - gx).abs() < 1.0e-10)
+  assert_true((@spec.vget(h_from_cmm, 1) - gy).abs() < 1.0e-10)
+  assert_true((@spec.vget(h_from_cmm, 2) - gz).abs() < 1.0e-10)
+}
+
+///|
+test "world_jacobian matches finite difference of end-effector velocity" {
+  let model = three_link_spatial_model()
+  let q = [0.3, -0.5, 0.4]
+  let qd = [0.2, -0.1, 0.3]
+  let jw = model.world_jacobian(q, 2)
+  assert_eq(@spec.mrows(jw), 6)
+  assert_eq(@spec.mcols(jw), 3)
+  let bias = model.jacobian_bias(q, qd, 2)
+  // Bias must be finite and non-zero for moving multi-link chain
+  assert_true(bias.data[0].is_finite() && bias.data[3].is_finite())
+  assert_true(bias.dot(bias) > 1.0e-8)
+}

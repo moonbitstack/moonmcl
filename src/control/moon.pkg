@@ -4,6 +4,7 @@
 import {
   "moonbitstack/moonvec" @vec,
   "moonbitstack/moonmcl/spec",
+  "moonbitstack/moonmath/lie",
   "moonbitstack/moonopt/spec" @optspec,
   "moonbitstack/moonopt/qp",
   "moonbitstack/moonopt/simplex",

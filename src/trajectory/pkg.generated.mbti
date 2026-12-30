@@ -70,6 +70,7 @@ pub(all) struct PathBound {
   low : Double
   high : Double
 }
+pub fn PathBound::from_dynamics(q~ : Array[Double], dq~ : Array[Double], ddq~ : Array[Double], tau_min~ : Array[Double], tau_max~ : Array[Double], qd_max~ : Array[Double], rnea~ : (Array[Double], Array[Double], Array[Double]) -> Array[Double]) -> Array[Self] raise @spec.Refused
 
 #derive(@debug.Debug)
 pub(all) struct Polynomial {

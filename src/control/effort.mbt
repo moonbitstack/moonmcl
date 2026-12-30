@@ -172,4 +172,67 @@ pub fn Impedance::effort(
 }
 
 ///|
+/// Six-dimensional Cartesian operational-space impedance controller on `SE(3)`.
+///
+/// Computes a restoring wrench `[fx, fy, fz, tx, ty, tz]` from the tangent-space
+/// pose error `e = log(desired^-1 * current)` and body twist `twist`, using
+/// linear/angular stiffness and damping gains.
+#derive(Debug)
+pub(all) struct CartesianImpedance {
+  stiffness_lin : Double
+  stiffness_ang : Double
+  damping_lin : Double
+  damping_ang : Double
+}
+
+///|
+/// Creates a `CartesianImpedance` controller with validated non-negative gains.
+pub fn CartesianImpedance::new(
+  stiffness_lin~ : Double = 100.0,
+  stiffness_ang~ : Double = 20.0,
+  damping_lin~ : Double = 20.0,
+  damping_ang~ : Double = 4.0,
+) -> CartesianImpedance raise @spec.Refused {
+  if stiffness_lin < 0.0 {
+    raise @spec.Refused::Gain(got=stiffness_lin)
+  }
+  if stiffness_ang < 0.0 {
+    raise @spec.Refused::Gain(got=stiffness_ang)
+  }
+  if damping_lin < 0.0 {
+    raise @spec.Refused::Gain(got=damping_lin)
+  }
+  if damping_ang < 0.0 {
+    raise @spec.Refused::Gain(got=damping_ang)
+  }
+  { stiffness_lin, stiffness_ang, damping_lin, damping_ang, }
+}
+
+///|
+/// Computes the 6D Cartesian restoring wrench `[fx, fy, fz, tx, ty, tz]` for
+/// `current` pose, `desired` pose, and current body twist `(vx, vy, vz, wx, wy, wz)`.
+pub fn CartesianImpedance::wrench(
+  self : CartesianImpedance,
+  current~ : @lie.Se3,
+  desired~ : @lie.Se3,
+  twist~ : @vec.NDArray,
+) -> @vec.NDArray raise @spec.Refused {
+  if @spec.vlen(twist) != 6 {
+    raise @spec.Refused::Dimension(got=@spec.vlen(twist), want=6)
+  }
+  let (evx, evy, evz, ewx, ewy, ewz) = desired.inverse().compose(current).log()
+  @spec.vof([
+    -self.stiffness_lin * evx - self.damping_lin * @spec.vget(twist, 0),
+    -self.stiffness_lin * evy - self.damping_lin * @spec.vget(twist, 1),
+    -self.stiffness_lin * evz - self.damping_lin * @spec.vget(twist, 2),
+    -self.stiffness_ang * ewx - self.damping_ang * @spec.vget(twist, 3),
+    -self.stiffness_ang * ewy - self.damping_ang * @spec.vget(twist, 4),
+    -self.stiffness_ang * ewz - self.damping_ang * @spec.vget(twist, 5),
+  ])
+}
+
+///|
 pub extend Impedance with @debug.Debug::{to_repr}
+
+///|
+pub extend CartesianImpedance with @debug.Debug::{to_repr}
