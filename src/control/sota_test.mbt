@@ -50,7 +50,7 @@ extend IntegratorPlant with @spec.Model::{step}
 
 ///|
 test "nmpc drives scalar integrator toward target within bounds" {
-  let plant : IntegratorPlant = IntegratorPlant::{}
+  let plant : IntegratorPlant = IntegratorPlant::{ }
   let ctrl = @control.Nmpc::new(
     model=plant,
     state_weight=@spec.mof([[4.0]]),
